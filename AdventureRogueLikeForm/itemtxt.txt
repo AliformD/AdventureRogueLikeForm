@@ -1,0 +1,3 @@
+Gear,Sword of Fury,A powerful sword,100,50,0.1,0.05,0.05
+Potion,Healing Potion,Heals the player,50,100,0,0
+Bag,Adventurer's Bag,Holds more items,200,10
