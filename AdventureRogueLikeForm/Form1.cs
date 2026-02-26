@@ -535,7 +535,7 @@ namespace AdventureRogueLikeForm
                 // Damage
                 if (spell.Damage.HasValue && spell.Damage > 0)
                 {
-                    int dmg = CalculateDamage(spell.Damage.Value, _player.Armor, false);
+                    int dmg = CalculateDamage(spell.Damage.Value, _enemy.Def, false);
                     bool isCrit = _rng.NextDouble() < _player.Crit;
                     if (isCrit) { dmg = (int)(dmg * PlayerCritMultiplier); }
 
@@ -687,6 +687,12 @@ namespace AdventureRogueLikeForm
         {
             if (!_combatActive || !_isPlayerTurn) return;
             SetPlayerInputEnabled(false);
+
+            // Tick player effects (HoTs, DoTs) at the start of the player's turn
+            TickEffects(_playerEffects, true);
+            if (!_combatActive) return;
+
+            _turnCount++;
             _player.Mana = Math.Min(_player.MaxMana, _player.Mana + PlayerManaRegenOnWait);
             LogMessage($"\n  T{_turnCount} ─── Your turn ───", COL_TEXT_DIM);
             LogMessage($"  ⏸  You wait and regenerate {PlayerManaRegenOnWait} mana.", COL_MANA_BLUE);
@@ -706,6 +712,15 @@ namespace AdventureRogueLikeForm
                 _combatActive = false;
                 LogMessage("\n  ↩  You successfully fled from battle!", COL_HP_GREEN);
                 SetPlayerInputEnabled(false);
+                UpdateAllUI();
+                // Close the dialog after a short pause; LastCombatResult stays null so
+                // MainForm treats this as "no result" and returns to the main menu.
+                if (this.Owner != null || this.Modal)
+                {
+                    var t = new WinTimer { Interval = 1200 };
+                    t.Tick += (s, e2) => { t.Stop(); this.DialogResult = DialogResult.Abort; this.Close(); };
+                    t.Start();
+                }
             }
             else
             {
