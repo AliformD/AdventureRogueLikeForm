@@ -303,10 +303,12 @@ namespace AdventureRogueLikeForm
                 case AdventureOutcomeType.LootFind:
                     foreach (var item in result.FoundItems)
                         InventoryHelper.TryAddItem(_run.Player, item);
+                    _run.Player.GoldCoins += result.Gold;
                     ShowEventMessage($"🎒 {result.Message}\n" +
                         (result.FoundItems.Count > 0
                             ? "Found: " + string.Join(", ", result.FoundItems.Select(i => i.ItemName))
-                            : "Nothing of value."));
+                            : "Nothing of value.") +
+                        $"  +{result.Gold} gold");
                     RefreshMainMenu();
                     break;
 
