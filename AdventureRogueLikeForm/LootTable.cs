@@ -61,7 +61,7 @@ namespace AdventureRogueLike
         }
 
         /// <summary>
-        /// Generates guaranteed high-quality loot after a boss kill.
+        /// Generates guaranteed high-quality loot after a world boss kill.
         /// </summary>
         public static LootResult GenerateBossLoot(int playerLevel, int bossTier, Random rng = null)
         {
@@ -72,12 +72,36 @@ namespace AdventureRogueLike
 
             var result = new LootResult { XPGained = xp, GoldGained = gold };
 
-            // Boss guarantees 1–2 items, Rare or better
+            // World boss guarantees 1–2 items, Rare or better
             string[] bossRarities = { "Rare", "Epic", "Legendary" };
             int count = bossTier >= 2 ? 2 : 1;
             for (int i = 0; i < count; i++)
             {
                 var item = RollItemByRarity(playerLevel, bossRarities, rng);
+                if (item != null) result.DroppedItems.Add(item);
+            }
+
+            return result;
+        }
+
+        /// <summary>
+        /// Generates tuned endgame loot after defeating the final boss.
+        /// </summary>
+        public static LootResult GenerateFinalBossLoot(int playerLevel, Random rng = null)
+        {
+            rng ??= _rng;
+
+            int xp   = 900 + playerLevel * 25;
+            int gold = rng.Next(325, 551) + playerLevel * 20;
+
+            var result = new LootResult { XPGained = xp, GoldGained = gold };
+
+            // Final boss guarantees 2–3 items, Epic or better.
+            string[] finalBossRarities = { "Epic", "Legendary" };
+            int count = rng.Next(2, 4);
+            for (int i = 0; i < count; i++)
+            {
+                var item = RollItemByRarity(playerLevel + 1, finalBossRarities, rng);
                 if (item != null) result.DroppedItems.Add(item);
             }
 
