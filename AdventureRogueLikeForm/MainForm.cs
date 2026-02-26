@@ -647,22 +647,40 @@ namespace AdventureRogueLikeForm
             _pnlSpellBookList.Controls.Clear();
             if (_run == null) return;
 
-            var equipped = _run.Player.EquippedSpells ?? new List<Spell>();
+            var loadout = _run.Player.EquippedSpells ?? new List<Spell>();
             var available = _allSpells
                 .Where(s => s.SpellClass == _run.Player.ClassType && s.UnlockLevel <= _run.Player.Level)
                 .OrderBy(s => s.UnlockLevel)
+                .ThenBy(s => s.SpellName)
                 .ToList();
 
             int y = 0;
 
-            Add(_pnlSpellBookList, $"Equipped: {equipped.Count}/6  — Click to toggle assignment",
-                0, y, 700, 22, new Font("Segoe UI", 9f, FontStyle.Italic), UITheme.COL_TEXT_DIM);
-            y += 30;
+            Add(_pnlSpellBookList, $"Current Loadout ({loadout.Count}/6): reorder with ↑/↓",
+                0, y, 900, 22, new Font("Segoe UI", 9f, FontStyle.Italic), UITheme.COL_TEXT_DIM);
+            y += 28;
+
+            if (loadout.Count == 0)
+            {
+                Add(_pnlSpellBookList, "No spells equipped.", 0, y, 700, 22,
+                    new Font("Segoe UI", 9.5f, FontStyle.Italic), UITheme.COL_TEXT_DIM);
+                y += 30;
+            }
+            else
+            {
+                for (int i = 0; i < loadout.Count; i++)
+                    AddLoadoutRow(_pnlSpellBookList, ref y, loadout, i);
+            }
+
+            y += 10;
+            Add(_pnlSpellBookList, "Unlocked Spells: Equip/Remove while resting",
+                0, y, 900, 22, new Font("Segoe UI", 9f, FontStyle.Italic), UITheme.COL_TEXT_DIM);
+            y += 28;
 
             foreach (var spell in available)
             {
-                bool isEquipped = equipped.Contains(spell);
-                AddSpellRow(_pnlSpellBookList, ref y, spell, isEquipped);
+                bool isEquipped = loadout.Contains(spell);
+                AddAvailableSpellRow(_pnlSpellBookList, ref y, spell, isEquipped);
             }
 
             if (available.Count == 0)
@@ -672,7 +690,65 @@ namespace AdventureRogueLikeForm
             }
         }
 
-        private void AddSpellRow(Panel parent, ref int y, Spell spell, bool isEquipped)
+        private void AddLoadoutRow(Panel parent, ref int y, List<Spell> loadout, int index)
+        {
+            var spell = loadout[index];
+            var row = new Panel
+            {
+                Location  = new Point(0, y),
+                Size      = new Size(1000, 32),
+                BackColor = Color.FromArgb(20, 40, 20),
+            };
+
+            var lbl = new Label
+            {
+                Text      = $"{index + 1}. {spell.SpellName} (Lv {spell.UnlockLevel})",
+                Location  = new Point(4, 6),
+                Size      = new Size(580, 20),
+                Font      = new Font("Segoe UI", 9.5f),
+                ForeColor = UITheme.COL_HP_GREEN,
+                BackColor = Color.Transparent,
+            };
+            row.Controls.Add(lbl);
+
+            var btnUp = UITheme.MakeActionButton("↑", 620, 4, 34, 24,
+                UITheme.COL_GOLD, UITheme.COL_PANEL2);
+            btnUp.Enabled = index > 0;
+            btnUp.Click += (s, e) =>
+            {
+                (loadout[index - 1], loadout[index]) = (loadout[index], loadout[index - 1]);
+                _run.Player.EquippedSpells = loadout;
+                RefreshSpellBook();
+            };
+            row.Controls.Add(btnUp);
+
+            var btnDown = UITheme.MakeActionButton("↓", 660, 4, 34, 24,
+                UITheme.COL_GOLD, UITheme.COL_PANEL2);
+            btnDown.Enabled = index < loadout.Count - 1;
+            btnDown.Click += (s, e) =>
+            {
+                (loadout[index + 1], loadout[index]) = (loadout[index], loadout[index + 1]);
+                _run.Player.EquippedSpells = loadout;
+                RefreshSpellBook();
+            };
+            row.Controls.Add(btnDown);
+
+            var sp = spell;
+            var btnRemove = UITheme.MakeActionButton("Remove", 710, 4, 90, 24,
+                UITheme.COL_RED_LIGHT, UITheme.COL_PANEL2);
+            btnRemove.Click += (s, e) =>
+            {
+                loadout.Remove(sp);
+                _run.Player.EquippedSpells = loadout;
+                RefreshSpellBook();
+            };
+            row.Controls.Add(btnRemove);
+
+            parent.Controls.Add(row);
+            y += 34;
+        }
+
+        private void AddAvailableSpellRow(Panel parent, ref int y, Spell spell, bool isEquipped)
         {
             var row = new Panel
             {
@@ -688,7 +764,7 @@ namespace AdventureRogueLikeForm
 
             var lbl = new Label
             {
-                Text      = (isEquipped ? "✓ " : "  ") + spell.SpellName + dmg + heal + cc + cd,
+                Text      = (isEquipped ? "✓ " : "  ") + spell.SpellName + $" (Lv {spell.UnlockLevel})" + dmg + heal + cc + cd,
                 Location  = new Point(4, 6),
                 Size      = new Size(700, 20),
                 Font      = new Font("Segoe UI", 9.5f),
@@ -701,15 +777,15 @@ namespace AdventureRogueLikeForm
                 740, 4, 90, 24,
                 isEquipped ? UITheme.COL_RED_LIGHT : UITheme.COL_HP_GREEN, UITheme.COL_PANEL2);
 
-            var sp = spell; // capture
+            var sp = spell;
             btnToggle.Click += (s, e) =>
             {
-                var loadout = _run.Player.EquippedSpells ?? new List<Spell>();
-                if (loadout.Contains(sp))
-                    loadout.Remove(sp);
-                else if (loadout.Count < 6)
-                    loadout.Add(sp);
-                _run.Player.EquippedSpells = loadout;
+                var currentLoadout = _run.Player.EquippedSpells ?? new List<Spell>();
+                if (currentLoadout.Contains(sp))
+                    currentLoadout.Remove(sp);
+                else if (currentLoadout.Count < 6)
+                    currentLoadout.Add(sp);
+                _run.Player.EquippedSpells = currentLoadout;
                 RefreshSpellBook();
             };
             row.Controls.Add(btnToggle);
