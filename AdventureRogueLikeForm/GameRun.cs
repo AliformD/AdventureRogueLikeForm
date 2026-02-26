@@ -32,6 +32,9 @@ namespace AdventureRogueLike
         /// <summary>Kills since the last Rest. Rest becomes available at >= 3.</summary>
         public int KillCounter { get; set; }
 
+        /// <summary>Total combat victories across the whole run.</summary>
+        public int TotalKills { get; set; }
+
         public bool CanRest => KillCounter >= 3;
 
         /// <summary>How many world bosses have been defeated (0–3). At 3 the final boss unlocks.</summary>
@@ -65,6 +68,7 @@ namespace AdventureRogueLike
                 ActiveBiomes       = biomes,
                 CurrentBiomeIndex  = 0,
                 KillCounter        = 0,
+                TotalKills         = 0,
                 WorldBossesDefeated= 0,
                 FinalBossDefeated  = false,
                 RunActive          = true,
