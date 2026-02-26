@@ -185,11 +185,13 @@ namespace AdventureRogueLikeForm
             _lastUnlockedClass = null;
             _run = GameRun.StartNewRun(className);
 
-            // Load all class spells (ordered by unlock level) as starting equipped loadout
+            // Load unlocked class spells (ordered by unlock level) as starting equipped loadout
             var classSpells = _allSpells
                 .Where(s => s.SpellClass == className)
+                .Where(s => s.UnlockLevel <= _run.Player.Level)
                 .OrderBy(s => s.UnlockLevel)
-                .Take(6).ToList();
+                .Take(4)
+                .ToList();
             _run.Player.EquippedSpells = classSpells;
 
             RefreshMainMenu();
@@ -648,6 +650,7 @@ namespace AdventureRogueLikeForm
             var equipped = _run.Player.EquippedSpells ?? new List<Spell>();
             var available = _allSpells
                 .Where(s => s.SpellClass == _run.Player.ClassType && s.UnlockLevel <= _run.Player.Level)
+                .OrderBy(s => s.UnlockLevel)
                 .ToList();
 
             int y = 0;
