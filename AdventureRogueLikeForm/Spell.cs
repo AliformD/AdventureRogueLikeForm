@@ -1,8 +1,27 @@
 ﻿using Newtonsoft.Json;
 using System;
+using System.Collections.Generic;
 
 namespace AdventureRogueLike.Spells
 {
+    public class SpellEffectData
+    {
+        public string EffectType { get; set; } = ""; // e.g. StatBuff, StatDebuff, ExecuteBonus, ResourceRestore
+        public string Target { get; set; } = "Caster"; // Caster or Target
+        public string Stat { get; set; } = ""; // e.g. AttackPower, SpellPower, Speed, Mana, Armor
+        public float Magnitude { get; set; }
+        public string MagnitudeType { get; set; } = "Percent"; // Flat or Percent
+        public int DurationTurns { get; set; }
+        public string StackingRule { get; set; } = "Refresh"; // Refresh, Additive, NonStacking
+    }
+
+    public class SpellConditionData
+    {
+        public string ConditionType { get; set; } = ""; // e.g. TargetHpBelowPercent
+        public float Value { get; set; }
+        public string Description { get; set; } = "";
+    }
+
     public class Spell
     {
         // General spell properties
@@ -42,6 +61,14 @@ namespace AdventureRogueLike.Spells
 
         public string CrowdControlEffect { get; set; }  // Example: "Stun", "Fear", etc.
         public int? CrowdControlDuration { get; set; }  // Duration in turns for CC
+
+        // Data-driven hooks for future flexible spell effects/requirements.
+        // Current combat logic does not evaluate these yet.
+        public List<SpellEffectData> Effects { get; set; } = new List<SpellEffectData>();
+        public List<SpellConditionData> Conditions { get; set; } = new List<SpellConditionData>();
+
+        // Minimum character level required to unlock / display this spell
+        public int UnlockLevel { get; set; } = 1;
 
         // Constructor
         public Spell()

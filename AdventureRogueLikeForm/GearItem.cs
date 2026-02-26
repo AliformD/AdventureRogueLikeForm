@@ -1,0 +1,119 @@
+using System.Collections.Generic;
+using Newtonsoft.Json;
+// Character lives in the parent namespace; bring it in explicitly
+using AdventureRogueLike;
+
+namespace AdventureRogueLike.Items
+{
+    // Matches the schema of Gear.json exactly.
+    // Distinct from the legacy Gear class (Item.cs) which handles CSV-loaded items.
+    public class StatEntry
+    {
+        [JsonProperty("stat")]
+        public string Stat { get; set; }
+
+        [JsonProperty("value")]
+        public int? Value { get; set; }
+    }
+
+    public class GearItem
+    {
+        [JsonProperty("itemId")]
+        public string ItemId { get; set; }
+
+        [JsonProperty("itemName")]
+        public string ItemName { get; set; }
+
+        [JsonProperty("slot")]
+        public string Slot { get; set; }
+
+        [JsonProperty("levelRequired")]
+        public int LevelRequired { get; set; }
+
+        [JsonProperty("levelBracket")]
+        public string LevelBracket { get; set; }
+
+        [JsonProperty("rarity")]
+        public string Rarity { get; set; }
+
+        [JsonProperty("rarityTier")]
+        public int RarityTier { get; set; }
+
+        [JsonProperty("armor")]
+        public int Armor { get; set; }
+
+        [JsonProperty("stats")]
+        public List<StatEntry> Stats { get; set; } = new List<StatEntry>();
+
+        [JsonProperty("archetype")]
+        public string Archetype { get; set; }
+
+        [JsonProperty("source")]
+        public string Source { get; set; }
+
+        [JsonProperty("isWeapon")]
+        public bool IsWeapon { get; set; }
+
+        [JsonProperty("weaponType")]
+        public string WeaponType { get; set; }
+
+        [JsonProperty("allowedClasses")]
+        public List<string> AllowedClasses { get; set; } = new List<string>();
+
+        // Runtime state — not in JSON
+        public bool IsEquipped { get; set; }
+
+        // ── Equip / Unequip ────────────────────────────────────────────────
+        public bool CanEquip(Character player)
+        {
+            if (LevelRequired > player.Level) return false;
+            if (IsWeapon && AllowedClasses != null && AllowedClasses.Count > 0)
+                return AllowedClasses.Contains(player.ClassType);
+            return true;
+        }
+
+        public void Equip(Character player)
+        {
+            if (!CanEquip(player)) return;
+            ApplyStats(player, +1);
+            player.Armor += Armor;
+            IsEquipped = true;
+        }
+
+        public void Unequip(Character player)
+        {
+            if (!IsEquipped) return;
+            ApplyStats(player, -1);
+            player.Armor -= Armor;
+            IsEquipped = false;
+        }
+
+        private void ApplyStats(Character player, int sign)
+        {
+            if (Stats == null) return;
+            foreach (var entry in Stats)
+            {
+                if (entry.Value == null) continue;
+                int v = entry.Value.Value * sign;
+                switch (entry.Stat?.ToLower())
+                {
+                    case "haste":       player.Haste        += v;          break;
+                    case "crit":        player.Crit         += v * 0.01f;  break;
+                    case "versatility": player.Versatility  += v * 0.01f;  break;
+                    case "mastery":     player.Mastery      += v * 0.01f;  break;
+                    case "speed":       player.Speed        += v;          break;
+                    case "leech":       player.Leech        += v * 0.01f;  break;
+                    case "dodge":       player.Dodge        += v * 0.01f;  break;
+                    case "parry":       player.Parry        += v * 0.01f;  break;
+                    case "stamina":
+                    case "maxhp":       player.MaxHp        += v;          break;
+                    case "mana":
+                    case "maxmana":     player.MaxMana      += v;          break;
+                }
+            }
+        }
+
+        public override string ToString() =>
+            $"{ItemName} [{Rarity}] ({Slot}) LvReq {LevelRequired}";
+    }
+}
