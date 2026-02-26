@@ -341,6 +341,7 @@ namespace AdventureRogueLikeForm
             if (res.Victory)
             {
                 _run.KillCounter++;
+                _run.TotalKills++;
                 var loot = LootTable.GenerateLoot(enemy, _run.Player.Level, isElite, _rng);
                 _run.Player.GainXP(loot.XPGained);
                 _run.Player.GoldCoins += loot.GoldGained;
@@ -931,7 +932,7 @@ namespace AdventureRogueLikeForm
                 header + "\n\n" +
                 $"Class:   {p.ClassType}\n" +
                 $"Level:   {p.Level}\n" +
-                $"Kills:   {_run.KillCounter + (victory ? 0 : 0)}\n" +
+                $"Kills:   {_run.TotalKills}\n" +
                 $"Biomes cleared:  {_run.WorldBossesDefeated} / 3\n" +
                 $"Gold earned:   {p.GoldCoins}\n\n" +
                 (victory ? "The Void Sovereign has been defeated. A new class has been unlocked!" : "Better luck next run.");
