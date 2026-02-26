@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Drawing;
+using System.IO;
 using System.Linq;
 using System.Windows.Forms;
 using AdventureRogueLike;
@@ -31,6 +32,20 @@ namespace AdventureRogueLikeForm
         static readonly Color COL_MANA_BLUE  = Color.FromArgb(52, 152, 219);
         static readonly Color COL_ENERGY_YEL = Color.FromArgb(243, 156, 18);
         static readonly Color COL_RAGE_RED   = Color.FromArgb(192, 57, 43);
+
+        // ── Combat constants ───────────────────────────────────────
+        private const int    SpellMissThreshold        = 90;    // miss if rng(100) > 90 → 10% miss chance
+        private const float  PlayerCritMultiplier      = 1.75f;
+        private const float  EnemyCritMultiplier       = 1.5f;
+        private const int    EnemyCritChance           = 12;    // 12% enemy crit chance
+        private const int    EnemyAtkVarianceMin       = -5;
+        private const int    EnemyAtkVarianceMax       = 10;
+        private const int    EnemyArmorDivisor         = 4;     // player armor reduction vs enemy attacks
+        private const int    EnemyResourceRegenPerTurn = 20;
+        private const int    PlayerManaRegenOnWait     = 30;
+        private const float  PhysicalMitigationCap    = 0.5f;
+        private const float  SpellMitigationCap       = 0.35f;
+        private const float  ArmorMitigationDivisor   = 300f;
 
         // ── Game state ─────────────────────────────────────────────
         private Character _player;
@@ -305,12 +320,14 @@ namespace AdventureRogueLikeForm
         {
             try
             {
-                _allSpells = SpellLoader.LoadSpellsFromJsonFile("spells.json");
+                string spellsPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "spells.json");
+                _allSpells = SpellLoader.LoadSpellsFromJsonFile(spellsPath);
             }
-            catch
+            catch (Exception ex)
             {
                 _allSpells = new List<Spell>();
-                LogMessage("⚠ Could not load spells.json — using empty loadout.", COL_TEXT_DIM);
+                LogMessage($"⚠ Could not load spells.json: {ex.Message}", COL_RED_LIGHT);
+                LogMessage("   Continuing with empty spell loadout.", COL_TEXT_DIM);
             }
         }
 
@@ -441,8 +458,8 @@ namespace AdventureRogueLikeForm
             LogMessage($"\n  T{_turnCount} ─── Your turn ───", COL_TEXT_DIM);
             LogMessage($"  ⚡ You cast {spell.SpellName}!", Color.FromArgb(150, 200, 255));
 
-            // Hit check (base 90%)
-            if (_rng.Next(100) > 90)
+            // Hit check (base 90% — misses if rng > SpellMissThreshold)
+            if (_rng.Next(100) > SpellMissThreshold)
             {
                 LogMessage("     → Missed!", COL_TEXT_DIM);
             }
@@ -453,7 +470,7 @@ namespace AdventureRogueLikeForm
                 {
                     int dmg = CalculateDamage(spell.Damage.Value, _player.Armor, false);
                     bool isCrit = _rng.NextDouble() < _player.Crit;
-                    if (isCrit) { dmg = (int)(dmg * 1.75f); }
+                    if (isCrit) { dmg = (int)(dmg * PlayerCritMultiplier); }
 
                     _enemyCurrentHP = Math.Max(0, _enemyCurrentHP - dmg);
                     string critStr = isCrit ? " ★ CRITICAL!" : "";
@@ -574,17 +591,17 @@ namespace AdventureRogueLikeForm
             else
             {
                 // Simple enemy attack
-                int baseDmg = _enemy.Atk + _rng.Next(-5, 10);
-                int dmg = Math.Max(1, baseDmg - (_player.Armor / 4));
-                bool isCrit = _rng.Next(100) < 12;
-                if (isCrit) dmg = (int)(dmg * 1.5f);
+                int baseDmg = _enemy.Atk + _rng.Next(EnemyAtkVarianceMin, EnemyAtkVarianceMax);
+                int dmg = Math.Max(1, baseDmg - (_player.Armor / EnemyArmorDivisor));
+                bool isCrit = _rng.Next(100) < EnemyCritChance;
+                if (isCrit) dmg = (int)(dmg * EnemyCritMultiplier);
 
                 _player.Hp = Math.Max(0, _player.Hp - dmg);
                 string critStr = isCrit ? " ★ CRITICAL!" : "";
                 LogMessage($"  ⚡ {_enemy.Name} attacks for {dmg} damage!{critStr}", COL_RED_LIGHT);
 
                 // Regen enemy resource
-                _enemyCurrentResource = Math.Min(100, _enemyCurrentResource + 20);
+                _enemyCurrentResource = Math.Min(100, _enemyCurrentResource + EnemyResourceRegenPerTurn);
             }
 
             _turnCount++;
@@ -603,9 +620,9 @@ namespace AdventureRogueLikeForm
         {
             if (!_combatActive || !_isPlayerTurn) return;
             SetPlayerInputEnabled(false);
-            _player.Mana = Math.Min(_player.MaxMana, _player.Mana + 30);
+            _player.Mana = Math.Min(_player.MaxMana, _player.Mana + PlayerManaRegenOnWait);
             LogMessage($"\n  T{_turnCount} ─── Your turn ───", COL_TEXT_DIM);
-            LogMessage("  ⏸  You wait and regenerate 30 mana.", COL_MANA_BLUE);
+            LogMessage($"  ⏸  You wait and regenerate {PlayerManaRegenOnWait} mana.", COL_MANA_BLUE);
             TickSpellCooldowns();
             UpdateAllUI();
             var t = new WinTimer { Interval = 700 };
@@ -683,8 +700,8 @@ namespace AdventureRogueLikeForm
             int variance = (int)(baseMin * 0.25f);
             int raw = baseMin + _rng.Next(-variance, variance + 1);
             float reduction = isPhysical
-                ? Math.Min(0.5f, armor / 300f)
-                : Math.Min(0.35f, armor / 300f);
+                ? Math.Min(PhysicalMitigationCap, armor / ArmorMitigationDivisor)
+                : Math.Min(SpellMitigationCap,    armor / ArmorMitigationDivisor);
             return Math.Max(1, (int)(raw * (1f - reduction)));
         }
 
@@ -851,7 +868,8 @@ namespace AdventureRogueLikeForm
         private void DrawBorder(Panel p)
         {
             p.Paint += (s, e) => {
-                e.Graphics.DrawRectangle(new Pen(COL_BORDER, 1), 0, 0, p.Width-1, p.Height-1);
+                using var pen = new Pen(COL_BORDER, 1);
+                e.Graphics.DrawRectangle(pen, 0, 0, p.Width - 1, p.Height - 1);
             };
         }
 
@@ -939,7 +957,8 @@ namespace AdventureRogueLikeForm
 
             // Gold left border accent via paint
             btn.Paint += (s, e) => {
-                e.Graphics.FillRectangle(new SolidBrush(COL_GOLD), 0, 0, 3, btn.Height);
+                using var brush = new SolidBrush(COL_GOLD);
+                e.Graphics.FillRectangle(brush, 0, 0, 3, btn.Height);
             };
             return btn;
         }
