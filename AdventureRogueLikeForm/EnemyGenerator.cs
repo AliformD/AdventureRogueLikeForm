@@ -10,13 +10,15 @@ namespace AdventureRogueLike
     {
         private static Random random = new Random();
 
-        public static Enemy GenerateEnemy(int worldLevel, Character player)
+        public static Enemy GenerateEnemy(int worldLevel, Character player, Biome biome = null)
         {
             // 1. Determine enemy class (e.g. Warrior, Shaman, etc.)
             string enemyClass = GetRandomFromList(EnemyPools.Classes);
 
-            // 2. Determine enemy type (e.g. Yeti, Goblin, etc.)
-            string enemyType = GetRandomFromList(EnemyPools.Types);
+            // 2. Determine enemy type — biome-weighted if a biome is provided
+            string enemyType = biome != null
+                ? GetWeightedType(biome, EnemyPools.Types)
+                : GetRandomFromList(EnemyPools.Types);
 
             // 3. Optionally assign a prefix and suffix
             string prefix = random.NextDouble() < 0.5 ? GetRandomFromList(EnemyPools.Prefixes) : null;
@@ -55,6 +57,23 @@ namespace AdventureRogueLike
         private static string GetRandomFromList(List<string> list)
         {
             return list[random.Next(list.Count)];
+        }
+
+        /// <summary>
+        /// Picks an enemy type using biome weights.
+        /// Types in the biome's EnemyTypeWeights get their specified weight;
+        /// all other types in the pool default to weight 1.
+        /// </summary>
+        private static string GetWeightedType(Biome biome, List<string> allTypes)
+        {
+            var weighted = new List<string>();
+            foreach (var type in allTypes)
+            {
+                int w = biome.EnemyTypeWeights.TryGetValue(type, out int bw) ? bw : 1;
+                for (int i = 0; i < w; i++)
+                    weighted.Add(type);
+            }
+            return weighted[random.Next(weighted.Count)];
         }
 
         private static void ApplyModifierStats(ref int hp, ref int atk, ref int def, ref int spd, string modifier)

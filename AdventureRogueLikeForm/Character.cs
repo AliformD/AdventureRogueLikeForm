@@ -1,5 +1,7 @@
-﻿using AdventureRogueLike.Spells;
-using System.Security.Cryptography.X509Certificates;
+﻿using System;
+using System.Collections.Generic;
+using AdventureRogueLike.Spells;
+using AdventureRogueLike.Items;
 
 namespace AdventureRogueLike
 {
@@ -13,19 +15,17 @@ namespace AdventureRogueLike
         public string Description { get; set; }
         public string UnspentTalenPoints { get; set; }
         public int TalenPoints { get; set; }
-        public int GoldCoins {  get; set; }
-        public int SilverCoins {  get; set; }
-        public int CopperCoins {  get; set; }
-        // inventory stats
-        
-       
-        public bool BagSlot1Empty { get; set; }
-        public bool BagSlot2Empty { get; set; }
-        public bool BagSlot3Empty { get; set; }
-        public bool BagSlot4Empty { get; set; }
-        public bool BagSlot5Empty { get; set; }
-        public bool BagSlot6Empty { get; set; }
+        public int GoldCoins { get; set; }
+        public int SilverCoins { get; set; }
+        public int CopperCoins { get; set; }
+
+        // Progression
+        public int XP { get; set; }
+        public int XPToNextLevel { get; set; } = 100;
+
+        // Inventory
         public int InventorySize { get; set; } = 16;
+        public List<object> Bag { get; set; } = new List<object>();
 
         // Combat stats
         public int Hp { get; set; }
@@ -58,6 +58,10 @@ namespace AdventureRogueLike
         // Class type
         public string ClassType { get; set; }
         public List<Spell> ClassSpells { get; set; }
+        // Active spell loadout for combat (max 6)
+        public List<Spell> EquippedSpells { get; set; } = new List<Spell>();
+        // Currently worn gear (applied stats)
+        public List<GearItem> EquippedGear { get; set; } = new List<GearItem>();
 
         // Crafting stats
         public int PlayerCraftingLevel { get; set; }
@@ -98,15 +102,38 @@ namespace AdventureRogueLike
         // Constructor
         public Character()
         {
-           
             IsAlive = true;
             Buffs = new List<string>();
             Debuffs = new List<string>();
+            XPToNextLevel = 100;
         }
+
         public void SetClassType(string classType)
         {
             ClassType = classType;
             Console.WriteLine($"Character class set to {ClassType}");
+        }
+
+        // ── Progression ────────────────────────────────────────────
+        public void GainXP(int amount)
+        {
+            XP += amount;
+            while (XP >= XPToNextLevel)
+            {
+                XP -= XPToNextLevel;
+                LevelUp();
+            }
+        }
+
+        public void LevelUp()
+        {
+            if (MaxLevel > 0 && Level >= MaxLevel) return;
+            Level++;
+            TalenPoints++;
+            MaxHp += 20;
+            Hp = MaxHp;
+            XPToNextLevel = Level * 100;
+            Console.WriteLine($"{Name} reached level {Level}!");
         }
     }
 }

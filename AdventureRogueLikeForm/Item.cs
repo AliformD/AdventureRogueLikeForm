@@ -10,6 +10,11 @@ namespace AdventureRogueLike.Items
         public int Value { get; set; }  // Monetary value for selling
         public bool IsEquipped { get; set; }
 
+        // Common metadata
+        public int LevelRequired { get; set; }
+        public string Rarity { get; set; }    // "Common","Uncommon","Rare","Epic","Legendary"
+        public string Slot { get; set; }      // e.g. "Head","Chest","Weapon"
+
         // Constructor
         public Item(string itemName, string description, int value)
         {
@@ -32,13 +37,15 @@ namespace AdventureRogueLike.Items
         }
     }
 
-    // Subclass for Gear (armor, weapons, etc.)
+    // Subclass for Gear (armor, weapons, etc.) — used for CSV-loaded items (itemtxt.txt)
     public class Gear : Item
     {
         public int Armor { get; set; }
         public float Crit { get; set; }
         public float Haste { get; set; }
         public float Versatility { get; set; }
+        public string WeaponClass { get; set; }  // null = not a weapon; otherwise class restriction
+        public string Material { get; set; }     // "Cloth","Leather","Mail","Plate"
         // Add other stat modifiers like Mastery, Block, Dodge, etc.
 
         // Constructor for Gear
