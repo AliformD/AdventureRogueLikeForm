@@ -43,6 +43,9 @@ namespace AdventureRogueLike.Spells
         public string CrowdControlEffect { get; set; }  // Example: "Stun", "Fear", etc.
         public int? CrowdControlDuration { get; set; }  // Duration in turns for CC
 
+        // Minimum character level required to unlock / display this spell
+        public int UnlockLevel { get; set; } = 1;
+
         // Constructor
         public Spell()
         {

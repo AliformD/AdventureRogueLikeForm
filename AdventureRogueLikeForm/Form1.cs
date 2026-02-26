@@ -108,10 +108,23 @@ namespace AdventureRogueLikeForm
         // ──────────────────────────────────────────────────────────
         public Form1()
         {
-           
             BuildUI();
             LoadGameData();
-            StartNewBattle();
+            // When run from MainForm, call BeginCombat(player, enemy) after construction.
+        }
+
+        // ── Public result (read by MainForm after ShowDialog) ──────────────
+        public CombatResult LastCombatResult { get; private set; }
+
+        /// <summary>
+        /// Allows MainForm to inject its already-loaded spell list so the combat form
+        /// doesn't need to read spells.json a second time.
+        /// Must be called before BeginCombat().
+        /// </summary>
+        public void LoadSpellsForCombat(List<Spell> spells)
+        {
+            if (spells != null && spells.Count > 0)
+                _allSpells = spells;
         }
 
         // ══════════════════════════════════════════════════════════
@@ -332,7 +345,61 @@ namespace AdventureRogueLikeForm
         }
 
         // ══════════════════════════════════════════════════════════
-        //  BATTLE SETUP
+        //  PUBLIC COMBAT ENTRY POINT (used by MainForm)
+        // ══════════════════════════════════════════════════════════
+        /// <summary>
+        /// Starts a combat with an externally-supplied player and enemy.
+        /// Call this after creating Form1, then show it via ShowDialog().
+        /// </summary>
+        public void BeginCombat(Character player, Enemy enemy)
+        {
+            rtbLog.Clear();
+            _playerEffects.Clear();
+            _enemyEffects.Clear();
+            _turnCount = 0;
+
+            _player = player;
+            _enemy  = enemy;
+
+            // Use player's equipped spells if set; otherwise fall back to class filter
+            _playerLoadout = (player.EquippedSpells != null && player.EquippedSpells.Count > 0)
+                ? player.EquippedSpells
+                : _allSpells.Where(s => s.SpellClass == player.ClassType).Take(6).ToList();
+
+            _enemyMaxHP           = enemy.HP;
+            _enemyCurrentHP       = enemy.HP;
+            _enemyCurrentResource = 100;
+            _isPlayerTurn         = player.Speed >= enemy.Spd;
+            _combatActive         = true;
+
+            if (btnNewBattle != null) btnNewBattle.Visible = false;
+
+            UpdateAllUI();
+            BuildSpellButtons();
+
+            LogMessage($"━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━", COL_BORDER);
+            LogMessage($"⚔  BATTLE START", COL_GOLD);
+            LogMessage($"   {player.Name} ({player.ClassType} Lv.{player.Level}) vs {enemy.Name}", COL_TEXT);
+            if (enemy.IsElite) LogMessage($"   ⚠ ELITE ENEMY!", COL_GOLD_LIGHT);
+            LogMessage($"━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━", COL_BORDER);
+
+            if (!_isPlayerTurn)
+            {
+                LogMessage($"   {enemy.Name} is faster — enemy goes first!", COL_RED_LIGHT);
+                SetPlayerInputEnabled(false);
+                var t = new WinTimer { Interval = 1200 };
+                t.Tick += (s, e2) => { t.Stop(); EnemyTakeTurn(); };
+                t.Start();
+            }
+            else
+            {
+                LogMessage("   Your speed grants the first move!", COL_HP_GREEN);
+                SetPlayerInputEnabled(true);
+            }
+        }
+
+        // ══════════════════════════════════════════════════════════
+        //  BATTLE SETUP  (standalone / debug use)
         // ══════════════════════════════════════════════════════════
         private void StartNewBattle()
         {
@@ -718,7 +785,18 @@ namespace AdventureRogueLikeForm
                 LogMessage($"\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━", COL_BORDER);
                 LogMessage($"  ⚔  VICTORY! {_enemy.Name} has been slain!", COL_GOLD);
                 LogMessage($"━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━", COL_BORDER);
-                ShowResultOverlay(true);
+
+                // If opened by MainForm as a dialog, close after a short pause
+                if (this.Owner != null || this.Modal)
+                {
+                    var t = new WinTimer { Interval = 1800 };
+                    t.Tick += (s, e2) => { t.Stop(); CloseCombatResult(true); };
+                    t.Start();
+                }
+                else
+                {
+                    ShowResultOverlay(true); // standalone fallback
+                }
             }
             else if (_player.Hp <= 0)
             {
@@ -728,19 +806,35 @@ namespace AdventureRogueLikeForm
                 LogMessage($"\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━", COL_BORDER);
                 LogMessage($"  ☠  You have been defeated...", COL_RED_LIGHT);
                 LogMessage($"━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━", COL_BORDER);
-                ShowResultOverlay(false);
+
+                if (this.Owner != null || this.Modal)
+                {
+                    var t = new WinTimer { Interval = 1800 };
+                    t.Tick += (s, e2) => { t.Stop(); CloseCombatResult(false); };
+                    t.Start();
+                }
+                else
+                {
+                    ShowResultOverlay(false); // standalone fallback
+                }
             }
+        }
+
+        private void CloseCombatResult(bool victory)
+        {
+            LastCombatResult   = new CombatResult { Victory = victory, DefeatedEnemy = _enemy };
+            this.DialogResult  = victory ? DialogResult.OK : DialogResult.Cancel;
+            this.Close();
         }
 
         private void ShowResultOverlay(bool victory)
         {
-            string msg     = victory ? $"⚔ Victory!\n{_enemy.Name} defeated." : "☠ Defeated\nYou have fallen.";
-            Color  msgCol  = victory ? COL_GOLD : COL_RED_LIGHT;
-            var result = MessageBox.Show(msg + "\n\nStart a new battle?",
+            string msg = victory ? $"⚔ Victory!\n{_enemy.Name} defeated." : "☠ Defeated\nYou have fallen.";
+            var res = MessageBox.Show(msg + "\n\nStart a new battle?",
                 victory ? "Victory!" : "Defeated",
                 MessageBoxButtons.YesNo,
                 victory ? MessageBoxIcon.Information : MessageBoxIcon.Warning);
-            if (result == DialogResult.Yes)
+            if (res == DialogResult.Yes)
                 StartNewBattle();
         }
 
@@ -982,5 +1076,12 @@ namespace AdventureRogueLikeForm
             btn.FlatAppearance.MouseOverBackColor = Color.FromArgb(35, 35, 50);
             return btn;
         }
+    }
+
+    // ── Combat result returned to MainForm after ShowDialog() ──────────────
+    public class CombatResult
+    {
+        public bool   Victory       { get; set; }
+        public Enemy  DefeatedEnemy { get; set; }
     }
 }
