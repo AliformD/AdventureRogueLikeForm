@@ -42,6 +42,7 @@ namespace AdventureRogueLikeForm
         private Label _lblBossInfo;
         private Button _btnBossFight;
         private Label _lblRunEndSummary;
+        private string _lastUnlockedClass;
 
         // ──────────────────────────────────────────────────────────────────
         public MainForm()
@@ -181,6 +182,7 @@ namespace AdventureRogueLikeForm
 
         private void OnClassSelected(string className)
         {
+            _lastUnlockedClass = null;
             _run = GameRun.StartNewRun(className);
 
             // Load all class spells (ordered by unlock level) as starting equipped loadout
@@ -883,6 +885,7 @@ namespace AdventureRogueLikeForm
                 if (isFinal)
                 {
                     _run.FinalBossDefeated = true;
+                    _lastUnlockedClass = GameRun.UnlockNextClassFromLockedPool();
                     ShowRunEnd(true);
                 }
                 else
@@ -914,6 +917,7 @@ namespace AdventureRogueLikeForm
             btnNewRun.Click += (s, e) =>
             {
                 _run = null;
+                _lastUnlockedClass = null;
                 InitClassSelectScreen(); // re-roll the class choices
                 ShowScreen(_pnlClassSelect);
             };
@@ -937,7 +941,11 @@ namespace AdventureRogueLikeForm
                 $"Kills:   {_run.TotalKills}\n" +
                 $"Biomes cleared:  {_run.WorldBossesDefeated} / 3\n" +
                 $"Gold earned:   {p.GoldCoins}\n\n" +
-                (victory ? "The Void Sovereign has been defeated. A new class has been unlocked!" : "Better luck next run.");
+                (victory
+                    ? (_lastUnlockedClass != null
+                        ? $"The Void Sovereign has been defeated. New class unlocked: {_lastUnlockedClass}!"
+                        : "The Void Sovereign has been defeated. All available classes are already unlocked.")
+                    : "Better luck next run.");
             _lblRunEndSummary.ForeColor = hdrColor;
 
             ShowScreen(_pnlRunEnd);
