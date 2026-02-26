@@ -12,11 +12,40 @@ namespace AdventureRogueLike
     public class GameRun
     {
         // ── Class Registry ─────────────────────────────────────────────────
-        /// <summary>Classes currently unlocked for selection. More are added by meta-progression.</summary>
-        public static List<string> UnlockedClasses = new List<string>
+        /// <summary>Classes always available at the start of a fresh profile/session.</summary>
+        public static readonly List<string> BaseUnlockedClasses = new List<string>
         {
-            "Monk", "Warrior", "Mage", "Rogue"
+            "Monk", "Warrior"
         };
+
+        /// <summary>
+        /// Locked class candidates released in deterministic order when the final boss is defeated.
+        /// </summary>
+        public static readonly List<string> LockedClassCandidates = new List<string>
+        {
+            "Mage", "Rogue"
+        };
+
+        /// <summary>Classes currently unlocked for selection. More are added by meta-progression.</summary>
+        public static List<string> UnlockedClasses = new List<string>(BaseUnlockedClasses);
+
+        /// <summary>
+        /// Unlocks exactly one class from the locked candidate list in deterministic order.
+        /// Returns the class name when a new class was added, otherwise null.
+        /// </summary>
+        public static string UnlockNextClassFromLockedPool()
+        {
+            foreach (var className in LockedClassCandidates)
+            {
+                if (!UnlockedClasses.Contains(className))
+                {
+                    UnlockedClasses.Add(className);
+                    return className;
+                }
+            }
+
+            return null;
+        }
 
         // ── Run State ──────────────────────────────────────────────────────
         public Character Player { get; set; }
