@@ -1,5 +1,7 @@
 using System.Collections.Generic;
 using Newtonsoft.Json;
+// Character lives in the parent namespace; bring it in explicitly
+using AdventureRogueLike;
 
 namespace AdventureRogueLike.Items
 {
