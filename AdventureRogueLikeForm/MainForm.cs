@@ -875,8 +875,9 @@ namespace AdventureRogueLikeForm
 
             if (res.Victory)
             {
-                int tier = isFinal ? 0 : _run.WorldBossesDefeated + 1;
-                var loot = LootTable.GenerateBossLoot(_run.Player.Level, Math.Max(1, tier), _rng);
+                var loot = isFinal
+                    ? LootTable.GenerateFinalBossLoot(_run.Player.Level, _rng)
+                    : LootTable.GenerateBossLoot(_run.Player.Level, _run.WorldBossesDefeated + 1, _rng);
                 _run.Player.GainXP(loot.XPGained);
                 _run.Player.GoldCoins += loot.GoldGained;
                 foreach (var item in loot.DroppedItems)
