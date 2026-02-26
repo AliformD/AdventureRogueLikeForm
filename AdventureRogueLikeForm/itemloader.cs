@@ -10,43 +10,82 @@ namespace AdventureRogueLike.Items
         {
             List<Item> items = new List<Item>();
             string[] lines = File.ReadAllLines(filePath);
+            int lineNumber = 0;
 
             foreach (var line in lines)
             {
+                lineNumber++;
+
+                // Skip blank lines and comment lines
+                if (string.IsNullOrWhiteSpace(line) || line.TrimStart().StartsWith("#"))
+                    continue;
+
                 string[] itemData = line.Split(',');
 
-                // Example file format: ItemType,ItemName,Description,Value,StatModifiers
-                // Gear example: Gear,Sword of Fury,A powerful sword,100,50,0.1,0.05,0.05
-                // Potion example: Potion,Healing Potion,Heals the player,50,100,0,0
-                // Bag example: Bag,Adventurer's Bag,Holds more items,200,10
-
-                string itemType = itemData[0];
-                string itemName = itemData[1];
-                string description = itemData[2];
-                int value = int.Parse(itemData[3]);
-
-                switch (itemType)
+                // Require at minimum: ItemType, ItemName, Description, Value (4 fields)
+                if (itemData.Length < 4)
                 {
-                    case "Gear":
-                        int armor = int.Parse(itemData[4]);
-                        float crit = float.Parse(itemData[5]);
-                        float haste = float.Parse(itemData[6]);
-                        float versatility = float.Parse(itemData[7]);
-                        items.Add(new Gear(itemName, description, value, armor, crit, haste, versatility));
-                        break;
-                    case "Potion":
-                        int healAmount = int.Parse(itemData[4]);
-                        int manaRegen = int.Parse(itemData[5]);
-                        float buffDuration = float.Parse(itemData[6]);
-                        items.Add(new Potion(itemName, description, value, healAmount, manaRegen, buffDuration));
-                        break;
-                    case "Bag":
-                        int extraSlots = int.Parse(itemData[4]);
-                        items.Add(new Bag(itemName, description, value, extraSlots));
-                        break;
-                    default:
-                        Console.WriteLine("Unknown item type.");
-                        break;
+                    Console.WriteLine($"[ItemLoader] Line {lineNumber}: too few fields ({itemData.Length}), skipping.");
+                    continue;
+                }
+
+                string itemType = itemData[0].Trim();
+                string itemName = itemData[1].Trim();
+                string description = itemData[2].Trim();
+
+                if (!int.TryParse(itemData[3].Trim(), out int value))
+                {
+                    Console.WriteLine($"[ItemLoader] Line {lineNumber}: invalid value '{itemData[3]}', skipping.");
+                    continue;
+                }
+
+                try
+                {
+                    switch (itemType)
+                    {
+                        case "Gear":
+                            // Gear,Name,Description,Value,Armor,Crit,Haste,Versatility (8 fields)
+                            if (itemData.Length < 8)
+                            {
+                                Console.WriteLine($"[ItemLoader] Line {lineNumber}: Gear requires 8 fields, got {itemData.Length}, skipping.");
+                                continue;
+                            }
+                            int armor = int.Parse(itemData[4].Trim());
+                            float crit = float.Parse(itemData[5].Trim());
+                            float haste = float.Parse(itemData[6].Trim());
+                            float versatility = float.Parse(itemData[7].Trim());
+                            items.Add(new Gear(itemName, description, value, armor, crit, haste, versatility));
+                            break;
+                        case "Potion":
+                            // Potion,Name,Description,Value,HealAmount,ManaRegen,BuffDuration (7 fields)
+                            if (itemData.Length < 7)
+                            {
+                                Console.WriteLine($"[ItemLoader] Line {lineNumber}: Potion requires 7 fields, got {itemData.Length}, skipping.");
+                                continue;
+                            }
+                            int healAmount = int.Parse(itemData[4].Trim());
+                            int manaRegen = int.Parse(itemData[5].Trim());
+                            float buffDuration = float.Parse(itemData[6].Trim());
+                            items.Add(new Potion(itemName, description, value, healAmount, manaRegen, buffDuration));
+                            break;
+                        case "Bag":
+                            // Bag,Name,Description,Value,ExtraSlots (5 fields)
+                            if (itemData.Length < 5)
+                            {
+                                Console.WriteLine($"[ItemLoader] Line {lineNumber}: Bag requires 5 fields, got {itemData.Length}, skipping.");
+                                continue;
+                            }
+                            int extraSlots = int.Parse(itemData[4].Trim());
+                            items.Add(new Bag(itemName, description, value, extraSlots));
+                            break;
+                        default:
+                            Console.WriteLine($"[ItemLoader] Line {lineNumber}: unknown item type '{itemType}', skipping.");
+                            break;
+                    }
+                }
+                catch (FormatException ex)
+                {
+                    Console.WriteLine($"[ItemLoader] Line {lineNumber}: failed to parse numeric field — {ex.Message}, skipping.");
                 }
             }
 
