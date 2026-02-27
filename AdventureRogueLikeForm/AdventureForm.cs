@@ -200,13 +200,13 @@ namespace AdventureRogueLikeForm
         {
             SetActionsEnabled(false);
 
-            var combatForm = new Form1(_state);
+            var combatForm = new Form1(_state.Player);
             combatForm.ShowDialog(this);
 
             // Read result after dialog closes
             var outcome = combatForm.Outcome;
 
-            if (outcome == CombatOutcome.Victory)
+            if (outcome != null && outcome.Victory)
             {
                 _state.KillCount++;
                 _state.TotalKills++;
@@ -218,7 +218,7 @@ namespace AdventureRogueLikeForm
                 LogEvent($"You gain {xp} XP.  (Total: {_state.Player.Experience})", COL_TEXT_DIM);
                 CheckLevelUp();
             }
-            else if (outcome == CombatOutcome.Defeat)
+            else if (outcome != null && !outcome.Victory)
             {
                 LogEvent("You have been defeated. Your run ends here.", COL_RED_LIGHT);
                 SetActionsEnabled(false);
