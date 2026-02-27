@@ -21,6 +21,7 @@ namespace AdventureRogueLike
 
         // Progression
         public int XP { get; set; }
+        public int Experience { get => XP; set => XP = value; }
         public int XPToNextLevel { get; set; } = 100;
 
         // Inventory
