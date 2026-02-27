@@ -106,7 +106,7 @@ namespace AdventureRogueLike
             IsAlive = true;
             Buffs = new List<string>();
             Debuffs = new List<string>();
-            XPToNextLevel = 100;
+            XPToNextLevel = 80; // Level 1 threshold (= 50 + 1*30)
         }
 
         public void SetClassType(string classType)
@@ -118,8 +118,14 @@ namespace AdventureRogueLike
         // ── Progression ────────────────────────────────────────────
         public void GainXP(int amount)
         {
+            // At level cap convert XP to gold instead
+            if (MaxLevel > 0 && Level >= MaxLevel)
+            {
+                GoldCoins += Math.Max(1, amount / 5);
+                return;
+            }
             XP += amount;
-            while (XP >= XPToNextLevel)
+            while (XP >= XPToNextLevel && (MaxLevel <= 0 || Level < MaxLevel))
             {
                 XP -= XPToNextLevel;
                 LevelUp();
@@ -133,7 +139,7 @@ namespace AdventureRogueLike
             TalenPoints++;
             MaxHp += 20;
             Hp = MaxHp;
-            XPToNextLevel = Level * 100;
+            XPToNextLevel = 50 + Level * 30; // flatter curve: Lv2=110, Lv10=350, Lv50=1550
             Console.WriteLine($"{Name} reached level {Level}!");
         }
     }
