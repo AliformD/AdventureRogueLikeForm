@@ -45,6 +45,20 @@ namespace AdventureRogueLike
         public float Speed { get; set; }
         public float Leech { get; set; }
 
+        // Primary stats (from gear; all classes start at 0)
+        public int Intellect { get; set; }
+        public int Strength { get; set; }
+        public int Dexterity { get; set; }
+
+        // Derived stats
+        public int BonusSpellPower { get; set; }
+        public int BonusAttackPower { get; set; }
+        public int SpellPower => (Intellect * 3) + BonusSpellPower;
+        public int AttackPower => (Strength * 3) + BonusAttackPower;
+
+        // Effective speed with Haste conversion (1 Haste = +3 Speed)
+        public float EffectiveSpeed => Speed + (Haste * 3f);
+
         // Status flags
         public bool IsInCombat { get; set; }
         public bool HasDebuff { get; set; }

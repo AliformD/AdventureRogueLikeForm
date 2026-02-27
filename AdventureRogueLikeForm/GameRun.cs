@@ -112,24 +112,24 @@ namespace AdventureRogueLike
             switch (className)
             {
                 case "Warrior":
-                    c.MaxHp   = 500; c.Hp   = 500;
-                    c.MaxMana = 50;  c.Mana = 50;
-                    c.Armor   = 60;  c.Speed = 58f; c.Crit = 0.12f;
+                    c.MaxHp   = 175; c.Hp   = 175;
+                    c.MaxMana = 40;  c.Mana = 40;
+                    c.Armor   = 8;   c.Speed = 8f;  c.Crit = 0.05f; c.CritEffect = 1.25f;
                     break;
                 case "Mage":
-                    c.MaxHp   = 250; c.Hp   = 250;
+                    c.MaxHp   = 120; c.Hp   = 120;
                     c.MaxMana = 200; c.Mana = 200;
-                    c.Armor   = 10;  c.Speed = 65f; c.Crit = 0.22f;
+                    c.Armor   = 1;   c.Speed = 9f;  c.Crit = 0.10f; c.CritEffect = 1.25f;
                     break;
                 case "Rogue":
-                    c.MaxHp   = 300; c.Hp   = 300;
-                    c.MaxMana = 80;  c.Mana = 80;
-                    c.Armor   = 20;  c.Speed = 90f; c.Crit = 0.28f;
+                    c.MaxHp   = 130; c.Hp   = 130;
+                    c.MaxMana = 100; c.Mana = 100;
+                    c.Armor   = 3;   c.Speed = 14f; c.Crit = 0.08f; c.CritEffect = 1.25f;
                     break;
                 default: // Monk (and fallback)
-                    c.MaxHp   = 350; c.Hp   = 350;
-                    c.MaxMana = 100; c.Mana = 100;
-                    c.Armor   = 25;  c.Speed = 72f; c.Crit = 0.18f;
+                    c.MaxHp   = 140; c.Hp   = 140;
+                    c.MaxMana = 115; c.Mana = 115;
+                    c.Armor   = 5;   c.Speed = 10f; c.Crit = 0.03f; c.CritEffect = 1.25f;
                     break;
             }
 

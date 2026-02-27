@@ -78,23 +78,84 @@ namespace AdventureRogueLike
 
         private static void ApplyModifierStats(ref int hp, ref int atk, ref int def, ref int spd, string modifier)
         {
-            // Placeholder logic: expand this later with your specific prefix/suffix rules
             switch (modifier.ToLower())
             {
-                case "mythic":
-                    hp += 30;
-                    atk += 10;
-                    def += 10;
-                    spd += 3;
-                    break;
-                case "vengeful":
-                    atk += 15;
-                    break;
-                case "fast":
-                    spd += 5;
-                    break;
+                // ── Offensive ────────────────────────────────────────
+                case "savage":        atk += 12;                          break;
+                case "bloodthirsty":  atk += 10; hp += 5;                break;
+                case "reckless":      atk += 18; def -= 5;               break;
+                case "frenzied":      atk += 15; spd += 3;               break;
+                case "berserk":       atk += 20; def -= 8;               break;
+                case "feral":         atk += 12; spd += 2;               break;
+                case "rabid":         atk += 14;                          break;
+                case "vengeful":      atk += 15;                          break;
+
+                // ── Speed / Evasion ──────────────────────────────────
+                case "fast":          spd += 5;                           break;
+                case "swift":         spd += 7;                           break;
+                case "agile":         spd += 5;  def += 3;               break;
+                case "nimble":        spd += 4;  def += 5;               break;
+                case "cunning":       spd += 3;  atk += 5;               break;
+                case "ambushing":     spd += 6;  atk += 8;               break;
+                case "charging":      spd += 4;  atk += 6;               break;
+
+                // ── Tanky ────────────────────────────────────────────
+                case "sturdy":        hp += 10;  def += 5;               break;
+                case "resilient":     hp += 15;  def += 8;               break;
+                case "durable":       hp += 20;  def += 3;               break;
+                case "hardened":      hp += 5;   def += 10;              break;
+                case "armored":       def += 12;                          break;
+                case "ironclad":      hp += 8;   def += 15;              break;
+                case "bulky":         hp += 25;                           break;
+                case "rocklike":      hp += 15;  def += 12; spd -= 3;    break;
+
+                // ── Mythic / Magic / Special ─────────────────────────
+                case "mythic":        hp += 30;  atk += 10; def += 10; spd += 3; break;
+                case "cursed":        atk += 8;  spd += 5;               break;
+                case "phantom":       spd += 5;  hp -= 10;               break;
+                case "enchanted":     atk += 10; def += 5;               break;
+                case "elemental":     atk += 12; spd += 3;               break;
+                case "fiery":         atk += 15;                          break;
+                case "frozen":        def += 5;  atk += 3; spd -= 2;     break;
+                case "toxic":         atk += 8;                           break;
+                case "venomous":      atk += 10;                          break;
+                case "shifting":      spd += 6;                           break;
+                case "ethereal":      spd += 8;  hp -= 5;                break;
+                case "healing":       hp += 20;                           break;
+                case "shielding":     def += 15;                          break;
+                case "empowering":    atk += 10; def += 5;               break;
+                case "summoning":     hp += 15;  atk += 5;               break;
+                case "channeling":    atk += 8;  def += 3;               break;
+                case "buffing":       atk += 5;  def += 5; hp += 5;      break;
+                case "infecting":     atk += 10;                          break;
+                case "haunting":      atk += 5;  spd += 3;               break;
+                case "sluggish":      hp += 20;  def += 8; spd -= 5;     break;
+
+                // ── Suffixes (also match as prefixes when shared names) ──
+                case "rotting":       atk += 6;                           break;
+                case "flaming":       atk += 12;                          break;
+                case "enraged":       atk += 18; def -= 3;               break;
+                case "deceptive":     spd += 5;  atk += 5;               break;
+                case "territorial":   def += 8;  hp += 5;                break;
+                case "blazing":       atk += 14;                          break;
+                case "shadowed":      spd += 5;  atk += 3;               break;
+                case "twisting":      spd += 4;  atk += 4;               break;
+                case "piercing":      atk += 10; def -= 3;               break;
+                case "crushing":      atk += 15;                          break;
+                case "shocking":      atk += 8;  spd += 3;               break;
+                case "dazing":        atk += 5;                           break;
+                case "lurking":       spd += 6;                           break;
+                case "echoing":       atk += 5;  hp += 5;                break;
+                case "howling":       atk += 10;                          break;
+                case "burning":       atk += 12;                          break;
+                case "chilling":      def += 5;  hp += 3;                break;
+                case "stunning":      atk += 5;  def += 3;               break;
+                case "infectious":    atk += 8;                           break;
+                case "withering":     atk += 6;                           break;
+                case "reaping":       atk += 14;                          break;
+
                 default:
-                    break; // no change
+                    break;
             }
         }
     }

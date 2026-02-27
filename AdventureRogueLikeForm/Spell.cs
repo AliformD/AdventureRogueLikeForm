@@ -40,7 +40,8 @@ namespace AdventureRogueLike.Spells
 
         // Damage, healing, and CC components
         public int? Damage { get; set; }  // Nullable int for damage (optional)
-        public bool IsDamageOverTime { get; set; }  // Flag for DoT  
+        public float ScalingModifier { get; set; } = 0.5f; // 0 < modifier <= 1.5; scales with SpellPower or AttackPower
+        public bool IsDamageOverTime { get; set; }  // Flag for DoT
         public int? DotDamageDuration { get; set; }  // Duration in turns for DoT
         public int? HealAmount { get; set; }  // Nullable int for healing (optional)
         public bool IsHealOverTime { get; set; }  // Flag for HoT  
