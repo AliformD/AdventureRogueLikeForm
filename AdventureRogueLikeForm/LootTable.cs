@@ -35,7 +35,7 @@ namespace AdventureRogueLike
         {
             rng ??= _rng;
 
-            int xp   = (enemy.HP / 3 + enemy.Atk * 2) * (isElite ? 2 : 1);
+            int xp   = Math.Max(1, enemy.HP / 10 + enemy.Atk / 2) * (isElite ? 2 : 1);
             int gold = rng.Next(5, 20) * Math.Max(1, 1 + enemy.HP / 100) * (isElite ? 2 : 1);
 
             var result = new LootResult { XPGained = xp, GoldGained = gold };

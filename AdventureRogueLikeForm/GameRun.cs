@@ -107,7 +107,7 @@ namespace AdventureRogueLike
         // ── Class Defaults ─────────────────────────────────────────────────
         public static Character CreatePlayerForClass(string className)
         {
-            var c = new Character { Name = "Hero", ClassType = className, Level = 1, IsAlive = true };
+            var c = new Character { Name = "Hero", ClassType = className, Level = 1, MaxLevel = 50, IsAlive = true };
 
             switch (className)
             {

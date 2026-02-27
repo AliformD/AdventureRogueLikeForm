@@ -185,10 +185,9 @@ namespace AdventureRogueLikeForm
             _lastUnlockedClass = null;
             _run = GameRun.StartNewRun(className);
 
-            // Load unlocked class spells (ordered by unlock level) as starting equipped loadout
+            // Give the player their first 4 class spells as a starting kit (no level gate at run start)
             var classSpells = _allSpells
                 .Where(s => s.SpellClass == className)
-                .Where(s => s.UnlockLevel <= _run.Player.Level)
                 .OrderBy(s => s.UnlockLevel)
                 .Take(4)
                 .ToList();
@@ -277,9 +276,11 @@ namespace AdventureRogueLikeForm
         {
             if (_run == null) return;
             _lblMMBiome.Text  = $"Biome: {_run.CurrentBiome.Name}  |  World Boss {_run.CurrentBiomeIndex + 1} of 3";
+            bool atCap = _run.Player.MaxLevel > 0 && _run.Player.Level >= _run.Player.MaxLevel;
+            string xpText = atCap ? "MAX LEVEL" : $"XP {_run.Player.XP}/{_run.Player.XPToNextLevel}";
             _lblMMPlayer.Text = $"{_run.Player.Name}  ·  {_run.Player.ClassType}  Lv.{_run.Player.Level}" +
                                 $"  ·  HP {_run.Player.Hp}/{_run.Player.MaxHp}" +
-                                $"  ·  XP {_run.Player.XP}/{_run.Player.XPToNextLevel}" +
+                                $"  ·  {xpText}" +
                                 $"  ·  Gold {_run.Player.GoldCoins}";
             _lblMMKills.Text = _run.CanRest
                 ? $"Camp ready  ✓ ({_run.KillCounter} kills)"
@@ -401,7 +402,9 @@ namespace AdventureRogueLikeForm
                 new Font("Segoe UI", 10f), UITheme.COL_GOLD);
             y += 26;
 
-            Add(_pnlPostCombatContent, $"Level: {_run.Player.Level}  ({_run.Player.XP}/{_run.Player.XPToNextLevel} XP)", 0, y, 500, 22,
+            bool _atCap = _run.Player.MaxLevel > 0 && _run.Player.Level >= _run.Player.MaxLevel;
+            string _xpStr = _atCap ? "MAX LEVEL" : $"{_run.Player.XP}/{_run.Player.XPToNextLevel} XP";
+            Add(_pnlPostCombatContent, $"Level: {_run.Player.Level}  ({_xpStr})", 0, y, 500, 22,
                 new Font("Segoe UI", 10f), UITheme.COL_TEXT_DIM);
             y += 40;
 
@@ -696,22 +699,22 @@ namespace AdventureRogueLikeForm
             var row = new Panel
             {
                 Location  = new Point(0, y),
-                Size      = new Size(1000, 32),
+                Size      = new Size(1000, 42),
                 BackColor = Color.FromArgb(20, 40, 20),
             };
 
             var lbl = new Label
             {
                 Text      = $"{index + 1}. {spell.SpellName} (Lv {spell.UnlockLevel})",
-                Location  = new Point(4, 6),
-                Size      = new Size(580, 20),
+                Location  = new Point(4, 10),
+                Size      = new Size(580, 22),
                 Font      = new Font("Segoe UI", 9.5f),
                 ForeColor = UITheme.COL_HP_GREEN,
                 BackColor = Color.Transparent,
             };
             row.Controls.Add(lbl);
 
-            var btnUp = UITheme.MakeActionButton("↑", 620, 4, 34, 24,
+            var btnUp = UITheme.MakeActionButton("↑", 620, 7, 40, 28,
                 UITheme.COL_GOLD, UITheme.COL_PANEL2);
             btnUp.Enabled = index > 0;
             btnUp.Click += (s, e) =>
@@ -722,7 +725,7 @@ namespace AdventureRogueLikeForm
             };
             row.Controls.Add(btnUp);
 
-            var btnDown = UITheme.MakeActionButton("↓", 660, 4, 34, 24,
+            var btnDown = UITheme.MakeActionButton("↓", 666, 7, 40, 28,
                 UITheme.COL_GOLD, UITheme.COL_PANEL2);
             btnDown.Enabled = index < loadout.Count - 1;
             btnDown.Click += (s, e) =>
@@ -734,18 +737,23 @@ namespace AdventureRogueLikeForm
             row.Controls.Add(btnDown);
 
             var sp = spell;
-            var btnRemove = UITheme.MakeActionButton("Remove", 710, 4, 90, 24,
-                UITheme.COL_RED_LIGHT, UITheme.COL_PANEL2);
+            bool canRemove = loadout.Count > 2;
+            var btnRemove = UITheme.MakeActionButton("Remove", 714, 7, 100, 28,
+                canRemove ? UITheme.COL_RED_LIGHT : UITheme.COL_TEXT_DIM, UITheme.COL_PANEL2);
+            btnRemove.Enabled = canRemove;
             btnRemove.Click += (s, e) =>
             {
-                loadout.Remove(sp);
-                _run.Player.EquippedSpells = loadout;
-                RefreshSpellBook();
+                if (loadout.Count > 2)
+                {
+                    loadout.Remove(sp);
+                    _run.Player.EquippedSpells = loadout;
+                    RefreshSpellBook();
+                }
             };
             row.Controls.Add(btnRemove);
 
             parent.Controls.Add(row);
-            y += 34;
+            y += 44;
         }
 
         private void AddAvailableSpellRow(Panel parent, ref int y, Spell spell, bool isEquipped)
@@ -753,7 +761,7 @@ namespace AdventureRogueLikeForm
             var row = new Panel
             {
                 Location  = new Point(0, y),
-                Size      = new Size(1000, 32),
+                Size      = new Size(1000, 42),
                 BackColor = isEquipped ? Color.FromArgb(20, 40, 20) : Color.Transparent,
             };
 
@@ -765,33 +773,41 @@ namespace AdventureRogueLikeForm
             var lbl = new Label
             {
                 Text      = (isEquipped ? "✓ " : "  ") + spell.SpellName + $" (Lv {spell.UnlockLevel})" + dmg + heal + cc + cd,
-                Location  = new Point(4, 6),
-                Size      = new Size(700, 20),
+                Location  = new Point(4, 10),
+                Size      = new Size(700, 22),
                 Font      = new Font("Segoe UI", 9.5f),
                 ForeColor = isEquipped ? UITheme.COL_HP_GREEN : UITheme.COL_TEXT,
                 BackColor = Color.Transparent,
             };
             row.Controls.Add(lbl);
 
+            var currentLoadout = _run.Player.EquippedSpells ?? new List<Spell>();
+            bool wouldRemove = isEquipped;
+            bool canAct = !wouldRemove || currentLoadout.Count > 2;
             var btnToggle = UITheme.MakeActionButton(isEquipped ? "Remove" : "Equip",
-                740, 4, 90, 24,
-                isEquipped ? UITheme.COL_RED_LIGHT : UITheme.COL_HP_GREEN, UITheme.COL_PANEL2);
+                740, 7, 100, 28,
+                canAct ? (isEquipped ? UITheme.COL_RED_LIGHT : UITheme.COL_HP_GREEN) : UITheme.COL_TEXT_DIM,
+                UITheme.COL_PANEL2);
+            btnToggle.Enabled = canAct;
 
             var sp = spell;
             btnToggle.Click += (s, e) =>
             {
-                var currentLoadout = _run.Player.EquippedSpells ?? new List<Spell>();
-                if (currentLoadout.Contains(sp))
-                    currentLoadout.Remove(sp);
-                else if (currentLoadout.Count < 6)
-                    currentLoadout.Add(sp);
-                _run.Player.EquippedSpells = currentLoadout;
+                var loadout = _run.Player.EquippedSpells ?? new List<Spell>();
+                if (loadout.Contains(sp))
+                {
+                    if (loadout.Count > 2)
+                        loadout.Remove(sp);
+                }
+                else if (loadout.Count < 6)
+                    loadout.Add(sp);
+                _run.Player.EquippedSpells = loadout;
                 RefreshSpellBook();
             };
             row.Controls.Add(btnToggle);
 
             parent.Controls.Add(row);
-            y += 34;
+            y += 44;
         }
 
         // ── STATS ─────────────────────────────────────────────────────────
@@ -831,8 +847,8 @@ namespace AdventureRogueLikeForm
             (string label, string value)[] rows =
             {
                 ("Class",        p.ClassType),
-                ("Level",        $"{p.Level} / {(p.MaxLevel > 0 ? p.MaxLevel.ToString() : "∞")}"),
-                ("XP",           $"{p.XP} / {p.XPToNextLevel}"),
+                ("Level",        p.Level.ToString()),
+                ("XP",           (p.MaxLevel > 0 && p.Level >= p.MaxLevel) ? "MAX LEVEL (XP → Gold)" : $"{p.XP} / {p.XPToNextLevel}"),
                 ("HP",           $"{p.Hp} / {p.MaxHp}"),
                 ("Mana",         $"{p.Mana} / {p.MaxMana}"),
                 ("Armor",        p.Armor.ToString()),
