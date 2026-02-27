@@ -113,8 +113,20 @@ namespace AdventureRogueLikeForm
             // When run from MainForm, call BeginCombat(player, enemy) after construction.
         }
 
-        // ── Public result (read by MainForm after ShowDialog) ──────────────
+        /// <summary>
+        /// Constructor overload used by AdventureForm. Stores the player character;
+        /// call BeginCombat(player, enemy) afterward to start the fight.
+        /// </summary>
+        public Form1(Character player) : this()
+        {
+            _player = player;
+        }
+
+        // ── Public result (read by caller after ShowDialog) ───────────────
         public CombatResult LastCombatResult { get; private set; }
+
+        /// <summary>Alias for LastCombatResult, used by AdventureForm.</summary>
+        public CombatResult Outcome => LastCombatResult;
 
         /// <summary>
         /// Allows MainForm to inject its already-loaded spell list so the combat form
