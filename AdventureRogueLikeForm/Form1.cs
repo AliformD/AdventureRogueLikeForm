@@ -35,7 +35,7 @@ namespace AdventureRogueLikeForm
 
         // ── Combat constants ───────────────────────────────────────
         private const int    SpellMissThreshold        = 90;    // miss if rng(100) > 90 → 10% miss chance
-        private const float  PlayerCritMultiplier      = 1.75f;
+        private const float  CritEffectCap             = 2.5f;  // max crit multiplier
         private const float  EnemyCritMultiplier       = 1.5f;
         private const int    EnemyCritChance           = 12;    // 12% enemy crit chance
         private const int    EnemyAtkVarianceMin       = -5;
@@ -451,7 +451,7 @@ namespace AdventureRogueLikeForm
             _enemyCurrentResource = 100;
 
             // Determine first turn
-            _isPlayerTurn = _player.Speed >= _enemy.Spd;
+            _isPlayerTurn = _player.EffectiveSpeed >= _enemy.Spd;
             _combatActive = true;
 
             UpdateAllUI();
@@ -544,17 +544,42 @@ namespace AdventureRogueLikeForm
             }
             else
             {
-                // Damage
+                // Damage — Universal formula: BaseDamage + (ScalingModifier × SP or AP)
                 if (spell.Damage.HasValue && spell.Damage > 0)
                 {
-                    int dmg = CalculateDamage(spell.Damage.Value, _enemy.Def, false);
+                    bool isPhysical = spell.SpellRange == "Melee";
+                    int scalingStat = isPhysical ? _player.AttackPower : _player.SpellPower;
+                    int baseDamage = spell.Damage.Value + (int)(spell.ScalingModifier * scalingStat);
+                    int dmg = CalculateDamage(baseDamage, _enemy.Def, isPhysical, _player.Block);
                     bool isCrit = _rng.NextDouble() < _player.Crit;
-                    if (isCrit) { dmg = (int)(dmg * PlayerCritMultiplier); }
+                    if (isCrit)
+                    {
+                        float critMult = Math.Min(CritEffectCap, _player.CritEffect);
+                        dmg = (int)(dmg * critMult);
+                    }
 
+                    int hpBefore = _enemyCurrentHP;
                     _enemyCurrentHP = Math.Max(0, _enemyCurrentHP - dmg);
                     string critStr = isCrit ? " ★ CRITICAL!" : "";
                     LogMessage($"     → {dmg} damage dealt to {_enemy.Name}.{critStr}",
                         isCrit ? COL_GOLD : COL_HP_ORANGE);
+
+                    // Leech — overkill healing
+                    if (_enemyCurrentHP <= 0 && _player.Leech > 0)
+                    {
+                        int overkill = dmg - hpBefore; // damage beyond what killed them
+                        if (overkill > 0)
+                        {
+                            int primaryStat = Math.Max(1, Math.Max(_player.Intellect, _player.Strength));
+                            float leechRatio = Math.Min(2.0f, _player.Leech / (float)primaryStat);
+                            int healing = (int)(overkill * leechRatio);
+                            if (healing > 0)
+                            {
+                                _player.Hp = Math.Min(_player.MaxHp, _player.Hp + healing);
+                                LogMessage($"     → Leech: +{healing} HP from overkill damage!", COL_HP_GREEN);
+                            }
+                        }
+                    }
                 }
 
                 // Heal
@@ -669,15 +694,36 @@ namespace AdventureRogueLikeForm
             }
             else
             {
-                // Simple enemy attack
-                int baseDmg = _enemy.Atk + _rng.Next(EnemyAtkVarianceMin, EnemyAtkVarianceMax);
-                int dmg = Math.Max(1, baseDmg - (_player.Armor / EnemyArmorDivisor));
-                bool isCrit = _rng.Next(100) < EnemyCritChance;
-                if (isCrit) dmg = (int)(dmg * EnemyCritMultiplier);
+                // Dodge check — chance to fully avoid the attack
+                if (_rng.NextDouble() < _player.Dodge)
+                {
+                    LogMessage($"  You dodge {_enemy.Name}'s attack!", COL_HP_GREEN);
+                }
+                // Parry check — physical attacks only, reduces damage by 50%
+                else if (_rng.NextDouble() < _player.Parry)
+                {
+                    int baseDmg = _enemy.Atk + _rng.Next(EnemyAtkVarianceMin, EnemyAtkVarianceMax);
+                    int dmg = Math.Max(1, baseDmg - (_player.Armor / EnemyArmorDivisor));
+                    bool isCrit = _rng.Next(100) < EnemyCritChance;
+                    if (isCrit) dmg = (int)(dmg * EnemyCritMultiplier);
+                    dmg = Math.Max(1, dmg / 2); // parry halves damage
 
-                _player.Hp = Math.Max(0, _player.Hp - dmg);
-                string critStr = isCrit ? " ★ CRITICAL!" : "";
-                LogMessage($"  ⚡ {_enemy.Name} attacks for {dmg} damage!{critStr}", COL_RED_LIGHT);
+                    _player.Hp = Math.Max(0, _player.Hp - dmg);
+                    string critStr = isCrit ? " ★ CRITICAL!" : "";
+                    LogMessage($"  You parry {_enemy.Name}'s attack! ({dmg} damage){critStr}", COL_GOLD);
+                }
+                else
+                {
+                    // Normal enemy attack
+                    int baseDmg = _enemy.Atk + _rng.Next(EnemyAtkVarianceMin, EnemyAtkVarianceMax);
+                    int dmg = Math.Max(1, baseDmg - (_player.Armor / EnemyArmorDivisor));
+                    bool isCrit = _rng.Next(100) < EnemyCritChance;
+                    if (isCrit) dmg = (int)(dmg * EnemyCritMultiplier);
+
+                    _player.Hp = Math.Max(0, _player.Hp - dmg);
+                    string critStr = isCrit ? " ★ CRITICAL!" : "";
+                    LogMessage($"  ⚡ {_enemy.Name} attacks for {dmg} damage!{critStr}", COL_RED_LIGHT);
+                }
 
                 // Regen enemy resource
                 _enemyCurrentResource = Math.Min(100, _enemyCurrentResource + EnemyResourceRegenPerTurn);
@@ -718,7 +764,7 @@ namespace AdventureRogueLikeForm
         private void DoFlee()
         {
             if (!_combatActive) return;
-            float fleeChance = Math.Clamp(0.4f + (_player.Speed - _enemy.Spd) * 0.01f, 0.15f, 0.75f);
+            float fleeChance = Math.Clamp(0.4f + (_player.EffectiveSpeed - _enemy.Spd) * 0.01f, 0.15f, 0.75f);
             if (_rng.NextDouble() < fleeChance)
             {
                 _combatActive = false;
@@ -789,13 +835,21 @@ namespace AdventureRogueLikeForm
         // ══════════════════════════════════════════════════════════
         //  DAMAGE CALCULATION
         // ══════════════════════════════════════════════════════════
-        private int CalculateDamage(int baseMin, int armor, bool isPhysical)
+        private int CalculateDamage(int baseMin, int armor, bool isPhysical, int block = 0)
         {
             int variance = (int)(baseMin * 0.25f);
             int raw = baseMin + _rng.Next(-variance, variance + 1);
-            float reduction = isPhysical
-                ? Math.Min(PhysicalMitigationCap, armor / ArmorMitigationDivisor)
-                : Math.Min(SpellMitigationCap,    armor / ArmorMitigationDivisor);
+            float reduction;
+            if (isPhysical)
+            {
+                reduction = Math.Min(PhysicalMitigationCap, armor / ArmorMitigationDivisor);
+            }
+            else
+            {
+                // Block reduces spell damage
+                float blockReduction = block / ArmorMitigationDivisor;
+                reduction = Math.Min(SpellMitigationCap, (armor / ArmorMitigationDivisor) + blockReduction);
+            }
             return Math.Max(1, (int)(raw * (1f - reduction)));
         }
 
@@ -904,7 +958,7 @@ namespace AdventureRogueLikeForm
             }
 
             // Stats strip
-            lblStats.Text = $"SPD: {_player.Speed}  |  CRIT: {(int)(_player.Crit*100)}%  |  ARMOR: {_player.Armor}  |  Enemy SPD: {_enemy.Spd}";
+            lblStats.Text = $"SPD: {_player.EffectiveSpeed:F0}  |  CRIT: {(int)(_player.Crit*100)}%  |  ARMOR: {_player.Armor}  |  Enemy SPD: {_enemy.Spd}";
 
             // Player card border glow
             pnlPlayer.BackColor = _isPlayerTurn && _combatActive ? Color.FromArgb(15, 22, 38) : COL_BLUE_PANEL;

@@ -97,18 +97,30 @@ namespace AdventureRogueLike.Items
                 int v = entry.Value.Value * sign;
                 switch (entry.Stat?.ToLower())
                 {
-                    case "haste":       player.Haste        += v;          break;
-                    case "crit":        player.Crit         += v * 0.01f;  break;
-                    case "versatility": player.Versatility  += v * 0.01f;  break;
-                    case "mastery":     player.Mastery      += v * 0.01f;  break;
-                    case "speed":       player.Speed        += v;          break;
-                    case "leech":       player.Leech        += v * 0.01f;  break;
-                    case "dodge":       player.Dodge        += v * 0.01f;  break;
-                    case "parry":       player.Parry        += v * 0.01f;  break;
+                    case "haste":         player.Haste           += v;          break;
+                    case "crit":          player.Crit            += v * 0.01f;  break;
+                    case "crit chance":   player.Crit            += v * 0.01f;  break;
+                    case "crit power":    player.CritEffect      += v * 0.01f;  break;
+                    case "versatility":   player.Versatility     += v * 0.01f;  break;
+                    case "mastery":       player.Mastery         += v * 0.01f;  break;
+                    case "speed":         player.Speed           += v;          break;
+                    case "leech":         player.Leech           += v;          break;
+                    case "dodge":         player.Dodge           += v * 0.01f;  break;
+                    case "parry":         player.Parry           += v * 0.01f;  break;
+                    case "block":         player.Block           += v;          break;
                     case "stamina":
-                    case "maxhp":       player.MaxHp        += v;          break;
+                    case "maxhp":         player.MaxHp           += v;          break;
                     case "mana":
-                    case "maxmana":     player.MaxMana      += v;          break;
+                    case "maxmana":       player.MaxMana         += v;          break;
+                    case "strength":      player.Strength        += v;          break;
+                    case "intellect":     player.Intellect       += v;
+                                          player.MaxMana         += v * 5;     break;
+                    case "agility":
+                    case "dexterity":     player.Dexterity       += v;
+                                          player.Versatility     += v * 3 * 0.01f; break;
+                    case "attack power":  player.BonusAttackPower += v;         break;
+                    case "spell power":   player.BonusSpellPower  += v;         break;
+                    case "defense":       player.Armor           += v;          break;
                 }
             }
         }
