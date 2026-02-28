@@ -21,14 +21,15 @@ namespace AdventureRogueLike
                 : GetRandomFromList(EnemyPools.Types);
 
             // 3. Optionally assign a prefix and suffix
-            string prefix = random.NextDouble() < 0.5 ? GetRandomFromList(EnemyPools.Prefixes) : null;
-            string suffix = random.NextDouble() < 0.5 ? GetRandomFromList(EnemyPools.Suffixes) : null;
+            string prefix = random.NextDouble() < 0.08 ? GetRandomFromList(EnemyPools.Prefixes) : null;
+            string suffix = random.NextDouble() < 0.08 ? GetRandomFromList(EnemyPools.Suffixes) : null;
 
             // 4. Possibly make the enemy elite (low chance, or increase with worldLevel)
-            bool isElite = random.NextDouble() < (0.05 + 0.01 * worldLevel);
+            bool isLegendary = random.NextDouble() < 0.01; // 1%
+            bool isElite = !isLegendary && random.NextDouble() < (0.05 + 0.01 * worldLevel);
 
             // 5. Construct full enemy name
-            string name = (isElite ? "Elite " : "") +
+            string name = (isLegendary ? "Legendary " : "") + (isElite ? "Elite " : "") +
                           (prefix != null ? prefix + " " : "") +
                           (suffix != null ? suffix + " " : "") +
                           enemyType + " " + enemyClass;

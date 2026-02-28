@@ -38,12 +38,12 @@ namespace AdventureRogueLike
         private static readonly Random _rng = new Random();
 
         // Cumulative weight thresholds (total = 100)
-        private const int W_STANDARD  = 70;
-        private const int W_ELITE     = 80;   // 70 + 10
-        private const int W_LEGENDARY = 85;   // 80 +  5
-        private const int W_LOOT      = 93;   // 85 +  8
-        private const int W_GOLD      = 98;   // 93 +  5
-        // W_NPC = 100 (remaining 2)
+        private const int W_STANDARD  = 75;
+        private const int W_ELITE     = 77;   // 75 + 4
+        private const int W_LEGENDARY = 78;   // 78 +  1
+        private const int W_LOOT      = 91;   // 80 +  11
+        private const int W_GOLD      = 95;   // 91 +  5
+        // W_NPC = 100 (remaining 5)
 
         public static AdventureResult Resolve(int playerLevel, Biome biome, Character player, Random rng = null)
         {
