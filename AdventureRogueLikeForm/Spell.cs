@@ -54,6 +54,7 @@ namespace AdventureRogueLike.Spells
         public int? BuffPercentHaste { get; set; }
         public int? BuffPercentHealth { get; set; }
         public int? BuffPercentDodge { get; set; }
+        public int? BuffPercentBlock { get; set; }
         public int? BuffPercentSpeed { get; set; }
         public int? BuffPercentArmor { get; set; }
         public int? BuffPercentParry { get; set; }
