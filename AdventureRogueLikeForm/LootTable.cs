@@ -24,6 +24,7 @@ namespace AdventureRogueLike
         /// </summary>
         public static void Initialize(List<GearItem> allGear)
         {
+            DebugLogger.Log();
             _allGear = allGear ?? new List<GearItem>();
         }
 
@@ -33,6 +34,7 @@ namespace AdventureRogueLike
         /// </summary>
         public static LootResult GenerateLoot(Enemy enemy, int playerLevel, bool isElite, Random rng = null)
         {
+            DebugLogger.Log();
             rng ??= _rng;
 
             int xp   = Math.Max(1, enemy.HP / 10 + enemy.Atk / 2) * (isElite ? 2 : 1);
@@ -65,6 +67,7 @@ namespace AdventureRogueLike
         /// </summary>
         public static LootResult GenerateBossLoot(int playerLevel, int bossTier, Random rng = null)
         {
+            DebugLogger.Log();
             rng ??= _rng;
 
             int xp   = 200 * bossTier;

@@ -32,6 +32,7 @@ namespace AdventureRogueLike
         public Biome(BiomeType type, string name, string description,
             Dictionary<string, int> weights, List<string> bossPool)
         {
+            DebugLogger.Log();
             Type             = type;
             Name             = name;
             Description      = description;
