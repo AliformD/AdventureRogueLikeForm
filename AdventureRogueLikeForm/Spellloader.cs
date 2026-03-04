@@ -9,6 +9,7 @@ namespace AdventureRogueLike.Spells
     {
         public static List<Spell> LoadSpellsFromJsonFile(string filePath)
         {
+            DebugLogger.Log();
             // Read the JSON file
             string jsonData = File.ReadAllText(filePath);
 

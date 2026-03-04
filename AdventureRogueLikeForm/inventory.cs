@@ -10,7 +10,7 @@ namespace AdventureRogueLike
     /// </summary>
     public static class InventoryHelper
     {
-        public static bool BagIsFull(Character c) => c.Bag.Count >= c.InventorySize;
+        public static bool BagIsFull(Character c) { DebugLogger.Log(); return c.Bag.Count >= c.InventorySize; }
 
         /// <summary>
         /// Attempts to add an item to the character's bag.
@@ -18,16 +18,20 @@ namespace AdventureRogueLike
         /// </summary>
         public static bool TryAddItem(Character c, object item)
         {
+            DebugLogger.Log();
             if (BagIsFull(c)) return false;
             c.Bag.Add(item);
             return true;
         }
 
-        public static void RemoveItem(Character c, object item) => c.Bag.Remove(item);
+        public static void RemoveItem(Character c, object item) { DebugLogger.Log(); c.Bag.Remove(item); }
 
         /// <summary>Returns all GearItems that are currently equipped on the character.</summary>
-        public static List<GearItem> GetEquippedGear(Character c) =>
-            c.EquippedGear ?? new List<GearItem>();
+        public static List<GearItem> GetEquippedGear(Character c)
+        {
+            DebugLogger.Log();
+            return c.EquippedGear ?? new List<GearItem>();
+        }
 
         /// <summary>
         /// Equips a GearItem from the bag onto the character, swapping out any existing
@@ -36,6 +40,7 @@ namespace AdventureRogueLike
         /// </summary>
         public static bool EquipGearItem(Character c, GearItem item)
         {
+            DebugLogger.Log();
             if (!item.CanEquip(c)) return false;
 
             // Swap out existing item in the same slot
@@ -56,6 +61,7 @@ namespace AdventureRogueLike
         /// <summary>Unequips a gear item and moves it back to the bag.</summary>
         public static void UnequipGearItem(Character c, GearItem item)
         {
+            DebugLogger.Log();
             if (!c.EquippedGear.Contains(item)) return;
             item.Unequip(c);
             c.EquippedGear.Remove(item);

@@ -43,6 +43,7 @@ namespace AdventureRogueLikeForm
         // ──────────────────────────────────────────────────────────
         public AdventureForm(GameState state)
         {
+            DebugLogger.Log();
             _state = state;
 
             AutoScaleMode = AutoScaleMode.None;
@@ -60,6 +61,7 @@ namespace AdventureRogueLikeForm
         // ══════════════════════════════════════════════════════════
         private void BuildUI()
         {
+            DebugLogger.Log();
             Text          = "Adventure Rogue-Like";
             Size          = new Size(Px(800), Px(680));
             MinimumSize   = new Size(Px(700), Px(580));
@@ -178,6 +180,7 @@ namespace AdventureRogueLikeForm
         // ══════════════════════════════════════════════════════════
         private void DoAdventure()
         {
+            DebugLogger.Log();
             // Weighted random outcome: 85% combat, 15% non-combat (stub for now)
             int roll = _rng.Next(100);
             if (roll < 85)
@@ -198,6 +201,7 @@ namespace AdventureRogueLikeForm
 
         private void StartCombat()
         {
+            DebugLogger.Log();
             SetActionsEnabled(false);
 
             var combatForm = new Form1(_state.Player);
@@ -238,6 +242,7 @@ namespace AdventureRogueLikeForm
 
         private void DoRest()
         {
+            DebugLogger.Log();
             if (!_state.CanRest)
             {
                 LogEvent("You need to defeat at least 3 enemies before you can rest.", COL_TEXT_DIM);
@@ -259,6 +264,7 @@ namespace AdventureRogueLikeForm
 
         private void DoBoss()
         {
+            DebugLogger.Log();
             // Stub — boss system comes later
             LogEvent("Boss battles are not yet available. Keep adventuring!", COL_TEXT_DIM);
         }
@@ -268,6 +274,7 @@ namespace AdventureRogueLikeForm
         // ══════════════════════════════════════════════════════════
         private void CheckLevelUp()
         {
+            DebugLogger.Log();
             int xpNeeded = (int)(1.1 * _state.Player.Level * _state.Player.Level + 1.5 * _state.Player.Level);
             if (_state.Player.Experience >= xpNeeded)
             {
@@ -286,6 +293,7 @@ namespace AdventureRogueLikeForm
         // ══════════════════════════════════════════════════════════
         private void RefreshUI()
         {
+            DebugLogger.Log();
             var p = _state.Player;
             lblPlayerName.Text  = p.Name;
             lblClassLevel.Text = $"{p.ClassType}  ·  Level {p.Level}  ·  XP: {p.Experience}/{(int)(1.1 * p.Level * p.Level + 1.5 * p.Level)}";
@@ -319,12 +327,14 @@ namespace AdventureRogueLikeForm
 
         private void UpdateBar(Panel fill, Panel track, int current, int max)
         {
+            DebugLogger.Log();
             if (max <= 0) return;
             fill.Width = Math.Max(0, (int)(track.Width * Math.Clamp((float)current / max, 0f, 1f)));
         }
 
         private void SetActionsEnabled(bool enabled)
         {
+            DebugLogger.Log();
             btnAdventure.Enabled = enabled;
             btnRest.Enabled      = enabled;
             btnBoss.Enabled      = enabled;
@@ -332,6 +342,7 @@ namespace AdventureRogueLikeForm
 
         private void LogEvent(string text, Color color)
         {
+            DebugLogger.Log();
             rtbLog.SelectionStart  = rtbLog.TextLength;
             rtbLog.SelectionLength = 0;
             rtbLog.SelectionColor  = color;
@@ -346,6 +357,7 @@ namespace AdventureRogueLikeForm
         private void BuildBarRow(Panel parent, string labelText, int x, int y, int w,
             out Panel track, out Panel fill, out Label valueLabel, Color fillColor)
         {
+            DebugLogger.Log();
             int lblW = Px(50);
             int valW = Px(80);
             int barX = x + lblW + Px(4);
@@ -374,12 +386,16 @@ namespace AdventureRogueLikeForm
         }
 
         private Label MakeLbl(string text, int x, int y, int w, int h,
-            Font font, Color color, ContentAlignment align) =>
-            new Label { Text = text, Location = new Point(x, y), Size = new Size(w, h),
+            Font font, Color color, ContentAlignment align)
+        {
+            DebugLogger.Log();
+            return new Label { Text = text, Location = new Point(x, y), Size = new Size(w, h),
                         Font = font, ForeColor = color, BackColor = Color.Transparent, TextAlign = align };
+        }
 
         private Button MakeBtn(string title, string subtitle, int x, int y, int w, int h, Color accentColor)
         {
+            DebugLogger.Log();
             var btn = new Button
             {
                 Location  = new Point(x, y),

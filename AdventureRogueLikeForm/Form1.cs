@@ -108,6 +108,7 @@ namespace AdventureRogueLikeForm
         // ──────────────────────────────────────────────────────────
         public Form1()
         {
+            DebugLogger.Log();
             BuildUI();
             LoadGameData();
             // When run from MainForm, call BeginCombat(player, enemy) after construction.
@@ -119,6 +120,7 @@ namespace AdventureRogueLikeForm
         /// </summary>
         public Form1(Character player) : this()
         {
+            DebugLogger.Log();
             _player = player;
         }
 
@@ -135,6 +137,7 @@ namespace AdventureRogueLikeForm
         /// </summary>
         public void LoadSpellsForCombat(List<Spell> spells)
         {
+            DebugLogger.Log();
             if (spells != null && spells.Count > 0)
                 _allSpells = spells;
         }
@@ -144,6 +147,7 @@ namespace AdventureRogueLikeForm
         // ══════════════════════════════════════════════════════════
         private void BuildUI()
         {
+            DebugLogger.Log();
             // Form setup
             Text            = "Adventure Rogue-Like — Combat";
             Size            = new Size(1100, 780);
@@ -288,6 +292,7 @@ namespace AdventureRogueLikeForm
 
         private void BuildPlayerCard(Panel parent)
         {
+            DebugLogger.Log();
             lblPlayerName = MakeLabel("Player", 10, 10, 200, 20,
                 new Font("Segoe UI", 11f, FontStyle.Bold), COL_GOLD_LIGHT, ContentAlignment.MiddleLeft);
             parent.Controls.Add(lblPlayerName);
@@ -316,6 +321,7 @@ namespace AdventureRogueLikeForm
 
         private void BuildEnemyCard(Panel parent)
         {
+            DebugLogger.Log();
             lblEnemyName = MakeLabel("Enemy", 10, 10, 200, 20,
                 new Font("Segoe UI", 11f, FontStyle.Bold), Color.FromArgb(240, 140, 130), ContentAlignment.MiddleLeft);
             parent.Controls.Add(lblEnemyName);
@@ -343,6 +349,7 @@ namespace AdventureRogueLikeForm
         // ══════════════════════════════════════════════════════════
         private void LoadGameData()
         {
+            DebugLogger.Log();
             try
             {
                 string spellsPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "spells.json");
@@ -365,6 +372,7 @@ namespace AdventureRogueLikeForm
         /// </summary>
         public void BeginCombat(Character player, Enemy enemy)
         {
+            DebugLogger.Log();
             rtbLog.Clear();
             _playerEffects.Clear();
             _enemyEffects.Clear();
@@ -415,6 +423,7 @@ namespace AdventureRogueLikeForm
         // ══════════════════════════════════════════════════════════
         private void StartNewBattle()
         {
+            DebugLogger.Log();
             rtbLog.Clear();
             _playerEffects.Clear();
             _enemyEffects.Clear();
@@ -482,6 +491,7 @@ namespace AdventureRogueLikeForm
         // ══════════════════════════════════════════════════════════
         private void BuildSpellButtons()
         {
+            DebugLogger.Log();
             for (int i = 0; i < 6; i++)
             {
                 if (i < _playerLoadout.Count)
@@ -504,6 +514,7 @@ namespace AdventureRogueLikeForm
 
         private string FormatSpellButtonText(Spell spell)
         {
+            DebugLogger.Log();
             string dmg = spell.Damage.HasValue && spell.Damage > 0
                 ? $"  [{spell.Damage} dmg]" : "";
             string heal = spell.HealAmount.HasValue && spell.HealAmount > 0
@@ -516,6 +527,7 @@ namespace AdventureRogueLikeForm
 
         private void SpellButton_Click(object sender, EventArgs e)
         {
+            DebugLogger.Log();
             if (!_combatActive || !_isPlayerTurn) return;
             var btn = (Button)sender;
             int idx = (int)btn.Tag;
@@ -528,6 +540,7 @@ namespace AdventureRogueLikeForm
         // ══════════════════════════════════════════════════════════
         private void PlayerCastSpell(Spell spell, int slotIndex)
         {
+            DebugLogger.Log();
             _turnCount++;
             SetPlayerInputEnabled(false);
 
@@ -636,6 +649,7 @@ namespace AdventureRogueLikeForm
 
         private void StartSpellCooldown(int slotIndex, int turns)
         {
+            DebugLogger.Log();
             // Store remaining turns on the button tag as a tuple
             // We'll track with a simple counter in the label
             _spellCDLabels[slotIndex].Text    = $"CD: {turns}t";
@@ -649,6 +663,7 @@ namespace AdventureRogueLikeForm
 
         private void TickSpellCooldowns()
         {
+            DebugLogger.Log();
             for (int i = 0; i < _spellButtons.Length; i++)
             {
                 if (_spellButtons[i].Tag is int val && val < 0)
@@ -676,6 +691,7 @@ namespace AdventureRogueLikeForm
         // ══════════════════════════════════════════════════════════
         private void EnemyTakeTurn()
         {
+            DebugLogger.Log();
             if (!_combatActive) return;
 
             // Tick enemy effects
@@ -743,6 +759,7 @@ namespace AdventureRogueLikeForm
         // ══════════════════════════════════════════════════════════
         private void DoWait()
         {
+            DebugLogger.Log();
             if (!_combatActive || !_isPlayerTurn) return;
             SetPlayerInputEnabled(false);
 
@@ -763,6 +780,7 @@ namespace AdventureRogueLikeForm
 
         private void DoFlee()
         {
+            DebugLogger.Log();
             if (!_combatActive) return;
             float fleeChance = Math.Clamp(0.4f + (_player.EffectiveSpeed - _enemy.Spd) * 0.01f, 0.15f, 0.75f);
             if (_rng.NextDouble() < fleeChance)
@@ -794,6 +812,7 @@ namespace AdventureRogueLikeForm
         // ══════════════════════════════════════════════════════════
         private void TickEffects(List<ActiveEffect> effects, bool affectsPlayer)
         {
+            DebugLogger.Log();
             var toRemove = new List<ActiveEffect>();
             foreach (var fx in effects)
             {
@@ -837,6 +856,7 @@ namespace AdventureRogueLikeForm
         // ══════════════════════════════════════════════════════════
         private int CalculateDamage(int baseMin, int armor, bool isPhysical, int block = 0)
         {
+            DebugLogger.Log();
             int variance = (int)(baseMin * 0.25f);
             int raw = baseMin + _rng.Next(-variance, variance + 1);
             float reduction;
@@ -858,6 +878,7 @@ namespace AdventureRogueLikeForm
         // ══════════════════════════════════════════════════════════
         private void CheckCombatEnd()
         {
+            DebugLogger.Log();
             if (_enemyCurrentHP <= 0)
             {
                 _combatActive = false;
@@ -903,6 +924,7 @@ namespace AdventureRogueLikeForm
 
         private void CloseCombatResult(bool victory)
         {
+            DebugLogger.Log();
             LastCombatResult   = new CombatResult { Victory = victory, DefeatedEnemy = _enemy };
             this.DialogResult  = victory ? DialogResult.OK : DialogResult.Cancel;
             this.Close();
@@ -910,6 +932,7 @@ namespace AdventureRogueLikeForm
 
         private void ShowResultOverlay(bool victory)
         {
+            DebugLogger.Log();
             string msg = victory ? $"⚔ Victory!\n{_enemy.Name} defeated." : "☠ Defeated\nYou have fallen.";
             var res = MessageBox.Show(msg + "\n\nStart a new battle?",
                 victory ? "Victory!" : "Defeated",
@@ -924,6 +947,7 @@ namespace AdventureRogueLikeForm
         // ══════════════════════════════════════════════════════════
         private void UpdateAllUI()
         {
+            DebugLogger.Log();
             if (_player == null || _enemy == null) return;
 
             // Player card
@@ -966,6 +990,7 @@ namespace AdventureRogueLikeForm
 
         private void UpdateBar(Panel fill, Panel track, int current, int max)
         {
+            DebugLogger.Log();
             if (max <= 0) return;
             float pct = Math.Clamp((float)current / max, 0f, 1f);
             fill.Width = (int)(track.Width * pct);
@@ -973,12 +998,14 @@ namespace AdventureRogueLikeForm
 
         private void SetBarColor(Panel fill, int current, int max, bool isEnemy)
         {
+            DebugLogger.Log();
             float pct = max > 0 ? (float)current / max : 0;
             fill.BackColor = pct > 0.5f ? COL_HP_GREEN : pct > 0.25f ? COL_HP_ORANGE : COL_HP_RED_BAR;
         }
 
         private void UpdateEffectBadges(FlowLayoutPanel container, List<ActiveEffect> effects)
         {
+            DebugLogger.Log();
             container.Controls.Clear();
             foreach (var fx in effects)
             {
@@ -999,6 +1026,7 @@ namespace AdventureRogueLikeForm
 
         private void SetPlayerInputEnabled(bool enabled)
         {
+            DebugLogger.Log();
             _isPlayerTurn = enabled;
             btnWait.Enabled = enabled;
             btnFlee.Enabled = enabled;
@@ -1012,6 +1040,7 @@ namespace AdventureRogueLikeForm
 
         private void LogMessage(string text, Color color)
         {
+            DebugLogger.Log();
             rtbLog.SelectionStart  = rtbLog.TextLength;
             rtbLog.SelectionLength = 0;
             rtbLog.SelectionColor  = color;
@@ -1025,6 +1054,7 @@ namespace AdventureRogueLikeForm
         // ══════════════════════════════════════════════════════════
         private Panel MakeCombatantPanel(int x, int y, int w, int h, bool isEnemy)
         {
+            DebugLogger.Log();
             var p = new Panel
             {
                 Location  = new Point(x, y),
@@ -1042,6 +1072,7 @@ namespace AdventureRogueLikeForm
 
         private void DrawBorder(Panel p)
         {
+            DebugLogger.Log();
             p.Paint += (s, e) => {
                 using var pen = new Pen(COL_BORDER, 1);
                 e.Graphics.DrawRectangle(pen, 0, 0, p.Width - 1, p.Height - 1);
@@ -1051,6 +1082,7 @@ namespace AdventureRogueLikeForm
         private void MakeBarRow(Panel parent, string labelText, int x, int y, int w,
             out Panel track, out Panel fill, out Label valueLabel, Color fillColor)
         {
+            DebugLogger.Log();
             var lbl = new Label
             {
                 Text      = labelText,
@@ -1096,6 +1128,7 @@ namespace AdventureRogueLikeForm
         private Label MakeLabel(string text, int x, int y, int w, int h,
             Font font, Color color, ContentAlignment align)
         {
+            DebugLogger.Log();
             return new Label
             {
                 Text      = text,
@@ -1110,6 +1143,7 @@ namespace AdventureRogueLikeForm
 
         private Button MakeSpellButton(int x, int y, int w, int h, int index)
         {
+            DebugLogger.Log();
             var btn = new Button
             {
                 Location  = new Point(x, y),
@@ -1141,6 +1175,7 @@ namespace AdventureRogueLikeForm
         private Button MakeActionButton(string text, int x, int y, int w, int h,
             Color borderColor, Color backColor)
         {
+            DebugLogger.Log();
             var btn = new Button
             {
                 Text      = text,

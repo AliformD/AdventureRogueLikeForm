@@ -92,6 +92,7 @@ namespace AdventureRogueLike
         /// </summary>
         public static LootResult GenerateFinalBossLoot(int playerLevel, Random rng = null)
         {
+            DebugLogger.Log();
             rng ??= _rng;
 
             int xp   = 900 + playerLevel * 25;
@@ -114,6 +115,7 @@ namespace AdventureRogueLike
         // ── Internal helpers ──────────────────────────────────────────────
         private static GearItem RollItem(int playerLevel, bool isElite, Random rng)
         {
+            DebugLogger.Log();
             // Rarity weights: normal = Common 50, Uncommon 35, Rare 12, Epic 3; elite bumps up
             string[] rarities  = isElite
                 ? new[] { "Common", "Uncommon", "Rare",  "Epic", "Legendary" }
@@ -128,6 +130,7 @@ namespace AdventureRogueLike
 
         private static GearItem RollItemByRarity(int playerLevel, string[] acceptedRarities, Random rng)
         {
+            DebugLogger.Log();
             if (_allGear.Count == 0) return null;
 
             // Filter to items within ±4 levels and of the right rarity
@@ -150,6 +153,7 @@ namespace AdventureRogueLike
 
         private static string WeightedPick(string[] options, int[] weights, Random rng)
         {
+            DebugLogger.Log();
             int total = 0;
             foreach (int w in weights) total += w;
             int roll = rng.Next(total);

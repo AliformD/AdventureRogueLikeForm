@@ -47,6 +47,7 @@ namespace AdventureRogueLike
 
         public static AdventureResult Resolve(int playerLevel, Biome biome, Character player, Random rng = null)
         {
+            DebugLogger.Log();
             rng ??= _rng;
             int roll = rng.Next(100);
 
@@ -68,6 +69,7 @@ namespace AdventureRogueLike
         private static AdventureResult BuildCombat(int playerLevel, Biome biome,
             Character player, bool isElite, bool isLegendary, Random rng)
         {
+            DebugLogger.Log();
             var enemy = EnemyGenerator.GenerateEnemy(playerLevel, player, biome);
 
             if (isLegendary)
@@ -101,6 +103,7 @@ namespace AdventureRogueLike
 
         private static AdventureResult BuildLootFind(int playerLevel, Random rng)
         {
+            DebugLogger.Log();
             var loot = LootTable.GenerateLoot(
                 new Enemy("Loot Cache", "", "", 1, 1, 1, 1, false),
                 playerLevel, false, rng);
@@ -116,6 +119,7 @@ namespace AdventureRogueLike
 
         private static AdventureResult BuildGoldFind(int playerLevel, Random rng)
         {
+            DebugLogger.Log();
             int gold = rng.Next(10, 50) * Math.Max(1, playerLevel / 2);
             return new AdventureResult
             {
@@ -127,6 +131,7 @@ namespace AdventureRogueLike
 
         private static AdventureResult BuildNPC(Random rng)
         {
+            DebugLogger.Log();
             string[] messages =
             {
                 "A wandering merchant nods at you but has nothing to trade.",
