@@ -16,6 +16,7 @@ namespace AdventureRogueLike
         /// </summary>
         public static List<GearItem> LoadFromJson(string filePath)
         {
+            DebugLogger.Log();
             if (_cache != null)
                 return _cache;
 

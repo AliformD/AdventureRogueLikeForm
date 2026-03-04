@@ -35,19 +35,24 @@ namespace AdventureRogueLikeForm
         public static readonly Color COL_RARITY_EPIC      = Color.FromArgb(163, 53, 238);
         public static readonly Color COL_RARITY_LEGENDARY = Color.FromArgb(255, 128, 0);
 
-        public static Color RarityColor(string rarity) => rarity?.ToLower() switch
+        public static Color RarityColor(string rarity)
         {
-            "uncommon"  => COL_RARITY_UNCOMMON,
-            "rare"      => COL_RARITY_RARE,
-            "epic"      => COL_RARITY_EPIC,
-            "legendary" => COL_RARITY_LEGENDARY,
-            _           => COL_RARITY_COMMON,
-        };
+            DebugLogger.Log();
+            return rarity?.ToLower() switch
+            {
+                "uncommon"  => COL_RARITY_UNCOMMON,
+                "rare"      => COL_RARITY_RARE,
+                "epic"      => COL_RARITY_EPIC,
+                "legendary" => COL_RARITY_LEGENDARY,
+                _           => COL_RARITY_COMMON,
+            };
+        }
 
         // ── UI Factory Helpers ─────────────────────────────────────────────
         public static Label MakeLabel(string text, int x, int y, int w, int h,
             Font font, Color color, ContentAlignment align)
         {
+            DebugLogger.Log();
             return new Label
             {
                 Text      = text,
@@ -63,6 +68,7 @@ namespace AdventureRogueLikeForm
         public static Button MakeActionButton(string text, int x, int y, int w, int h,
             Color borderColor, Color backColor)
         {
+            DebugLogger.Log();
             var btn = new Button
             {
                 Text      = text,
@@ -82,6 +88,7 @@ namespace AdventureRogueLikeForm
 
         public static void DrawBorder(Panel p)
         {
+            DebugLogger.Log();
             p.Paint += (s, e) =>
             {
                 using var pen = new Pen(COL_BORDER, 1);
@@ -91,6 +98,7 @@ namespace AdventureRogueLikeForm
 
         public static Panel MakeCombatantPanel(int x, int y, int w, int h, bool isEnemy)
         {
+            DebugLogger.Log();
             var p = new Panel
             {
                 Location  = new Point(x, y),
@@ -110,6 +118,7 @@ namespace AdventureRogueLikeForm
         public static void MakeBarRow(Panel parent, string labelText, int x, int y, int w,
             out Panel track, out Panel fill, out Label valueLabel, Color fillColor)
         {
+            DebugLogger.Log();
             var lbl = new Label
             {
                 Text      = labelText,
@@ -155,6 +164,7 @@ namespace AdventureRogueLikeForm
         public static Button MakeSpellButton(int x, int y, int w, int h, int index,
             System.EventHandler clickHandler)
         {
+            DebugLogger.Log();
             var btn = new Button
             {
                 Location  = new Point(x, y),

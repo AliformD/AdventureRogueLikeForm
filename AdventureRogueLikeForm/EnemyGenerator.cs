@@ -12,6 +12,7 @@ namespace AdventureRogueLike
 
         public static Enemy GenerateEnemy(int worldLevel, Character player, Biome biome = null)
         {
+            DebugLogger.Log();
             // 1. Determine enemy class (e.g. Warrior, Shaman, etc.)
             string enemyClass = GetRandomFromList(EnemyPools.Classes);
 
@@ -57,6 +58,7 @@ namespace AdventureRogueLike
 
         private static string GetRandomFromList(List<string> list)
         {
+            DebugLogger.Log();
             return list[random.Next(list.Count)];
         }
 
@@ -67,6 +69,7 @@ namespace AdventureRogueLike
         /// </summary>
         private static string GetWeightedType(Biome biome, List<string> allTypes)
         {
+            DebugLogger.Log();
             var weighted = new List<string>();
             foreach (var type in allTypes)
             {
@@ -79,6 +82,7 @@ namespace AdventureRogueLike
 
         private static void ApplyModifierStats(ref int hp, ref int atk, ref int def, ref int spd, string modifier)
         {
+            DebugLogger.Log();
             switch (modifier.ToLower())
             {
                 // ── Offensive ────────────────────────────────────────
@@ -210,6 +214,7 @@ namespace AdventureRogueLike
 
         public Enemy(string name, string @class, string type, int hp, int atk, int def, int spd, bool isElite)
         {
+            DebugLogger.Log();
             Name = name;
             Class = @class;
             Type = type;
@@ -222,6 +227,7 @@ namespace AdventureRogueLike
 
         public override string ToString()
         {
+            DebugLogger.Log();
             return $"{Name} [HP: {HP}, ATK: {Atk}, DEF: {Def}, SPD: {Spd}]" + (IsElite ? " [ELITE]" : "");
         }
     }

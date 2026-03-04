@@ -95,6 +95,7 @@ namespace AdventureRogueLike
         /// </summary>
         public static Enemy GetBoss(BiomeType biome, int tier)
         {
+            DebugLogger.Log();
             var candidates = All
                 .Where(b => b.Biome == biome && b.Tier == tier)
                 .ToList();
@@ -109,6 +110,7 @@ namespace AdventureRogueLike
         /// <summary>Returns the final boss as an Enemy.</summary>
         public static Enemy GetFinalBoss()
         {
+            DebugLogger.Log();
             var def = All.First(b => b.Tier == 0);
             return new Enemy(def.BossName, "Boss", "FinalBoss", def.HP, def.Atk, def.Def, def.Spd, isElite: true);
         }
@@ -116,6 +118,7 @@ namespace AdventureRogueLike
         /// <summary>Returns the level requirement for the boss matching biome + tier.</summary>
         public static int GetLevelRequirement(BiomeType biome, int tier)
         {
+            DebugLogger.Log();
             if (tier == 0) return All.First(b => b.Tier == 0).LevelRequirement;
             var match = All.FirstOrDefault(b => b.Biome == biome && b.Tier == tier);
             return match?.LevelRequirement ?? 1;

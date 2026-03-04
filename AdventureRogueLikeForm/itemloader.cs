@@ -8,6 +8,7 @@ namespace AdventureRogueLike.Items
     {
         public static List<Item> LoadItemsFromFile(string filePath)
         {
+            DebugLogger.Log();
             List<Item> items = new List<Item>();
             string[] lines = File.ReadAllLines(filePath);
             int lineNumber = 0;

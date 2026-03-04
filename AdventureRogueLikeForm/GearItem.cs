@@ -66,6 +66,7 @@ namespace AdventureRogueLike.Items
         // ── Equip / Unequip ────────────────────────────────────────────────
         public bool CanEquip(Character player)
         {
+            DebugLogger.Log();
             if (LevelRequired > player.Level) return false;
             if (IsWeapon && AllowedClasses != null && AllowedClasses.Count > 0)
                 return AllowedClasses.Contains(player.ClassType);
@@ -74,6 +75,7 @@ namespace AdventureRogueLike.Items
 
         public void Equip(Character player)
         {
+            DebugLogger.Log();
             if (!CanEquip(player)) return;
             ApplyStats(player, +1);
             player.Armor += Armor;
@@ -82,6 +84,7 @@ namespace AdventureRogueLike.Items
 
         public void Unequip(Character player)
         {
+            DebugLogger.Log();
             if (!IsEquipped) return;
             ApplyStats(player, -1);
             player.Armor -= Armor;
@@ -90,6 +93,7 @@ namespace AdventureRogueLike.Items
 
         private void ApplyStats(Character player, int sign)
         {
+            DebugLogger.Log();
             if (Stats == null) return;
             foreach (var entry in Stats)
             {
@@ -125,7 +129,10 @@ namespace AdventureRogueLike.Items
             }
         }
 
-        public override string ToString() =>
-            $"{ItemName} [{Rarity}] ({Slot}) LvReq {LevelRequired}";
+        public override string ToString()
+        {
+            DebugLogger.Log();
+            return $"{ItemName} [{Rarity}] ({Slot}) LvReq {LevelRequired}";
+        }
     }
 }

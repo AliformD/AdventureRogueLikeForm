@@ -75,12 +75,14 @@ namespace AdventureRogueLike.Spells
         // Constructor
         public Spell()
         {
+            DebugLogger.Log();
             // Default values can be set here if necessary
         }
 
         // Override ToString to display spell details
         public override string ToString()
         {
+            DebugLogger.Log();
             string spellInfo = $"Spell Name: {SpellName}\n" +
                                $"Type: {SpellType}\n" +
                                $"Range: {SpellRange}\n" +

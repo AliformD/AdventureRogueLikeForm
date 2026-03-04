@@ -36,6 +36,7 @@ namespace AdventureRogueLike
         /// </summary>
         public static string UnlockNextClassFromLockedPool()
         {
+            DebugLogger.Log();
             foreach (var className in LockedClassCandidates)
             {
                 if (!UnlockedClasses.Contains(className))
@@ -81,6 +82,7 @@ namespace AdventureRogueLike
         /// </summary>
         public static GameRun StartNewRun(string playerClass)
         {
+            DebugLogger.Log();
             var rng    = new Random();
             var pool   = new List<Biome>(BiomeDefinitions.All);
             var biomes = new Biome[3];
@@ -108,6 +110,7 @@ namespace AdventureRogueLike
         // ── Class Defaults ─────────────────────────────────────────────────
         public static Character CreatePlayerForClass(string className)
         {
+            DebugLogger.Log();
             var c = new Character { Name = "Hero", ClassType = className, Level = 1, MaxLevel = 50, IsAlive = true };
 
             switch (className)
@@ -169,6 +172,7 @@ namespace AdventureRogueLike
         /// </summary>
         public static List<string> PickClassChoices(Random rng = null)
         {
+            DebugLogger.Log();
             rng ??= new Random();
             var pool    = new List<string>(UnlockedClasses);
             var choices = new List<string>();
@@ -182,13 +186,17 @@ namespace AdventureRogueLike
             return choices;
         }
 
-        public static string ClassDescription(string className) => className switch
+        public static string ClassDescription(string className)
         {
-            "Monk"    => "A disciplined martial artist. Balanced offense and defense with healing abilities.",
-            "Warrior" => "A heavily armored fighter. High health and armor, lower spell power.",
-            "Mage"    => "A master of arcane arts. High burst damage and mana, but fragile.",
-            "Rogue"   => "A swift assassin. High critical strike chance and speed, moderate health.",
-            _         => "An unknown class.",
-        };
+            DebugLogger.Log();
+            return className switch
+            {
+                "Monk"    => "A disciplined martial artist. Balanced offense and defense with healing abilities.",
+                "Warrior" => "A heavily armored fighter. High health and armor, lower spell power.",
+                "Mage"    => "A master of arcane arts. High burst damage and mana, but fragile.",
+                "Rogue"   => "A swift assassin. High critical strike chance and speed, moderate health.",
+                _         => "An unknown class.",
+            };
+        }
     }
 }

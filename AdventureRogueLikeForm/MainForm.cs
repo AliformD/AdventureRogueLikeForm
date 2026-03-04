@@ -47,6 +47,7 @@ namespace AdventureRogueLikeForm
         // ──────────────────────────────────────────────────────────────────
         public MainForm()
         {
+            DebugLogger.Log();
             Text = "Adventure Rogue-Like";
             Size = new Size(1100, 780);
             MinimumSize = new Size(900, 680);
@@ -67,6 +68,7 @@ namespace AdventureRogueLikeForm
         // ══════════════════════════════════════════════════════════════════
         private void LoadGameData()
         {
+            DebugLogger.Log();
             try
             {
                 string spellPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "spells.json");
@@ -88,6 +90,7 @@ namespace AdventureRogueLikeForm
         // ══════════════════════════════════════════════════════════════════
         private void ShowScreen(Panel target)
         {
+            DebugLogger.Log();
             foreach (Control c in Controls)
                 if (c is Panel p) p.Visible = false;
             target.Visible = true;
@@ -96,7 +99,7 @@ namespace AdventureRogueLikeForm
 
         private void InitializeComponent()
         {
-
+            DebugLogger.Log();
         }
 
         // ══════════════════════════════════════════════════════════════════
@@ -104,6 +107,7 @@ namespace AdventureRogueLikeForm
         // ══════════════════════════════════════════════════════════════════
         private void BuildAllScreens()
         {
+            DebugLogger.Log();
             _pnlClassSelect = BuildClassSelectScreen();
             _pnlMainMenu = BuildMainMenuScreen();
             _pnlPostCombat = BuildPostCombatScreen();
@@ -131,6 +135,7 @@ namespace AdventureRogueLikeForm
 
         private Panel BuildClassSelectScreen()
         {
+            DebugLogger.Log();
             var pnl = MakeScreenPanel();
 
             AddTitle(pnl, "⚔  CHOOSE YOUR CLASS", 60);
@@ -156,6 +161,7 @@ namespace AdventureRogueLikeForm
         /// <summary>Call each time the class selection screen is displayed to re-roll the choices.</summary>
         private void InitClassSelectScreen()
         {
+            DebugLogger.Log();
             var choices = GameRun.PickClassChoices(_rng);
             _classChoiceA = choices.Count > 0 ? choices[0] : "Monk";
             _classChoiceB = choices.Count > 1 ? choices[1] : "Warrior";
@@ -166,6 +172,7 @@ namespace AdventureRogueLikeForm
 
         private Button MakeClassButton(Panel parent, int x, int y, int w, int h, string name, string desc)
         {
+            DebugLogger.Log();
             var btn = new Button
             {
                 Location = new Point(x, y),
@@ -187,6 +194,7 @@ namespace AdventureRogueLikeForm
 
         private void OnClassSelected(string className)
         {
+            DebugLogger.Log();
             _lastUnlockedClass = null;
             _run = GameRun.StartNewRun(className);
 
@@ -205,6 +213,7 @@ namespace AdventureRogueLikeForm
         // ── MAIN MENU ─────────────────────────────────────────────────────
         private Panel BuildMainMenuScreen()
         {
+            DebugLogger.Log();
             var pnl = MakeScreenPanel();
 
             AddTitle(pnl, "⚔  ADVENTURE ROGUE-LIKE", 20);
@@ -259,6 +268,7 @@ namespace AdventureRogueLikeForm
         private Button MakeBigButton(string title, string sub, int x, int y, int w, int h,
             Color accentColor, Color backColor)
         {
+            DebugLogger.Log();
             var btn = new Button
             {
                 Location = new Point(x, y),
@@ -279,6 +289,7 @@ namespace AdventureRogueLikeForm
 
         private void RefreshMainMenu()
         {
+            DebugLogger.Log();
             if (_run == null) return;
             _lblMMBiome.Text = $"Biome: {_run.CurrentBiome.Name}  |  World Boss {_run.CurrentBiomeIndex + 1} of 3";
             bool atCap = _run.Player.MaxLevel > 0 && _run.Player.Level >= _run.Player.MaxLevel;
@@ -297,6 +308,7 @@ namespace AdventureRogueLikeForm
         // ── ADVENTURE ─────────────────────────────────────────────────────
         private void DoAdventure()
         {
+            DebugLogger.Log();
             if (_run == null) return;
 
             var result = AdventureResolver.Resolve(
@@ -336,12 +348,14 @@ namespace AdventureRogueLikeForm
 
         private void ShowEventMessage(string msg)
         {
+            DebugLogger.Log();
             var lbl = _pnlMainMenu.Controls.Find("lblEvent", false).FirstOrDefault() as Label;
             if (lbl != null) lbl.Text = msg;
         }
 
         private void StartCombat(Enemy enemy, bool isElite)
         {
+            DebugLogger.Log();
             var combatForm = new Form1();
             combatForm.LoadSpellsForCombat(_allSpells);
             combatForm.BeginCombat(_run.Player, enemy);
@@ -371,6 +385,7 @@ namespace AdventureRogueLikeForm
         // ── POST-COMBAT ───────────────────────────────────────────────────
         private Panel BuildPostCombatScreen()
         {
+            DebugLogger.Log();
             var pnl = MakeScreenPanel();
             AddTitle(pnl, "⚔  VICTORY!", 40);
 
@@ -392,6 +407,7 @@ namespace AdventureRogueLikeForm
 
         private void ShowPostCombat(Enemy enemy, LootResult loot)
         {
+            DebugLogger.Log();
             _pnlPostCombatContent.Controls.Clear();
             int y = 0;
 
@@ -437,6 +453,7 @@ namespace AdventureRogueLikeForm
         // ── REST ──────────────────────────────────────────────────────────
         private Panel BuildRestScreen()
         {
+            DebugLogger.Log();
             var pnl = MakeScreenPanel();
             AddTitle(pnl, "🏕  MAKE CAMP", 40);
 
@@ -497,18 +514,21 @@ namespace AdventureRogueLikeForm
 
         private void ShowEventMsg(Panel pnl, string msg)
         {
+            DebugLogger.Log();
             var lbl = pnl.Controls.Find("lblRestMsg", false).FirstOrDefault() as Label;
             if (lbl != null) lbl.Text = msg;
         }
 
         private void DoRest()
         {
+            DebugLogger.Log();
             if (_run == null || !_run.CanRest) return;
             ShowScreen(_pnlRest);
         }
 
         private void LeaveRest()
         {
+            DebugLogger.Log();
             if (_run == null) return;
             // Heal 10% MaxHp on leaving rest
             int heal = Math.Max(1, _run.Player.MaxHp / 10);
@@ -521,6 +541,7 @@ namespace AdventureRogueLikeForm
         // ── INVENTORY ─────────────────────────────────────────────────────
         private Panel BuildInventoryScreen()
         {
+            DebugLogger.Log();
             var pnl = MakeScreenPanel();
             AddTitle(pnl, "🎒  INVENTORY", 40);
 
@@ -549,6 +570,7 @@ namespace AdventureRogueLikeForm
 
         private void RefreshInventory()
         {
+            DebugLogger.Log();
             _pnlInventoryList.Controls.Clear();
             if (_run == null) return;
 
@@ -589,6 +611,7 @@ namespace AdventureRogueLikeForm
 
         private void AddItemRow(Panel parent, ref int y, GearItem item, bool equipped)
         {
+            DebugLogger.Log();
             var row = new Panel
             {
                 Location = new Point(0, y),
@@ -637,6 +660,7 @@ namespace AdventureRogueLikeForm
         // ── SPELL BOOK ────────────────────────────────────────────────────
         private Panel BuildSpellBookScreen()
         {
+            DebugLogger.Log();
             var pnl = MakeScreenPanel();
             AddTitle(pnl, "✨  SPELL BOOK", 40);
 
@@ -665,6 +689,7 @@ namespace AdventureRogueLikeForm
 
         private void RefreshSpellBook()
         {
+            DebugLogger.Log();
             _pnlSpellBookList.Controls.Clear();
             if (_run == null) return;
 
@@ -713,6 +738,7 @@ namespace AdventureRogueLikeForm
 
         private void AddLoadoutRow(Panel parent, ref int y, List<Spell> loadout, int index)
         {
+            DebugLogger.Log();
             var spell = loadout[index];
             var row = new Panel
             {
@@ -776,6 +802,7 @@ namespace AdventureRogueLikeForm
 
         private void AddAvailableSpellRow(Panel parent, ref int y, Spell spell, bool isEquipped)
         {
+            DebugLogger.Log();
             var row = new Panel
             {
                 Location = new Point(0, y),
@@ -831,6 +858,7 @@ namespace AdventureRogueLikeForm
         // ── STATS ─────────────────────────────────────────────────────────
         private Panel BuildStatsScreen()
         {
+            DebugLogger.Log();
             var pnl = MakeScreenPanel();
             AddTitle(pnl, "📊  CHARACTER STATS", 40);
 
@@ -859,6 +887,7 @@ namespace AdventureRogueLikeForm
 
         private void RefreshStats()
         {
+            DebugLogger.Log();
             _pnlStatsList.Controls.Clear();
             if (_run?.Player == null) return;
             var p = _run.Player;
@@ -899,6 +928,7 @@ namespace AdventureRogueLikeForm
 
         private void AddStatRow(Panel parent, ref int y, string label, string value)
         {
+            DebugLogger.Log();
             var lbl = new Label
             {
                 Text = label,
@@ -925,6 +955,7 @@ namespace AdventureRogueLikeForm
         // ── BOSS INTRO ────────────────────────────────────────────────────
         private Panel BuildBossIntroScreen()
         {
+            DebugLogger.Log();
             var pnl = MakeScreenPanel();
             AddTitle(pnl, "💀  BOSS BATTLE", 40);
 
@@ -954,6 +985,7 @@ namespace AdventureRogueLikeForm
 
         private void ShowBossIntro()
         {
+            DebugLogger.Log();
             if (_run == null) return;
 
             bool isFinal = _run.WorldBossesDefeated >= 3;
@@ -984,6 +1016,7 @@ namespace AdventureRogueLikeForm
 
         private void StartBossFight()
         {
+            DebugLogger.Log();
             if (_run == null) return;
 
             bool isFinal = _run.WorldBossesDefeated >= 3;
@@ -1031,6 +1064,7 @@ namespace AdventureRogueLikeForm
         // ── RUN END ───────────────────────────────────────────────────────
         private Panel BuildRunEndScreen()
         {
+            DebugLogger.Log();
             var pnl = MakeScreenPanel();
 
             _lblRunEndSummary = UITheme.MakeLabel("", 0, 80, 1100, 500,
@@ -1055,6 +1089,7 @@ namespace AdventureRogueLikeForm
 
         private void ShowRunEnd(bool victory)
         {
+            DebugLogger.Log();
             if (_run == null) return;
             var p = _run.Player;
 
@@ -1083,6 +1118,7 @@ namespace AdventureRogueLikeForm
         // ══════════════════════════════════════════════════════════════════
         private Panel MakeScreenPanel()
         {
+            DebugLogger.Log();
             return new Panel
             {
                 BackColor = UITheme.COL_BG,
@@ -1092,6 +1128,7 @@ namespace AdventureRogueLikeForm
 
         private void AddTitle(Panel parent, string text, int y)
         {
+            DebugLogger.Log();
             var lbl = UITheme.MakeLabel(text, 0, y, 1100, 36,
                 new Font("Segoe UI", 16f, FontStyle.Bold), UITheme.COL_GOLD, ContentAlignment.MiddleCenter);
             parent.Controls.Add(lbl);
@@ -1100,6 +1137,7 @@ namespace AdventureRogueLikeForm
         private void Add(Panel parent, string text, int x, int y, int w, int h,
             Font font, Color color)
         {
+            DebugLogger.Log();
             parent.Controls.Add(new Label
             {
                 Text = text,

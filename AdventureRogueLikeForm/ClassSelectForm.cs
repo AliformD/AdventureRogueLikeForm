@@ -46,6 +46,7 @@ namespace AdventureRogueLikeForm
         // ──────────────────────────────────────────────────────────
         public ClassSelectForm()
         {
+            DebugLogger.Log();
             AutoScaleMode = AutoScaleMode.None;
             using var bmp = new System.Drawing.Bitmap(1, 1);
             using var g   = System.Drawing.Graphics.FromImage(bmp);
@@ -56,6 +57,7 @@ namespace AdventureRogueLikeForm
 
         private void BuildUI()
         {
+            DebugLogger.Log();
             Text          = "Adventure Rogue-Like — Choose Your Class";
             Size          = new Size(Px(700), Px(500));
             MinimumSize   = new Size(Px(600), Px(440));
@@ -120,6 +122,7 @@ namespace AdventureRogueLikeForm
 
         private Panel BuildClassCard(int x, int y, int w, int h, string className, int index)
         {
+            DebugLogger.Log();
             var (subtitle, desc) = ClassInfo.ContainsKey(className)
                 ? ClassInfo[className]
                 : ("Unknown", "No description available.");
@@ -198,6 +201,7 @@ namespace AdventureRogueLikeForm
 
         private void SelectCard(int index)
         {
+            DebugLogger.Log();
             _selectedIndex = index;
             _selectedClass = _offered[index];
 
@@ -212,14 +216,18 @@ namespace AdventureRogueLikeForm
 
         private void ConfirmSelection()
         {
+            DebugLogger.Log();
             if (string.IsNullOrEmpty(_selectedClass)) return;
             DialogResult = DialogResult.OK;
             Close();
         }
 
         private Label MakeLbl(string text, int x, int y, int w, int h,
-            Font font, Color color, ContentAlignment align) =>
-            new Label { Text = text, Location = new Point(x, y), Size = new Size(w, h),
+            Font font, Color color, ContentAlignment align)
+        {
+            DebugLogger.Log();
+            return new Label { Text = text, Location = new Point(x, y), Size = new Size(w, h),
                         Font = font, ForeColor = color, BackColor = Color.Transparent, TextAlign = align };
+        }
     }
 }

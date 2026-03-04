@@ -18,6 +18,7 @@ namespace AdventureRogueLike.Items
         // Constructor
         public Item(string itemName, string description, int value)
         {
+            DebugLogger.Log();
             ItemName = itemName;
             Description = description;
             Value = value;
@@ -27,12 +28,14 @@ namespace AdventureRogueLike.Items
         // Base method for using an item (override in subclasses)
         public virtual void UseItem(Character character)
         {
+            DebugLogger.Log();
             // Base item has no direct use, will be overridden in subclasses
         }
 
         // Method to equip item (override in subclasses where necessary)
         public virtual void EquipItem(Character character)
         {
+            DebugLogger.Log();
             // Equip logic (for gear and bags)
         }
     }
@@ -52,6 +55,7 @@ namespace AdventureRogueLike.Items
         public Gear(string itemName, string description, int value, int armor, float crit, float haste, float versatility)
             : base(itemName, description, value)
         {
+            DebugLogger.Log();
             Armor = armor;
             Crit = crit;
             Haste = haste;
@@ -61,6 +65,7 @@ namespace AdventureRogueLike.Items
         // Override Equip method to affect player stats
         public override void EquipItem(Character character)
         {
+            DebugLogger.Log();
             character.Armor += Armor;
             character.Crit += Crit;
             character.Haste += Haste;
@@ -72,6 +77,7 @@ namespace AdventureRogueLike.Items
         // Method to unequip the gear
         public void UnequipItem(Character character)
         {
+            DebugLogger.Log();
             if (IsEquipped)
             {
                 character.Armor -= Armor;
@@ -96,6 +102,7 @@ namespace AdventureRogueLike.Items
         public Potion(string itemName, string description, int value, int healAmount, int manaRegen, float buffDuration)
             : base(itemName, description, value)
         {
+            DebugLogger.Log();
             HealAmount = healAmount;
             ManaRegen = manaRegen;
             BuffDuration = buffDuration;
@@ -105,6 +112,7 @@ namespace AdventureRogueLike.Items
         // Override UseItem to apply potion effects
         public override void UseItem(Character character)
         {
+            DebugLogger.Log();
             if (HealAmount > 0)
             {
                 character.Hp = Math.Min(character.Hp + HealAmount, character.MaxHp);
@@ -148,12 +156,14 @@ namespace AdventureRogueLike.Items
         public Bag(string itemName, string description, int value, int extraSlots)
             : base(itemName, description, value)
         {
+            DebugLogger.Log();
             ExtraInventorySlots = extraSlots;
         }
 
         // Equip the bag to increase inventory space
         public override void EquipItem(Character character)
         {
+            DebugLogger.Log();
             character.InventorySize += ExtraInventorySlots;
             IsEquipped = true;
             Console.WriteLine($"{ItemName} equipped, inventory size increased by {ExtraInventorySlots}.");
@@ -162,6 +172,7 @@ namespace AdventureRogueLike.Items
         // Unequip the bag
         public void UnequipItem(Character character)
         {
+            DebugLogger.Log();
             if (IsEquipped)
             {
                 character.InventorySize -= ExtraInventorySlots;

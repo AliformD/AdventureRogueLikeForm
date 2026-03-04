@@ -120,6 +120,7 @@ namespace AdventureRogueLike
         // Constructor
         public Character()
         {
+            DebugLogger.Log();
             IsAlive = true;
             Buffs = new List<string>();
             Debuffs = new List<string>();
@@ -128,6 +129,7 @@ namespace AdventureRogueLike
 
         public void SetClassType(string classType)
         {
+            DebugLogger.Log();
             ClassType = classType;
             Console.WriteLine($"Character class set to {ClassType}");
         }
@@ -135,6 +137,7 @@ namespace AdventureRogueLike
         // ── Progression ────────────────────────────────────────────
         public void GainXP(int amount)
         {
+            DebugLogger.Log();
             // At level cap convert XP to gold instead
             if (MaxLevel > 0 && Level >= MaxLevel)
             {
@@ -151,6 +154,7 @@ namespace AdventureRogueLike
 
         public void LevelUp()
         {
+            DebugLogger.Log();
             if (MaxLevel > 0 && Level >= MaxLevel) return;
             Level++;
             TalenPoints++;
