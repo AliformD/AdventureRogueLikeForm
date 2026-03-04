@@ -15,7 +15,8 @@ namespace AdventureRogueLike
         /// <summary>Classes always available at the start of a fresh profile/session.</summary>
         public static readonly List<string> BaseUnlockedClasses = new List<string>
         {
-            "Monk", "Warrior"
+            "Monk", "Warrior", "Mage"
+            
         };
 
         /// <summary>
@@ -23,7 +24,7 @@ namespace AdventureRogueLike
         /// </summary>
         public static readonly List<string> LockedClassCandidates = new List<string>
         {
-            "Mage", "Rogue"
+            "Mage","Warlock", "Shaman","Hunter", "Priest"
         };
 
         /// <summary>Classes currently unlocked for selection. More are added by meta-progression.</summary>
@@ -114,19 +115,44 @@ namespace AdventureRogueLike
                 case "Warrior":
                     c.MaxHp   = 175; c.Hp   = 175;
                     c.MaxMana = 40;  c.Mana = 40;
-                    c.Armor   = 8;   c.Speed = 8f;  c.Crit = 0.05f; c.CritEffect = 1.25f;
+                    c.Armor   = 8;   c.Speed = 8f;  c.Crit = 0.05f; c.CritEffect = 1.25f;c.
                     break;
                 case "Mage":
-                    c.MaxHp   = 120; c.Hp   = 120;
+                    c.MaxHp   = 110; c.Hp   = 110;
                     c.MaxMana = 200; c.Mana = 200;
                     c.Armor   = 1;   c.Speed = 9f;  c.Crit = 0.10f; c.CritEffect = 1.25f;
                     break;
                 case "Rogue":
-                    c.MaxHp   = 130; c.Hp   = 130;
+                    c.MaxHp   = 135; c.Hp   = 135;
                     c.MaxMana = 100; c.Mana = 100;
                     c.Armor   = 3;   c.Speed = 14f; c.Crit = 0.08f; c.CritEffect = 1.25f;
                     break;
-                default: // Monk (and fallback)
+                case "Shaman":
+                    c.MaxHp = 160; c.Hp = 160;
+                    c.MaxMana = 140; c.Mana = 140;
+                    c.Armor = 6; c.Speed = 14f; c.Crit = 0.08f; c.CritEffect = 1.25f;
+                    break;
+                case "Hunter":
+                    c.MaxHp = 140; c.Hp = 140;
+                    c.MaxMana = 100; c.Mana = 100;
+                    c.Armor = 5; c.Speed = 14f; c.Crit = 0.08f; c.CritEffect = 1.25f;
+                    break;
+                case "Warlock":
+                    c.MaxHp = 120; c.Hp = 120;
+                    c.MaxMana = 100; c.Mana = 100;
+                    c.Armor = 4; c.Speed = 14f; c.Crit = 0.08f; c.CritEffect = 1.25f;
+                    break;
+                case "Priest":
+                    c.MaxHp = 150; c.Hp = 150;
+                    c.MaxMana = 150; c.Mana = 150;
+                    c.Armor = 7; c.Speed = 14f; c.Crit = 0.08f; c.CritEffect = 1.25f;
+                    break;
+                case "Paladin":
+                    c.MaxHp = 160; c.Hp = 160;
+                    c.MaxMana = 100; c.Mana = 100;
+                    c.Armor = 10; c.Speed = 14f; c.Crit = 0.08f; c.CritEffect = 1.25f;
+                    break;
+                default: // Monk 
                     c.MaxHp   = 140; c.Hp   = 140;
                     c.MaxMana = 115; c.Mana = 115;
                     c.Armor   = 5;   c.Speed = 10f; c.Crit = 0.03f; c.CritEffect = 1.25f;

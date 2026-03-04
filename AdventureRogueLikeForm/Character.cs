@@ -28,16 +28,19 @@ namespace AdventureRogueLike
         public int InventorySize { get; set; } = 16;
         public List<object> Bag { get; set; } = new List<object>();
 
-        // Combat stats
+        // ::  Combat stats  :: 
         public int Hp { get; set; }
         public int MaxHp { get; set; }
+        //              Mana
         public int Mana { get; set; }
         public int MaxMana { get; set; }
-        public int Armor { get; set; }
-        public float Dodge { get; set; }
-        public float Parry { get; set; }
-        public int Block { get; set; }
-        public float Mastery { get; set; }
+        public int ManaRegen { get; set; }
+        //         Combat Stats 
+        public int Armor { get; set; } // mitigates physical damage
+        public float Dodge { get; set; } // chance to dodge an attack completely
+        public float Parry { get; set; } // chance to parry a physical attack, negating it. 
+        public int Block { get; set; }// chance to completely block a non physical attack
+        public float Mastery { get; set; } // chance 
         public float Crit { get; set; }
         public float CritEffect { get; set; }
         public float Haste { get; set; }
@@ -53,11 +56,11 @@ namespace AdventureRogueLike
         // Derived stats
         public int BonusSpellPower { get; set; }
         public int BonusAttackPower { get; set; }
-        public int SpellPower => (Intellect * 3) + BonusSpellPower;
-        public int AttackPower => (Strength * 3) + BonusAttackPower;
+        public int SpellPower { get; set; }
+        public int AttackPower { get; set; }
 
         // Effective speed with Haste conversion (1 Haste = +3 Speed)
-        public float EffectiveSpeed => Speed + (Haste * 3f);
+        public float EffectiveSpeed { get; set; }
 
         // Status flags
         public bool IsInCombat { get; set; }
@@ -151,9 +154,10 @@ namespace AdventureRogueLike
             if (MaxLevel > 0 && Level >= MaxLevel) return;
             Level++;
             TalenPoints++;
+            // instead of gaining 20 hp per level, we need to have an actual curve that is based on the players chosen class. For example, a warrior would gain more hp per level than a mage, but a mage would gain more mana per level than a warrior. 
             MaxHp += 20;
             Hp = MaxHp;
-            XPToNextLevel = 50 + Level * 30; // flatter curve: Lv2=110, Lv10=350, Lv50=1550
+            XPToNextLevel = 50 + Level * 22; // flatter curve: Lv2=110, Lv10=350, Lv50=1550
             Console.WriteLine($"{Name} reached level {Level}!");
         }
     }

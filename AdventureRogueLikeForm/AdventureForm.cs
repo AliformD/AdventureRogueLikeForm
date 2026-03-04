@@ -275,7 +275,7 @@ namespace AdventureRogueLikeForm
                 _state.Player.Level++;
                 _state.Player.MaxHp += 20;
                 _state.Player.Hp     = _state.Player.MaxHp; // full heal on level up
-                _state.Player.MaxMana += 10;
+                _state.Player.MaxMana += 10; // we meed to make mana increased by Class not a static amount
                 LogEvent($"★  LEVEL UP!  You are now Level {_state.Player.Level}!", COL_GOLD);
                 LogEvent($"   Max HP increased to {_state.Player.MaxHp}. Fully healed!", COL_HP_GREEN);
             }
