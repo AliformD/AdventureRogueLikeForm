@@ -33,34 +33,13 @@ namespace AdventureRogueLikeForm
         static readonly Color COL_ENERGY_YEL = Color.FromArgb(243, 156, 18);
         static readonly Color COL_RAGE_RED   = Color.FromArgb(192, 57, 43);
 
-        // ── Combat constants ───────────────────────────────────────
-        private const int    SpellMissThreshold        = 90;    // miss if rng(100) > 90 → 10% miss chance
-        private const float  CritEffectCap             = 2.5f;  // max crit multiplier
-        private const float  EnemyCritMultiplier       = 1.5f;
-        private const int    EnemyCritChance           = 12;    // 12% enemy crit chance
-        private const int    EnemyAtkVarianceMin       = -5;
-        private const int    EnemyAtkVarianceMax       = 10;
-        private const int    EnemyArmorDivisor         = 4;     // player armor reduction vs enemy attacks
-        private const int    EnemyResourceRegenPerTurn = 20;
-        private const int    PlayerManaRegenOnWait     = 30;
-        private const float  PhysicalMitigationCap    = 0.5f;
-        private const float  SpellMitigationCap       = 0.35f;
-        private const float  ArmorMitigationDivisor   = 300f;
+        // ── Engine & spell data ────────────────────────────────────
+        private CombatEngine _engine = new CombatEngine();
+        private List<Spell>  _allSpells = new();
 
-        // ── Game state ─────────────────────────────────────────────
-        private Character _player;
-        private Enemy _enemy;
-        private List<Spell> _allSpells = new();
-        private List<Spell> _playerLoadout = new();
-        private List<ActiveEffect> _playerEffects = new();
-        private List<ActiveEffect> _enemyEffects  = new();
-        private int _enemyCurrentHP;
-        private int _enemyMaxHP;
-        private int _enemyCurrentResource;
-        private bool _isPlayerTurn = true;
-        private bool _combatActive = false;
-        private int _turnCount = 0;
-        private Random _rng = new Random();
+        // ── UI state ───────────────────────────────────────────────
+        /// <summary>True while it is the player's input phase (buttons active).</summary>
+        private bool _playerInputEnabled = false;
 
         // ── UI Controls ────────────────────────────────────────────
         // Player panel
@@ -78,8 +57,8 @@ namespace AdventureRogueLikeForm
         private FlowLayoutPanel flpEnemyEffects;
 
         // Spell buttons (6 slots)
-        private Button[] _spellButtons = new Button[6];
-        private Label[]  _spellCDLabels = new Label[6];
+        private Button[] _spellButtons   = new Button[6];
+        private Label[]  _spellCDLabels  = new Label[6];
 
         // Action buttons
         private Button btnWait, btnFlee, btnNewBattle;
@@ -93,25 +72,12 @@ namespace AdventureRogueLikeForm
         // Stats strip
         private Label lblStats;
 
-        // ── Simple active effect tracker ───────────────────────────
-        private class ActiveEffect
-        {
-            public string Name;
-            public string Type;   // "dot","hot","buff","debuff","cc"
-            public int Magnitude;
-            public int TurnsLeft;
-            public bool IsBuff;
-            public ActiveEffect(string name, string type, int mag, int turns, bool isBuff)
-            { Name = name; Type = type; Magnitude = mag; TurnsLeft = turns; IsBuff = isBuff; }
-        }
-
         // ──────────────────────────────────────────────────────────
         public CombatForm()
         {
             DebugLogger.Log();
             BuildUI();
             LoadGameData();
-            // When run from MainForm, call BeginCombat(player, enemy) after construction.
         }
 
         /// <summary>
@@ -121,7 +87,9 @@ namespace AdventureRogueLikeForm
         public CombatForm(Character player) : this()
         {
             DebugLogger.Log();
-            _player = player;
+            // Player is passed into BeginCombat; store nothing here so the engine
+            // initialises cleanly when BeginCombat is called.
+            _ = player; // referenced by caller
         }
 
         // ── Public result (read by caller after ShowDialog) ───────────────
@@ -148,7 +116,6 @@ namespace AdventureRogueLikeForm
         private void BuildUI()
         {
             DebugLogger.Log();
-            // Form setup
             Text            = "Adventure Rogue-Like — Combat";
             Size            = new Size(1100, 780);
             MinimumSize     = new Size(900, 680);
@@ -182,7 +149,6 @@ namespace AdventureRogueLikeForm
             Controls.Add(pnlPlayer);
             BuildPlayerCard(pnlPlayer);
 
-            // VS label
             var lblVS = MakeLabel("VS", leftX + cardW + gap, battleTop + 75, 1100 - 2*(cardW+gap) - 40, 50,
                 new Font("Segoe UI", 20f, FontStyle.Bold), COL_TEXT_DIM, ContentAlignment.MiddleCenter);
             Controls.Add(lblVS);
@@ -226,7 +192,6 @@ namespace AdventureRogueLikeForm
                 pnlSpells.Controls.Add(btn);
                 _spellButtons[i] = btn;
 
-                // Cooldown overlay label
                 var cdLbl = new Label
                 {
                     Size      = new Size(sbW, sbH),
@@ -265,27 +230,26 @@ namespace AdventureRogueLikeForm
 
             rtbLog = new RichTextBox
             {
-                Location      = new Point(gap, logTop + 20),
-                Size          = new Size(1100 - gap*2, 780 - logTop - 46),
-                BackColor     = Color.FromArgb(8, 8, 14),
-                ForeColor     = COL_TEXT,
-                Font          = new Font("Consolas", 9f),
-                ReadOnly      = true,
-                BorderStyle   = BorderStyle.None,
-                ScrollBars    = RichTextBoxScrollBars.Vertical,
-                Anchor        = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right | AnchorStyles.Bottom,
+                Location    = new Point(gap, logTop + 20),
+                Size        = new Size(1100 - gap*2, 780 - logTop - 46),
+                BackColor   = Color.FromArgb(8, 8, 14),
+                ForeColor   = COL_TEXT,
+                Font        = new Font("Consolas", 9f),
+                ReadOnly    = true,
+                BorderStyle = BorderStyle.None,
+                ScrollBars  = RichTextBoxScrollBars.Vertical,
+                Anchor      = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right | AnchorStyles.Bottom,
             };
             Controls.Add(rtbLog);
 
-            // Resize handler to keep spell panel full width
             Resize += (s, e) => {
-                pnlSpells.Width   = Width - gap*2 - 16;
-                btnNewBattle.Left = Width - gap - 160 - 16;
-                rtbLog.Width      = Width - gap*2 - 16;
-                lblTitle.Width    = Width - 16;
-                lblVS.Width       = Width - 2*(cardW+gap) - 56;
-                pnlEnemy.Left     = Width - gap - cardW - 16;
-                sep.Width         = Width - 16;
+                pnlSpells.Width        = Width - gap*2 - 16;
+                btnNewBattle.Left      = Width - gap - 160 - 16;
+                rtbLog.Width           = Width - gap*2 - 16;
+                lblTitle.Width         = Width - 16;
+                lblVS.Width            = Width - 2*(cardW+gap) - 56;
+                pnlEnemy.Left          = Width - gap - cardW - 16;
+                sep.Width              = Width - 16;
                 lblTurnIndicator.Width = Width - 16;
             };
         }
@@ -301,19 +265,17 @@ namespace AdventureRogueLikeForm
                 new Font("Segoe UI", 8f, FontStyle.Italic), COL_TEXT_DIM, ContentAlignment.MiddleLeft);
             parent.Controls.Add(lblPlayerClass);
 
-            // HP bar
-            MakeBarRow(parent, "HP", 10, 55, parent.Width - 20, out pnlPlayerHPBar, out pnlPlayerHPFill, out lblPlayerHP, COL_HP_GREEN);
+            MakeBarRow(parent, "HP",   10, 55, parent.Width - 20,
+                out pnlPlayerHPBar, out pnlPlayerHPFill, out lblPlayerHP, COL_HP_GREEN);
+            MakeBarRow(parent, "MANA", 10, 85, parent.Width - 20,
+                out pnlPlayerResBar, out pnlPlayerResFill, out lblPlayerResource, COL_MANA_BLUE);
 
-            // Resource bar
-            MakeBarRow(parent, "MANA", 10, 85, parent.Width - 20, out pnlPlayerResBar, out pnlPlayerResFill, out lblPlayerResource, COL_MANA_BLUE);
-
-            // Effects
             flpPlayerEffects = new FlowLayoutPanel
             {
-                Location    = new Point(10, 115),
-                Size        = new Size(parent.Width - 20, 70),
-                BackColor   = Color.Transparent,
-                AutoSize    = false,
+                Location     = new Point(10, 115),
+                Size         = new Size(parent.Width - 20, 70),
+                BackColor    = Color.Transparent,
+                AutoSize     = false,
                 WrapContents = true,
             };
             parent.Controls.Add(flpPlayerEffects);
@@ -330,8 +292,10 @@ namespace AdventureRogueLikeForm
                 new Font("Segoe UI", 8f, FontStyle.Italic), Color.FromArgb(180, 100, 90), ContentAlignment.MiddleLeft);
             parent.Controls.Add(lblEnemyClass);
 
-            MakeBarRow(parent, "HP", 10, 55, parent.Width - 20, out pnlEnemyHPBar, out pnlEnemyHPFill, out lblEnemyHP, COL_HP_RED_BAR);
-            MakeBarRow(parent, "ENERGY", 10, 85, parent.Width - 20, out pnlEnemyResBar, out pnlEnemyResFill, out lblEnemyResource, COL_ENERGY_YEL);
+            MakeBarRow(parent, "HP",     10, 55, parent.Width - 20,
+                out pnlEnemyHPBar, out pnlEnemyHPFill, out lblEnemyHP, COL_HP_RED_BAR);
+            MakeBarRow(parent, "ENERGY", 10, 85, parent.Width - 20,
+                out pnlEnemyResBar, out pnlEnemyResFill, out lblEnemyResource, COL_ENERGY_YEL);
 
             flpEnemyEffects = new FlowLayoutPanel
             {
@@ -364,33 +328,24 @@ namespace AdventureRogueLikeForm
         }
 
         // ══════════════════════════════════════════════════════════
-        //  PUBLIC COMBAT ENTRY POINT (used by MainForm)
+        //  PUBLIC COMBAT ENTRY POINT
         // ══════════════════════════════════════════════════════════
         /// <summary>
         /// Starts a combat with an externally-supplied player and enemy.
-        /// Call this after creating Form1, then show it via ShowDialog().
+        /// Call this after creating the form, then show it via ShowDialog().
         /// </summary>
         public void BeginCombat(Character player, Enemy enemy)
         {
             DebugLogger.Log();
             rtbLog.Clear();
-            _playerEffects.Clear();
-            _enemyEffects.Clear();
-            _turnCount = 0;
 
-            _player = player;
-            _enemy  = enemy;
-
-            // Use player's equipped spells if set; otherwise fall back to class filter
-            _playerLoadout = (player.EquippedSpells != null && player.EquippedSpells.Count > 0)
+            // Build the spell loadout for this player
+            var loadout = (player.EquippedSpells != null && player.EquippedSpells.Count > 0)
                 ? player.EquippedSpells
                 : _allSpells.Where(s => s.SpellClass == player.ClassType).Take(6).ToList();
 
-            _enemyMaxHP           = enemy.HP;
-            _enemyCurrentHP       = enemy.HP;
-            _enemyCurrentResource = 100;
-            _isPlayerTurn         = player.Speed >= enemy.Spd;
-            _combatActive         = true;
+            // Hand everything to the engine
+            _engine.StartCombat(player, enemy, loadout);
 
             if (btnNewBattle != null) btnNewBattle.Visible = false;
 
@@ -403,13 +358,11 @@ namespace AdventureRogueLikeForm
             if (enemy.IsElite) LogMessage($"   ⚠ ELITE ENEMY!", COL_GOLD_LIGHT);
             LogMessage($"━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━", COL_BORDER);
 
-            if (!_isPlayerTurn)
+            if (!_engine.PlayerGoesFirst)
             {
                 LogMessage($"   {enemy.Name} is faster — enemy goes first!", COL_RED_LIGHT);
                 SetPlayerInputEnabled(false);
-                var t = new WinTimer { Interval = 1200 };
-                t.Tick += (s, e2) => { t.Stop(); EnemyTakeTurn(); };
-                t.Start();
+                DelayThenRunEnemy(1200);
             }
             else
             {
@@ -419,18 +372,14 @@ namespace AdventureRogueLikeForm
         }
 
         // ══════════════════════════════════════════════════════════
-        //  BATTLE SETUP  (standalone / debug use)
+        //  STANDALONE / DEBUG BATTLE
         // ══════════════════════════════════════════════════════════
         private void StartNewBattle()
         {
             DebugLogger.Log();
             rtbLog.Clear();
-            _playerEffects.Clear();
-            _enemyEffects.Clear();
-            _turnCount = 0;
 
-            // Build player (Monk for now — class selection screen comes later)
-            _player = new Character
+            var player = new Character
             {
                 Name      = "Hero",
                 ClassType = "Monk",
@@ -443,47 +392,9 @@ namespace AdventureRogueLikeForm
                 IsAlive   = true,
             };
 
-            // Load monk spells into loadout (first 6)
-            _playerLoadout = _allSpells
-                .Where(s => s.SpellClass == "Monk" || s.SpellClass == _player.ClassType)
-                .Take(6)
-                .ToList();
+            var enemy = EnemyGenerator.GenerateEnemy(worldLevel: player.Level, player);
 
-            // Reset spell cooldowns
-            foreach (var s in _playerLoadout)
-                s.SpellConnected = false; // repurpose as "on cooldown" flag — we track separately
-
-            // Spawn enemy
-            _enemy = EnemyGenerator.GenerateEnemy(worldLevel: _player.Level, _player);
-            _enemyMaxHP        = _enemy.HP;
-            _enemyCurrentHP    = _enemy.HP;
-            _enemyCurrentResource = 100;
-
-            // Determine first turn
-            _isPlayerTurn = _player.EffectiveSpeed >= _enemy.Spd;
-            _combatActive = true;
-
-            UpdateAllUI();
-            BuildSpellButtons();
-
-            LogMessage($"━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━", COL_BORDER);
-            LogMessage($"⚔  BATTLE START", COL_GOLD);
-            LogMessage($"   {_player.Name} ({_player.ClassType} Lv.{_player.Level}) vs {_enemy.Name}", COL_TEXT);
-            LogMessage($"━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━", COL_BORDER);
-
-            if (!_isPlayerTurn)
-            {
-                LogMessage($"   {_enemy.Name} is faster — enemy goes first!", COL_RED_LIGHT);
-                SetPlayerInputEnabled(false);
-                var t = new WinTimer { Interval = 1200 };
-                t.Tick += (s, e) => { t.Stop(); EnemyTakeTurn(); };
-                t.Start();
-            }
-            else
-            {
-                LogMessage("   Your speed grants the first move!", COL_HP_GREEN);
-                SetPlayerInputEnabled(true);
-            }
+            BeginCombat(player, enemy);
         }
 
         // ══════════════════════════════════════════════════════════
@@ -494,12 +405,13 @@ namespace AdventureRogueLikeForm
             DebugLogger.Log();
             for (int i = 0; i < 6; i++)
             {
-                if (i < _playerLoadout.Count)
+                if (i < _engine.PlayerLoadout.Count)
                 {
-                    var spell = _playerLoadout[i];
+                    var spell = _engine.PlayerLoadout[i];
                     _spellButtons[i].Text    = FormatSpellButtonText(spell);
                     _spellButtons[i].Tag     = i;
                     _spellButtons[i].Visible = true;
+                    _spellButtons[i].Enabled = true;
                     _spellCDLabels[i].Text   = "";
                     _spellCDLabels[i].Visible = false;
                 }
@@ -515,262 +427,32 @@ namespace AdventureRogueLikeForm
         private string FormatSpellButtonText(Spell spell)
         {
             DebugLogger.Log();
-            string dmg = spell.Damage.HasValue && spell.Damage > 0
-                ? $"  [{spell.Damage} dmg]" : "";
-            string heal = spell.HealAmount.HasValue && spell.HealAmount > 0
-                ? $"  [+{spell.HealAmount} HP]" : "";
-            string cc = !string.IsNullOrEmpty(spell.CrowdControlEffect)
-                ? $"  [{spell.CrowdControlEffect}]" : "";
-            string cd = spell.Cooldown > 0 ? $"\nCD: {spell.Cooldown}t" : "";
+            string dmg  = spell.Damage.HasValue    && spell.Damage > 0    ? $"  [{spell.Damage} dmg]"    : "";
+            string heal = spell.HealAmount.HasValue && spell.HealAmount > 0 ? $"  [+{spell.HealAmount} HP]" : "";
+            string cc   = !string.IsNullOrEmpty(spell.CrowdControlEffect) ? $"  [{spell.CrowdControlEffect}]" : "";
+            string cd   = spell.Cooldown > 0 ? $"\nCD: {spell.Cooldown}t" : "";
             return $"{spell.SpellName}{dmg}{heal}{cc}{cd}";
         }
 
         private void SpellButton_Click(object sender, EventArgs e)
         {
             DebugLogger.Log();
-            if (!_combatActive || !_isPlayerTurn) return;
+            if (!_playerInputEnabled || !_engine.CombatActive) return;
             var btn = (Button)sender;
             int idx = (int)btn.Tag;
-            if (idx < 0 || idx >= _playerLoadout.Count) return;
-            PlayerCastSpell(_playerLoadout[idx], idx);
-        }
+            if (idx < 0 || idx >= _engine.PlayerLoadout.Count) return;
 
-        // ══════════════════════════════════════════════════════════
-        //  COMBAT — PLAYER TURN
-        // ══════════════════════════════════════════════════════════
-        private void PlayerCastSpell(Spell spell, int slotIndex)
-        {
-            DebugLogger.Log();
             SetPlayerInputEnabled(false);
-
-            LogMessage($"\n  T{_turnCount + 1} ─── Your turn ───", COL_TEXT_DIM);
-            LogMessage($"  ⚡ You cast {spell.SpellName}!", Color.FromArgb(150, 200, 255));
-
-            // Hit check (base 90% — misses if rng > SpellMissThreshold)
-            if (_rng.Next(100) > SpellMissThreshold)
-            {
-                LogMessage("     → Missed!", COL_TEXT_DIM);
-            }
-            else
-            {
-                // Damage — Universal formula: BaseDamage + (ScalingModifier × SP or AP)
-                if (spell.Damage.HasValue && spell.Damage > 0)
-                {
-                    bool isPhysical = spell.SpellRange == "Melee";
-                    int scalingStat = isPhysical ? _player.AttackPower : _player.SpellPower;
-                    int baseDamage = spell.Damage.Value + (int)(spell.ScalingModifier * scalingStat);
-                    int dmg = CalculateDamage(baseDamage, _enemy.Def, isPhysical, _player.Block);
-                    bool isCrit = _rng.NextDouble() < _player.Crit;
-                    if (isCrit)
-                    {
-                        float critMult = Math.Min(CritEffectCap, _player.CritEffect);
-                        dmg = (int)(dmg * critMult);
-                    }
-
-                    int hpBefore = _enemyCurrentHP;
-                    _enemyCurrentHP = Math.Max(0, _enemyCurrentHP - dmg);
-                    string critStr = isCrit ? " ★ CRITICAL!" : "";
-                    LogMessage($"     → {dmg} damage dealt to {_enemy.Name}.{critStr}",
-                        isCrit ? COL_GOLD : COL_HP_ORANGE);
-
-                    // Leech — overkill healing
-                    if (_enemyCurrentHP <= 0 && _player.Leech > 0)
-                    {
-                        int overkill = dmg - hpBefore; // damage beyond what killed them
-                        if (overkill > 0)
-                        {
-                            int primaryStat = Math.Max(1, Math.Max(_player.Intellect, _player.Strength));
-                            float leechRatio = Math.Min(2.0f, _player.Leech / (float)primaryStat);
-                            int healing = (int)(overkill * leechRatio);
-                            if (healing > 0)
-                            {
-                                _player.Hp = Math.Min(_player.MaxHp, _player.Hp + healing);
-                                LogMessage($"     → Leech: +{healing} HP from overkill damage!", COL_HP_GREEN);
-                            }
-                        }
-                    }
-                }
-
-                // Heal
-                if (spell.HealAmount.HasValue && spell.HealAmount > 0)
-                {
-                    int heal = spell.HealAmount.Value;
-                    _player.Hp = Math.Min(_player.MaxHp, _player.Hp + heal);
-                    LogMessage($"     → You restore {heal} HP.", COL_HP_GREEN);
-                }
-
-                // DoT application
-                if (spell.IsDamageOverTime && spell.DotDamageDuration.HasValue)
-                {
-                    int dotDmg = (spell.Damage ?? 10) / (spell.DotDamageDuration.Value);
-                    _enemyEffects.Add(new ActiveEffect(
-                        $"{spell.SpellName} DoT", "dot", dotDmg,
-                        spell.DotDamageDuration.Value, false));
-                    LogMessage($"     → {_enemy.Name} is afflicted with {spell.SpellName}! ({dotDmg}/turn × {spell.DotDamageDuration}t)", Color.FromArgb(220, 120, 220));
-                }
-
-                // HoT application
-                if (spell.IsHealOverTime && spell.HotHealDuration.HasValue && spell.HealAmount.HasValue)
-                {
-                    int hotHeal = spell.HealAmount.Value / spell.HotHealDuration.Value;
-                    _playerEffects.Add(new ActiveEffect(
-                        $"{spell.SpellName} HoT", "hot", hotHeal,
-                        spell.HotHealDuration.Value, true));
-                    LogMessage($"     → Healing over time: +{hotHeal}/turn × {spell.HotHealDuration}t", COL_HP_GREEN);
-                }
-
-                // CC
-                if (!string.IsNullOrEmpty(spell.CrowdControlEffect) && spell.CrowdControlDuration.HasValue)
-                {
-                    _enemyEffects.Add(new ActiveEffect(
-                        spell.CrowdControlEffect, "cc", 0,
-                        spell.CrowdControlDuration.Value, false));
-                    LogMessage($"     → {_enemy.Name} is {spell.CrowdControlEffect} for {spell.CrowdControlDuration}t!", Color.FromArgb(220, 120, 220));
-                }
-            }
-
-            // Trigger spell cooldown
-            if (spell.Cooldown > 0)
-                StartSpellCooldown(slotIndex, spell.Cooldown);
-
+            var result = _engine.ExecutePlayerSpell(idx);
+            FlushLog(result.Log);
             UpdateAllUI();
-            CheckCombatEnd();
-            if (!_combatActive) return;
 
-            // Tick player effects at the end of the player's phase.
-            TickEffects(_playerEffects, true);
-            if (!_combatActive) return;
-
-            // Player is Phase 2 when the enemy went first → complete the round.
-            if (!_isPlayerTurn) EndOfRound();
-            if (!_combatActive) return;
-
-            // Enemy turn after delay
-            var t = new WinTimer { Interval = 900 };
-            t.Tick += (s, e) => { t.Stop(); EnemyTakeTurn(); };
-            t.Start();
-        }
-
-        private void StartSpellCooldown(int slotIndex, int turns)
-        {
-            DebugLogger.Log();
-            // Store remaining turns on the button tag as a tuple
-            // We'll track with a simple counter in the label
-            _spellCDLabels[slotIndex].Text    = $"CD: {turns}t";
-            _spellCDLabels[slotIndex].Visible = true;
-            _spellButtons[slotIndex].Enabled  = false;
-            _spellButtons[slotIndex].Tag      = -turns; // negative = on CD, value = turns left
-
-            // Count down each time player takes a turn
-            // Stored in button Tag as negative int
-        }
-
-        // ══════════════════════════════════════════════════════════
-        //  END OF ROUND  (fires once per full round, at end of Phase 2)
-        //  Each entity's effects are already ticked at the end of their
-        //  own phase.  This method only advances per-round bookkeeping.
-        // ══════════════════════════════════════════════════════════
-        private void EndOfRound()
-        {
-            DebugLogger.Log();
-            TickSpellCooldowns();
-            _turnCount++;
-            UpdateAllUI();
-        }
-
-        private void TickSpellCooldowns()
-        {
-            DebugLogger.Log();
-            for (int i = 0; i < _spellButtons.Length; i++)
+            if (result.CombatEnded)
             {
-                if (_spellButtons[i].Tag is int val && val < 0)
-                {
-                    int remaining = -val - 1;
-                    if (remaining <= 0)
-                    {
-                        // Ready
-                        _spellButtons[i].Tag     = i;
-                        _spellButtons[i].Enabled = true;
-                        _spellCDLabels[i].Visible = false;
-                        _spellCDLabels[i].Text    = "";
-                    }
-                    else
-                    {
-                        _spellButtons[i].Tag      = -remaining;
-                        _spellCDLabels[i].Text    = $"CD: {remaining}t";
-                    }
-                }
+                HandleCombatEnd(result.Victory, result.Fled);
+                return;
             }
-        }
-
-        // ══════════════════════════════════════════════════════════
-        //  COMBAT — ENEMY TURN
-        // ══════════════════════════════════════════════════════════
-        private void EnemyTakeTurn()
-        {
-            DebugLogger.Log();
-            if (!_combatActive) return;
-
-            LogMessage($"\n  T{_turnCount + 1} ─── {_enemy.Name}'s turn ───", Color.FromArgb(180, 80, 80));
-
-            // Check if enemy is stunned
-            bool stunned = _enemyEffects.Any(e => e.Type == "cc" &&
-                (e.Name == "Stun" || e.Name == "Incapacitate" || e.Name == "Knockdown"));
-
-            if (stunned)
-            {
-                LogMessage($"  {_enemy.Name} is stunned and cannot act!", Color.FromArgb(220, 120, 220));
-            }
-            else
-            {
-                // Dodge check — chance to fully avoid the attack
-                if (_rng.NextDouble() < _player.Dodge)
-                {
-                    LogMessage($"  You dodge {_enemy.Name}'s attack!", COL_HP_GREEN);
-                }
-                // Parry check — physical attacks only, reduces damage by 50%
-                else if (_rng.NextDouble() < _player.Parry)
-                {
-                    int baseDmg = _enemy.Atk + _rng.Next(EnemyAtkVarianceMin, EnemyAtkVarianceMax);
-                    int dmg = Math.Max(1, baseDmg - (_player.Armor / EnemyArmorDivisor));
-                    bool isCrit = _rng.Next(100) < EnemyCritChance;
-                    if (isCrit) dmg = (int)(dmg * EnemyCritMultiplier);
-                    dmg = Math.Max(1, dmg / 2); // parry halves damage
-
-                    _player.Hp = Math.Max(0, _player.Hp - dmg);
-                    string critStr = isCrit ? " ★ CRITICAL!" : "";
-                    LogMessage($"  You parry {_enemy.Name}'s attack! ({dmg} damage){critStr}", COL_GOLD);
-                }
-                else
-                {
-                    // Normal enemy attack
-                    int baseDmg = _enemy.Atk + _rng.Next(EnemyAtkVarianceMin, EnemyAtkVarianceMax);
-                    int dmg = Math.Max(1, baseDmg - (_player.Armor / EnemyArmorDivisor));
-                    bool isCrit = _rng.Next(100) < EnemyCritChance;
-                    if (isCrit) dmg = (int)(dmg * EnemyCritMultiplier);
-
-                    _player.Hp = Math.Max(0, _player.Hp - dmg);
-                    string critStr = isCrit ? " ★ CRITICAL!" : "";
-                    LogMessage($"  ⚡ {_enemy.Name} attacks for {dmg} damage!{critStr}", COL_RED_LIGHT);
-                }
-
-                // Regen enemy resource
-                _enemyCurrentResource = Math.Min(100, _enemyCurrentResource + EnemyResourceRegenPerTurn);
-            }
-
-            UpdateAllUI();
-            CheckCombatEnd();
-            if (!_combatActive) return;
-
-            // Tick enemy effects at the end of the enemy's phase.
-            TickEffects(_enemyEffects, false);
-            if (!_combatActive) return;
-
-            // Enemy is Phase 2 when the player went first → complete the round.
-            if (_isPlayerTurn) EndOfRound();
-            if (!_combatActive) return;
-
-            SetPlayerInputEnabled(true);
+            DelayThenRunEnemy(900);
         }
 
         // ══════════════════════════════════════════════════════════
@@ -779,183 +461,122 @@ namespace AdventureRogueLikeForm
         private void DoWait()
         {
             DebugLogger.Log();
-            if (!_combatActive || !_isPlayerTurn) return;
-            SetPlayerInputEnabled(false);
+            if (!_playerInputEnabled || !_engine.CombatActive) return;
 
-            _player.Mana = Math.Min(_player.MaxMana, _player.Mana + PlayerManaRegenOnWait);
-            LogMessage($"\n  T{_turnCount + 1} ─── Your turn ───", COL_TEXT_DIM);
-            LogMessage($"  ⏸  You wait and regenerate {PlayerManaRegenOnWait} mana.", COL_MANA_BLUE);
+            SetPlayerInputEnabled(false);
+            var result = _engine.ExecutePlayerWait();
+            FlushLog(result.Log);
             UpdateAllUI();
 
-            // Tick player effects at the end of the player's phase.
-            TickEffects(_playerEffects, true);
-            if (!_combatActive) return;
-
-            // Player is Phase 2 when the enemy went first → complete the round.
-            if (!_isPlayerTurn) EndOfRound();
-            if (!_combatActive) return;
-
-            var t = new WinTimer { Interval = 700 };
-            t.Tick += (s, e) => { t.Stop(); EnemyTakeTurn(); };
-            t.Start();
+            if (result.CombatEnded)
+            {
+                HandleCombatEnd(result.Victory, result.Fled);
+                return;
+            }
+            DelayThenRunEnemy(700);
         }
 
         private void DoFlee()
         {
             DebugLogger.Log();
-            if (!_combatActive) return;
-            float fleeChance = Math.Clamp(0.4f + (_player.EffectiveSpeed - _enemy.Spd) * 0.01f, 0.15f, 0.75f);
-            if (_rng.NextDouble() < fleeChance)
+            if (!_playerInputEnabled || !_engine.CombatActive) return;
+
+            var result = _engine.ExecutePlayerFlee();
+            FlushLog(result.Log);
+            UpdateAllUI();
+
+            if (result.Fled)
             {
-                _combatActive = false;
-                LogMessage("\n  ↩  You successfully fled from battle!", COL_HP_GREEN);
-                SetPlayerInputEnabled(false);
-                UpdateAllUI();
-                // Close the dialog after a short pause; LastCombatResult stays null so
-                // MainForm treats this as "no result" and returns to the main menu.
                 if (this.Owner != null || this.Modal)
                 {
                     var t = new WinTimer { Interval = 1200 };
                     t.Tick += (s, e2) => { t.Stop(); this.DialogResult = DialogResult.Abort; this.Close(); };
                     t.Start();
                 }
+                return;
+            }
+
+            // Failed to flee — enemy retaliates
+            SetPlayerInputEnabled(false);
+            DelayThenRunEnemy(700);
+        }
+
+        // ══════════════════════════════════════════════════════════
+        //  ENEMY TURN (timer-driven)
+        // ══════════════════════════════════════════════════════════
+        private void DelayThenRunEnemy(int milliseconds)
+        {
+            var t = new WinTimer { Interval = milliseconds };
+            t.Tick += (s, e) => { t.Stop(); RunEnemyTurn(); };
+            t.Start();
+        }
+
+        private void RunEnemyTurn()
+        {
+            DebugLogger.Log();
+            if (!_engine.CombatActive) return;
+
+            var result = _engine.ExecuteEnemyTurn();
+            FlushLog(result.Log);
+            UpdateAllUI();
+
+            if (result.CombatEnded)
+            {
+                HandleCombatEnd(result.Victory, result.Fled);
+                return;
+            }
+
+            SetPlayerInputEnabled(true);
+        }
+
+        // ══════════════════════════════════════════════════════════
+        //  COMBAT END
+        // ══════════════════════════════════════════════════════════
+        private void HandleCombatEnd(bool victory, bool fled = false)
+        {
+            DebugLogger.Log();
+            SetPlayerInputEnabled(false);
+            UpdateAllUI();
+
+            if (fled) return; // flee already logged and form is closing via timer
+
+            LogMessage($"\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━", COL_BORDER);
+            if (victory)
+            {
+                LogMessage($"  ⚔  VICTORY! {_engine.Enemy.Name} has been slain!", COL_GOLD);
             }
             else
             {
-                LogMessage("\n  ↩  You failed to flee!", COL_RED_LIGHT);
-                var t = new WinTimer { Interval = 700 };
-                t.Tick += (s, e) => { t.Stop(); EnemyTakeTurn(); };
+                LogMessage($"  ☠  You have been defeated...", COL_RED_LIGHT);
+            }
+            LogMessage($"━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━", COL_BORDER);
+
+            if (this.Owner != null || this.Modal)
+            {
+                var t = new WinTimer { Interval = 1800 };
+                t.Tick += (s, e2) => { t.Stop(); CloseCombatResult(victory); };
                 t.Start();
             }
-        }
-
-        // ══════════════════════════════════════════════════════════
-        //  EFFECTS TICKING
-        // ══════════════════════════════════════════════════════════
-        private void TickEffects(List<ActiveEffect> effects, bool affectsPlayer)
-        {
-            DebugLogger.Log();
-            var toRemove = new List<ActiveEffect>();
-            foreach (var fx in effects)
-            {
-                if (fx.Type == "dot")
-                {
-                    int dot = fx.Magnitude + _rng.Next(-2, 4);
-                    dot = Math.Max(1, dot);
-                    if (affectsPlayer)
-                    {
-                        _player.Hp = Math.Max(0, _player.Hp - dot);
-                        LogMessage($"  🔥 {fx.Name}: you take {dot} damage. ({_player.Hp}/{_player.MaxHp} HP)", Color.FromArgb(220, 100, 80));
-                    }
-                    else
-                    {
-                        _enemyCurrentHP = Math.Max(0, _enemyCurrentHP - dot);
-                        LogMessage($"  🔥 {fx.Name}: {_enemy.Name} takes {dot} damage. ({_enemyCurrentHP}/{_enemyMaxHP} HP)", Color.FromArgb(220, 100, 80));
-                    }
-                }
-                else if (fx.Type == "hot")
-                {
-                    _player.Hp = Math.Min(_player.MaxHp, _player.Hp + fx.Magnitude);
-                    LogMessage($"  💚 {fx.Name}: +{fx.Magnitude} HP healed. ({_player.Hp}/{_player.MaxHp} HP)", COL_HP_GREEN);
-                }
-
-                fx.TurnsLeft--;
-                if (fx.TurnsLeft <= 0)
-                    toRemove.Add(fx);
-            }
-            foreach (var fx in toRemove)
-            {
-                effects.Remove(fx);
-                LogMessage($"  {fx.Name} fades.", COL_TEXT_DIM);
-            }
-
-            UpdateAllUI();
-            CheckCombatEnd();
-        }
-
-        // ══════════════════════════════════════════════════════════
-        //  DAMAGE CALCULATION
-        // ══════════════════════════════════════════════════════════
-        private int CalculateDamage(int baseMin, int armor, bool isPhysical, int block = 0)
-        {
-            DebugLogger.Log();
-            int variance = (int)(baseMin * 0.25f);
-            int raw = baseMin + _rng.Next(-variance, variance + 1);
-            float reduction;
-            if (isPhysical)
-            {
-                reduction = Math.Min(PhysicalMitigationCap, armor / ArmorMitigationDivisor);
-            }
             else
             {
-                // Block reduces spell damage
-                float blockReduction = block / ArmorMitigationDivisor;
-                reduction = Math.Min(SpellMitigationCap, (armor / ArmorMitigationDivisor) + blockReduction);
-            }
-            return Math.Max(1, (int)(raw * (1f - reduction)));
-        }
-
-        // ══════════════════════════════════════════════════════════
-        //  COMBAT END CHECK
-        // ══════════════════════════════════════════════════════════
-        private void CheckCombatEnd()
-        {
-            DebugLogger.Log();
-            if (_enemyCurrentHP <= 0)
-            {
-                _combatActive = false;
-                SetPlayerInputEnabled(false);
-                UpdateAllUI();
-                LogMessage($"\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━", COL_BORDER);
-                LogMessage($"  ⚔  VICTORY! {_enemy.Name} has been slain!", COL_GOLD);
-                LogMessage($"━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━", COL_BORDER);
-
-                // If opened by MainForm as a dialog, close after a short pause
-                if (this.Owner != null || this.Modal)
-                {
-                    var t = new WinTimer { Interval = 1800 };
-                    t.Tick += (s, e2) => { t.Stop(); CloseCombatResult(true); };
-                    t.Start();
-                }
-                else
-                {
-                    ShowResultOverlay(true); // standalone fallback
-                }
-            }
-            else if (_player.Hp <= 0)
-            {
-                _combatActive = false;
-                SetPlayerInputEnabled(false);
-                UpdateAllUI();
-                LogMessage($"\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━", COL_BORDER);
-                LogMessage($"  ☠  You have been defeated...", COL_RED_LIGHT);
-                LogMessage($"━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━", COL_BORDER);
-
-                if (this.Owner != null || this.Modal)
-                {
-                    var t = new WinTimer { Interval = 1800 };
-                    t.Tick += (s, e2) => { t.Stop(); CloseCombatResult(false); };
-                    t.Start();
-                }
-                else
-                {
-                    ShowResultOverlay(false); // standalone fallback
-                }
+                ShowResultOverlay(victory);
             }
         }
 
         private void CloseCombatResult(bool victory)
         {
             DebugLogger.Log();
-            LastCombatResult   = new CombatResult { Victory = victory, DefeatedEnemy = _enemy };
-            this.DialogResult  = victory ? DialogResult.OK : DialogResult.Cancel;
+            LastCombatResult  = new CombatResult { Victory = victory, DefeatedEnemy = _engine.Enemy };
+            this.DialogResult = victory ? DialogResult.OK : DialogResult.Cancel;
             this.Close();
         }
 
         private void ShowResultOverlay(bool victory)
         {
             DebugLogger.Log();
-            string msg = victory ? $"⚔ Victory!\n{_enemy.Name} defeated." : "☠ Defeated\nYou have fallen.";
+            string msg = victory
+                ? $"⚔ Victory!\n{_engine.Enemy.Name} defeated."
+                : "☠ Defeated\nYou have fallen.";
             var res = MessageBox.Show(msg + "\n\nStart a new battle?",
                 victory ? "Victory!" : "Defeated",
                 MessageBoxButtons.YesNo,
@@ -970,32 +591,35 @@ namespace AdventureRogueLikeForm
         private void UpdateAllUI()
         {
             DebugLogger.Log();
-            if (_player == null || _enemy == null) return;
+            if (_engine.Player == null || _engine.Enemy == null) return;
+
+            var player = _engine.Player;
+            var enemy  = _engine.Enemy;
 
             // Player card
-            lblPlayerName.Text  = _player.Name;
-            lblPlayerClass.Text = $"{_player.ClassType} · Lv.{_player.Level}";
-            UpdateBar(pnlPlayerHPFill, pnlPlayerHPBar, _player.Hp, _player.MaxHp);
-            lblPlayerHP.Text    = $"{_player.Hp} / {_player.MaxHp}";
-            UpdateBar(pnlPlayerResFill, pnlPlayerResBar, _player.Mana, _player.MaxMana);
-            lblPlayerResource.Text = $"{_player.Mana} / {_player.MaxMana}";
-            SetBarColor(pnlPlayerHPFill, _player.Hp, _player.MaxHp, false);
-            UpdateEffectBadges(flpPlayerEffects, _playerEffects);
+            lblPlayerName.Text     = player.Name;
+            lblPlayerClass.Text    = $"{player.ClassType} · Lv.{player.Level}";
+            UpdateBar(pnlPlayerHPFill,  pnlPlayerHPBar,  player.Hp,   player.MaxHp);
+            lblPlayerHP.Text       = $"{player.Hp} / {player.MaxHp}";
+            UpdateBar(pnlPlayerResFill, pnlPlayerResBar, player.Mana, player.MaxMana);
+            lblPlayerResource.Text = $"{player.Mana} / {player.MaxMana}";
+            SetBarColor(pnlPlayerHPFill, player.Hp, player.MaxHp);
+            UpdateEffectBadges(flpPlayerEffects, _engine.PlayerEffects);
 
             // Enemy card
-            lblEnemyName.Text   = _enemy.Name;
-            lblEnemyClass.Text  = $"{_enemy.Class} · Lv.{_enemy.Spd} SPD";
-            UpdateBar(pnlEnemyHPFill, pnlEnemyHPBar, _enemyCurrentHP, _enemyMaxHP);
-            lblEnemyHP.Text     = $"{_enemyCurrentHP} / {_enemyMaxHP}";
-            UpdateBar(pnlEnemyResFill, pnlEnemyResBar, _enemyCurrentResource, 100);
-            lblEnemyResource.Text = $"{_enemyCurrentResource} / 100";
-            UpdateEffectBadges(flpEnemyEffects, _enemyEffects);
+            lblEnemyName.Text      = enemy.Name;
+            lblEnemyClass.Text     = $"{enemy.Class} · Lv.{enemy.Spd} SPD";
+            UpdateBar(pnlEnemyHPFill,  pnlEnemyHPBar,  _engine.EnemyCurrentHP,       _engine.EnemyMaxHP);
+            lblEnemyHP.Text        = $"{_engine.EnemyCurrentHP} / {_engine.EnemyMaxHP}";
+            UpdateBar(pnlEnemyResFill, pnlEnemyResBar, _engine.EnemyCurrentResource, 100);
+            lblEnemyResource.Text  = $"{_engine.EnemyCurrentResource} / 100";
+            UpdateEffectBadges(flpEnemyEffects, _engine.EnemyEffects);
 
             // Turn indicator
-            if (_combatActive)
+            if (_engine.CombatActive)
             {
-                lblTurnIndicator.Text      = _isPlayerTurn ? "▶  YOUR TURN" : $"▶  {_enemy.Name.ToUpper()}'S TURN";
-                lblTurnIndicator.ForeColor = _isPlayerTurn ? COL_GOLD : COL_RED_LIGHT;
+                lblTurnIndicator.Text      = _playerInputEnabled ? "▶  YOUR TURN" : $"▶  {enemy.Name.ToUpper()}'S TURN";
+                lblTurnIndicator.ForeColor = _playerInputEnabled ? COL_GOLD : COL_RED_LIGHT;
             }
             else
             {
@@ -1004,24 +628,52 @@ namespace AdventureRogueLikeForm
             }
 
             // Stats strip
-            lblStats.Text = $"SPD: {_player.EffectiveSpeed:F0}  |  CRIT: {(int)(_player.Crit*100)}%  |  ARMOR: {_player.Armor}  |  Enemy SPD: {_enemy.Spd}";
+            lblStats.Text = $"SPD: {player.EffectiveSpeed:F0}  |  CRIT: {(int)(player.Crit*100)}%  |  ARMOR: {player.Armor}  |  Enemy SPD: {enemy.Spd}";
 
-            // Player card border glow
-            pnlPlayer.BackColor = _isPlayerTurn && _combatActive ? Color.FromArgb(15, 22, 38) : COL_BLUE_PANEL;
+            // Player panel border glow
+            pnlPlayer.BackColor = _playerInputEnabled && _engine.CombatActive
+                ? Color.FromArgb(15, 22, 38)
+                : COL_BLUE_PANEL;
+
+            // Sync spell cooldown visuals
+            UpdateSpellCooldowns();
+        }
+
+        private void UpdateSpellCooldowns()
+        {
+            for (int i = 0; i < 6; i++)
+            {
+                if (i >= _engine.PlayerLoadout.Count) continue;
+
+                int cd = _engine.SpellCooldowns[i];
+                if (cd > 0)
+                {
+                    _spellButtons[i].Enabled  = false;
+                    _spellCDLabels[i].Text    = $"CD: {cd}t";
+                    _spellCDLabels[i].Visible = true;
+                }
+                else
+                {
+                    // Only enable if it's the player's input phase
+                    _spellButtons[i].Enabled  = _playerInputEnabled;
+                    _spellCDLabels[i].Visible = false;
+                    _spellCDLabels[i].Text    = "";
+                }
+            }
         }
 
         private void UpdateBar(Panel fill, Panel track, int current, int max)
         {
             DebugLogger.Log();
             if (max <= 0) return;
-            float pct = Math.Clamp((float)current / max, 0f, 1f);
+            float pct  = Math.Clamp((float)current / max, 0f, 1f);
             fill.Width = (int)(track.Width * pct);
         }
 
-        private void SetBarColor(Panel fill, int current, int max, bool isEnemy)
+        private void SetBarColor(Panel fill, int current, int max)
         {
             DebugLogger.Log();
-            float pct = max > 0 ? (float)current / max : 0;
+            float pct      = max > 0 ? (float)current / max : 0;
             fill.BackColor = pct > 0.5f ? COL_HP_GREEN : pct > 0.25f ? COL_HP_ORANGE : COL_HP_RED_BAR;
         }
 
@@ -1038,26 +690,25 @@ namespace AdventureRogueLikeForm
                     Padding   = new Padding(4, 2, 4, 2),
                     Font      = new Font("Segoe UI", 7.5f),
                     ForeColor = fx.IsBuff ? COL_HP_GREEN : Color.FromArgb(240, 140, 130),
-                    BackColor = fx.IsBuff
-                        ? Color.FromArgb(20, 60, 30)
-                        : Color.FromArgb(60, 20, 20),
+                    BackColor = fx.IsBuff ? Color.FromArgb(20, 60, 30) : Color.FromArgb(60, 20, 20),
                 };
                 container.Controls.Add(badge);
             }
         }
 
+        /// <summary>Enables or disables all player input controls.
+        /// Does NOT affect engine state — the engine owns turn sequencing.</summary>
         private void SetPlayerInputEnabled(bool enabled)
         {
             DebugLogger.Log();
-            _isPlayerTurn = enabled;
-            btnWait.Enabled = enabled;
-            btnFlee.Enabled = enabled;
+            _playerInputEnabled = enabled;
+            btnWait.Enabled     = enabled;
+            btnFlee.Enabled     = enabled;
+            // Spell buttons are re-enabled in UpdateSpellCooldowns if no CD
             foreach (var btn in _spellButtons)
-            {
-                // Only enable if not on cooldown
-                if (btn.Tag is int v && v >= 0)
-                    btn.Enabled = enabled;
-            }
+                btn.Enabled = false; // reset; UpdateSpellCooldowns will enable ready ones
+            if (enabled)
+                UpdateSpellCooldowns();
         }
 
         private void LogMessage(string text, Color color)
@@ -1070,6 +721,30 @@ namespace AdventureRogueLikeForm
             rtbLog.SelectionColor  = rtbLog.ForeColor;
             rtbLog.ScrollToCaret();
         }
+
+        /// <summary>Write all log entries from an engine result to the combat log.</summary>
+        private void FlushLog(List<LogEntry> entries)
+        {
+            foreach (var entry in entries)
+                LogMessage(entry.Text, LogLevelToColor(entry.Level));
+        }
+
+        private Color LogLevelToColor(LogLevel level) => level switch
+        {
+            LogLevel.Dim         => COL_TEXT_DIM,
+            LogLevel.Header      => COL_BORDER,
+            LogLevel.Damage      => COL_HP_ORANGE,
+            LogLevel.DamageCrit  => COL_GOLD,
+            LogLevel.Heal        => COL_HP_GREEN,
+            LogLevel.DoT         => Color.FromArgb(220, 100, 80),
+            LogLevel.CC          => Color.FromArgb(220, 120, 220),
+            LogLevel.Miss        => COL_TEXT_DIM,
+            LogLevel.EnemyAttack => COL_RED_LIGHT,
+            LogLevel.Gold        => COL_GOLD,
+            LogLevel.Mana        => COL_MANA_BLUE,
+            LogLevel.System      => COL_BORDER,
+            _                    => COL_TEXT,
+        };
 
         // ══════════════════════════════════════════════════════════
         //  UI FACTORY HELPERS
@@ -1180,13 +855,12 @@ namespace AdventureRogueLikeForm
                 Text      = $"— Slot {index + 1} —",
                 Cursor    = Cursors.Hand,
             };
-            btn.FlatAppearance.BorderColor    = COL_BORDER;
-            btn.FlatAppearance.BorderSize     = 1;
-            btn.FlatAppearance.MouseOverBackColor  = Color.FromArgb(35, 35, 55);
-            btn.FlatAppearance.MouseDownBackColor  = Color.FromArgb(45, 40, 20);
+            btn.FlatAppearance.BorderColor          = COL_BORDER;
+            btn.FlatAppearance.BorderSize           = 1;
+            btn.FlatAppearance.MouseOverBackColor   = Color.FromArgb(35, 35, 55);
+            btn.FlatAppearance.MouseDownBackColor   = Color.FromArgb(45, 40, 20);
             btn.Click += SpellButton_Click;
 
-            // Gold left border accent via paint
             btn.Paint += (s, e) => {
                 using var brush = new SolidBrush(COL_GOLD);
                 e.Graphics.FillRectangle(brush, 0, 0, 3, btn.Height);
@@ -1209,8 +883,8 @@ namespace AdventureRogueLikeForm
                 Font      = new Font("Segoe UI", 9f, FontStyle.Bold),
                 Cursor    = Cursors.Hand,
             };
-            btn.FlatAppearance.BorderColor = borderColor;
-            btn.FlatAppearance.BorderSize  = 1;
+            btn.FlatAppearance.BorderColor        = borderColor;
+            btn.FlatAppearance.BorderSize         = 1;
             btn.FlatAppearance.MouseOverBackColor = Color.FromArgb(35, 35, 50);
             return btn;
         }
@@ -1219,7 +893,7 @@ namespace AdventureRogueLikeForm
     // ── Combat result returned to MainForm after ShowDialog() ──────────────
     public class CombatResult
     {
-        public bool   Victory       { get; set; }
-        public Enemy  DefeatedEnemy { get; set; }
+        public bool  Victory       { get; set; }
+        public Enemy DefeatedEnemy { get; set; }
     }
 }
