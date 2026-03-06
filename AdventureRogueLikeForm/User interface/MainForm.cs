@@ -4,9 +4,7 @@ using System.Drawing;
 using System.IO;
 using System.Linq;
 using System.Windows.Forms;
-using AdventureRogueLike;
-using AdventureRogueLike.Items;
-using AdventureRogueLike.Spells;
+using AdventureRogueLikeForm.Logic;
 
 namespace AdventureRogueLikeForm
 {

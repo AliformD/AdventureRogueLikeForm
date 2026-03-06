@@ -1,9 +1,8 @@
 using System.Collections.Generic;
 using Newtonsoft.Json;
 // Character lives in the parent namespace; bring it in explicitly
-using AdventureRogueLike;
 
-namespace AdventureRogueLike.Items
+namespace AdventureRogueLikeForm.Logic
 {
     // Matches the schema of Gear.json exactly.
     // Distinct from the legacy Gear class (Item.cs) which handles CSV-loaded items.

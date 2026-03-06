@@ -1,7 +1,7 @@
 using System.Drawing;
 using System.Windows.Forms;
 
-namespace AdventureRogueLikeForm
+namespace AdventureRogueLikeForm.Logic
 {
     /// <summary>
     /// Shared visual constants and UI factory helpers used by MainForm and all screen panels.

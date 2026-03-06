@@ -1,10 +1,8 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using AdventureRogueLike;
-using AdventureRogueLike.Spells;
 
-namespace AdventureRogueLikeForm
+namespace AdventureRogueLikeForm.Logic
 {
     // ── Log entry returned to the form for display ─────────────────────────
     public enum LogLevel

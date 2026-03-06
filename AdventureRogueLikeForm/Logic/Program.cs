@@ -1,4 +1,4 @@
-namespace AdventureRogueLikeForm
+namespace AdventureRogueLikeForm.Logic
 {
     internal static class Program
     {

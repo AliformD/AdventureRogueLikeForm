@@ -1,9 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
-using AdventureRogueLike.Spells;
-using AdventureRogueLike.Items;
 
-namespace AdventureRogueLike
+namespace AdventureRogueLikeForm.Logic
 {
     public class Character
     {

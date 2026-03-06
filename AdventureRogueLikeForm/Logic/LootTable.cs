@@ -1,9 +1,8 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using AdventureRogueLike.Items;
 
-namespace AdventureRogueLike
+namespace AdventureRogueLikeForm.Logic
 {
     public class LootResult
     {

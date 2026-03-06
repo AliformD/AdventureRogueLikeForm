@@ -4,10 +4,10 @@ using System.Drawing;
 using System.IO;
 using System.Linq;
 using System.Windows.Forms;
-using AdventureRogueLike;
-using AdventureRogueLike.Spells;
-using AdventureRogueLike.Items;
+using AdventureRogueLikeForm.Logic.Item;
 using WinTimer = System.Windows.Forms.Timer;
+using AdventureRogueLikeForm.Logic;
+
 
 namespace AdventureRogueLikeForm
 {
