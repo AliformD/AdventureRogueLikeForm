@@ -430,8 +430,9 @@ namespace AdventureRogueLikeForm
             string dmg  = spell.Damage.HasValue    && spell.Damage > 0    ? $"  [{spell.Damage} dmg]"    : "";
             string heal = spell.HealAmount.HasValue && spell.HealAmount > 0 ? $"  [+{spell.HealAmount} HP]" : "";
             string cc   = !string.IsNullOrEmpty(spell.CrowdControlEffect) ? $"  [{spell.CrowdControlEffect}]" : "";
+            string mana = spell.ManaCost > 0 ? $"  [{spell.ManaCost}mp]" : "";
             string cd   = spell.Cooldown > 0 ? $"\nCD: {spell.Cooldown}t" : "";
-            return $"{spell.SpellName}{dmg}{heal}{cc}{cd}";
+            return $"{spell.SpellName}{dmg}{heal}{mana}{cc}{cd}";
         }
 
         private void SpellButton_Click(object sender, EventArgs e)
@@ -447,6 +448,11 @@ namespace AdventureRogueLikeForm
             FlushLog(result.Log);
             UpdateAllUI();
 
+            if (result.NotEnoughMana)
+            {
+                SetPlayerInputEnabled(true);  // return the turn; no enemy action
+                return;
+            }
             if (result.CombatEnded)
             {
                 HandleCombatEnd(result.Victory, result.Fled);
@@ -654,8 +660,10 @@ namespace AdventureRogueLikeForm
                 }
                 else
                 {
-                    // Only enable if it's the player's input phase
-                    _spellButtons[i].Enabled  = _playerInputEnabled;
+                    // Enable only if it's the player's input phase AND they can afford it
+                    bool canAfford = _engine.Player == null
+                        || _engine.Player.Mana >= _engine.PlayerLoadout[i].ManaCost;
+                    _spellButtons[i].Enabled  = _playerInputEnabled && canAfford;
                     _spellCDLabels[i].Visible = false;
                     _spellCDLabels[i].Text    = "";
                 }

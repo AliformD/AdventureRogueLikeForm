@@ -29,7 +29,8 @@
     "crowdControlDuration": 2,
     "isBlockable": true,
     "isDodgeable": true,
-    "piercesArmor": false
+    "piercesArmor": false,
+    "manaCost": 40
   },
   {
     "spellName": "Vifivy",
@@ -61,7 +62,8 @@
     "crowdControlDuration": null,
     "isBlockable": false,
     "isDodgeable": false,
-    "piercesArmor": false
+    "piercesArmor": false,
+    "manaCost": 35
   },
   {
     "spellName": "Tiger Palm",
@@ -93,7 +95,8 @@
     "crowdControlDuration": null,
     "isBlockable": false,
     "isDodgeable": false,
-    "piercesArmor": false
+    "piercesArmor": false,
+    "manaCost": 10
   },
   {
     "spellName": "Blackout Kick",
@@ -125,7 +128,8 @@
     "crowdControlDuration": null,
     "isBlockable": true,
     "isDodgeable": true,
-    "piercesArmor": false
+    "piercesArmor": false,
+    "manaCost": 20
   },
   {
     "spellName": "Soothing Mist",
@@ -157,7 +161,8 @@
     "crowdControlDuration": null,
     "isBlockable": false,
     "isDodgeable": false,
-    "piercesArmor": false
+    "piercesArmor": false,
+    "manaCost": 20
   },
   {
     "spellName": "Rising Sun Kick",
@@ -189,7 +194,8 @@
     "crowdControlDuration": null,
     "isBlockable": true,
     "isDodgeable": true,
-    "piercesArmor": true
+    "piercesArmor": true,
+    "manaCost": 30
   },
   {
     "spellName": "Paralysis",
@@ -221,7 +227,8 @@
     "crowdControlDuration": 3,
     "isBlockable": true,
     "isDodgeable": true,
-    "piercesArmor": false
+    "piercesArmor": false,
+    "manaCost": 25
   },
   {
     "spellName": "Leg Sweep",
@@ -253,7 +260,8 @@
     "crowdControlDuration": 2,
     "isBlockable": true,
     "isDodgeable": true,
-    "piercesArmor": false
+    "piercesArmor": false,
+    "manaCost": 30
   },
   {
     "spellName": "Shield Slam",
@@ -285,7 +293,8 @@
     "crowdControlDuration": null,
     "isBlockable": true,
     "isDodgeable": false,
-    "piercesArmor": false
+    "piercesArmor": false,
+    "manaCost": 25
   },
   {
     "spellName": "Rend",
@@ -317,7 +326,8 @@
     "crowdControlDuration": null,
     "isBlockable": true,
     "isDodgeable": true,
-    "piercesArmor": false
+    "piercesArmor": false,
+    "manaCost": 20
   },
   {
     "spellName": "Battle Shout",
@@ -360,7 +370,8 @@
         "durationTurns": 4,
         "stackingRule": "Refresh"
       }
-    ]
+    ],
+    "manaCost": 15
   },
   {
     "spellName": "Taunting Roar",
@@ -392,7 +403,8 @@
     "crowdControlDuration": 2,
     "isBlockable": true,
     "isDodgeable": true,
-    "piercesArmor": false
+    "piercesArmor": false,
+    "manaCost": 20
   },
   {
     "spellName": "Second Wind",
@@ -424,7 +436,8 @@
     "crowdControlDuration": null,
     "isBlockable": false,
     "isDodgeable": false,
-    "piercesArmor": false
+    "piercesArmor": false,
+    "manaCost": 30
   },
   {
     "spellName": "Execute",
@@ -463,7 +476,8 @@
         "value": 35,
         "description": "Can only be used when target HP is 35% or lower."
       }
-    ]
+    ],
+    "manaCost": 35
   },
   {
     "spellName": "Firebolt",
@@ -495,7 +509,8 @@
     "crowdControlDuration": null,
     "isBlockable": true,
     "isDodgeable": true,
-    "piercesArmor": false
+    "piercesArmor": false,
+    "manaCost": 15
   },
   {
     "spellName": "Frost Nova",
@@ -527,7 +542,8 @@
     "crowdControlDuration": 4,
     "isBlockable": true,
     "isDodgeable": true,
-    "piercesArmor": false
+    "piercesArmor": false,
+    "manaCost": 25
   },
   {
     "spellName": "Arcane Missiles",
@@ -559,7 +575,8 @@
     "crowdControlDuration": null,
     "isBlockable": true,
     "isDodgeable": true,
-    "piercesArmor": false
+    "piercesArmor": false,
+    "manaCost": 20
   },
   {
     "spellName": "Mana Shield",
@@ -591,7 +608,8 @@
     "crowdControlDuration": null,
     "isBlockable": false,
     "isDodgeable": false,
-    "piercesArmor": false
+    "piercesArmor": false,
+    "manaCost": 10
   },
   {
     "spellName": "Blink Strike",
@@ -623,7 +641,8 @@
     "crowdControlDuration": null,
     "isBlockable": true,
     "isDodgeable": false,
-    "piercesArmor": false
+    "piercesArmor": false,
+    "manaCost": 30
   },
   {
     "spellName": "Pyroblast",
@@ -655,7 +674,8 @@
     "crowdControlDuration": null,
     "isBlockable": true,
     "isDodgeable": true,
-    "piercesArmor": true
+    "piercesArmor": true,
+    "manaCost": 45
   },
   {
     "spellName": "Quick Stab",
@@ -687,7 +707,8 @@
     "crowdControlDuration": null,
     "isBlockable": true,
     "isDodgeable": false,
-    "piercesArmor": false
+    "piercesArmor": false,
+    "manaCost": 10
   },
   {
     "spellName": "Poisoned Blade",
@@ -719,7 +740,8 @@
     "crowdControlDuration": null,
     "isBlockable": true,
     "isDodgeable": true,
-    "piercesArmor": false
+    "piercesArmor": false,
+    "manaCost": 15
   },
   {
     "spellName": "Cheap Shot",
@@ -751,7 +773,8 @@
     "crowdControlDuration": 1,
     "isBlockable": true,
     "isDodgeable": true,
-    "piercesArmor": false
+    "piercesArmor": false,
+    "manaCost": 20
   },
   {
     "spellName": "Evasion",
@@ -783,7 +806,8 @@
     "crowdControlDuration": null,
     "isBlockable": false,
     "isDodgeable": false,
-    "piercesArmor": false
+    "piercesArmor": false,
+    "manaCost": 15
   },
   {
     "spellName": "Crimson Vial",
@@ -815,7 +839,8 @@
     "crowdControlDuration": null,
     "isBlockable": false,
     "isDodgeable": false,
-    "piercesArmor": false
+    "piercesArmor": false,
+    "manaCost": 25
   },
   {
     "spellName": "Shadow Ambush",
@@ -847,6 +872,7 @@
     "crowdControlDuration": null,
     "isBlockable": true,
     "isDodgeable": true,
-    "piercesArmor": true
+    "piercesArmor": true,
+    "manaCost": 35
   }
 ]
