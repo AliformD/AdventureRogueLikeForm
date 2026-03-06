@@ -23,7 +23,7 @@ namespace AdventureRogueLikeForm.Logic
         public int XPToNextLevel { get; set; } = 100;
 
         // Inventory
-        public int InventorySize { get; set; } = 16;
+        public int InventorySize { get; set; } = 54;
         public List<object> Bag { get; set; } = new List<object>();
 
         // ::  Combat stats  :: 
