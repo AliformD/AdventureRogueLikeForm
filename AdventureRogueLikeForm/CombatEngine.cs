@@ -23,10 +23,11 @@ namespace AdventureRogueLikeForm
     // ── Result returned from every engine action call ──────────────────────
     public class CombatActionResult
     {
-        public List<LogEntry> Log         { get; } = new();
-        public bool           CombatEnded { get; set; }
-        public bool           Victory     { get; set; }   // valid only if CombatEnded
-        public bool           Fled        { get; set; }   // player fled successfully
+        public List<LogEntry> Log           { get; } = new();
+        public bool           CombatEnded   { get; set; }
+        public bool           Victory       { get; set; }   // valid only if CombatEnded
+        public bool           Fled          { get; set; }   // player fled successfully
+        public bool           NotEnoughMana { get; set; }   // cast blocked; player keeps their turn
     }
 
     // ── Active effect (DoT / HoT / CC) ────────────────────────────────────
@@ -119,8 +120,21 @@ namespace AdventureRogueLikeForm
             var result = new CombatActionResult();
             var spell  = PlayerLoadout[slotIndex];
 
+            // Mana check — block the cast and return the turn to the player
+            if (Player.Mana < spell.ManaCost)
+            {
+                result.Log.Add(new LogEntry(
+                    $"  ✗ Not enough mana to cast {spell.SpellName}! ({Player.Mana}/{spell.ManaCost} mana needed)",
+                    LogLevel.Mana));
+                result.NotEnoughMana = true;
+                return result;
+            }
+
+            // Deduct mana cost
+            Player.Mana -= spell.ManaCost;
+
             result.Log.Add(new LogEntry($"\n  T{TurnCount + 1} ─── Your turn ───", LogLevel.Dim));
-            result.Log.Add(new LogEntry($"  ⚡ You cast {spell.SpellName}!", LogLevel.Damage));
+            result.Log.Add(new LogEntry($"  ⚡ You cast {spell.SpellName}!  [-{spell.ManaCost} mana]", LogLevel.Damage));
 
             // Hit check (10% miss chance)
             if (_rng.Next(100) > SpellMissThreshold)
