@@ -698,11 +698,11 @@ namespace AdventureRogueLikeForm
             };
 
             // Calculate proportional widths
-            int nameWidth = (int)(rowWidth * 0.45);      // 45% for item name
-            int slotWidth = (int)(rowWidth * 0.25);      // 25% for slot info
-            int btnWidth  = (int)(rowWidth * 0.13);      // 13% for each button
-            int btnEquipX = (int)(rowWidth * 0.72);      // Start at 72%
-            int btnDelX   = (int)(rowWidth * 0.88);      // Start at 88%
+            int nameWidth = (int)(rowWidth * 0.40);      // 40% for item name
+            int slotWidth = (int)(rowWidth * 0.26);      // 26% for slot info
+            int btnWidth  = (int)(rowWidth * 0.15);      // 15% for each button
+            int btnEquipX = (int)(rowWidth * 0.68);      // Start at 68%
+            int btnDelX   = (int)(rowWidth * 0.84);      // Start at 84%
 
             var name = new Label
             {
@@ -716,15 +716,13 @@ namespace AdventureRogueLikeForm
                 AutoSize   = false,
                 TextAlign  = ContentAlignment.MiddleLeft,
             };
-            // Hover tooltip with stats
-            _itemTooltip.SetToolTip(name, BuildItemTooltipText(item));
             // Click shows detail panel
             name.Click += (s, e) => ShowItemDetail(item);
             row.Controls.Add(name);
 
             var slot = new Label
             {
-                Text       = $"{item.Slot}  ·  LvReq {item.LevelRequired}",
+                Text       = $"{item.Slot} · Lv{item.LevelRequired}",
                 Location   = new Point(nameWidth + 5, 8),
                 Size       = new Size(slotWidth, 20),
                 Font       = new Font("Segoe UI", 10f),
@@ -734,6 +732,13 @@ namespace AdventureRogueLikeForm
                 TextAlign  = ContentAlignment.MiddleLeft,
             };
             row.Controls.Add(slot);
+
+            // Hover tooltip with stats – use Show() overload to avoid AutoScroll coordinate bug
+            string tipText = BuildItemTooltipText(item);
+            name.MouseEnter += (s, e) => _itemTooltip.Show(tipText, name, 0, name.Height);
+            name.MouseLeave += (s, e) => _itemTooltip.Hide(name);
+            slot.MouseEnter += (s, e) => _itemTooltip.Show(tipText, slot, 0, slot.Height);
+            slot.MouseLeave += (s, e) => _itemTooltip.Hide(slot);
 
             string btnLabel = equipped ? "Unequip" : (item.CanEquip(_run.Player) ? "Equip" : "Can't equip");
             var btnAct = UITheme.MakeActionButton(btnLabel, btnEquipX, 4, btnWidth, 26,
@@ -787,7 +792,10 @@ namespace AdventureRogueLikeForm
             if (item.Armor > 0) sb.AppendLine($"Armor: {item.Armor}");
             if (item.Stats?.Count > 0)
                 foreach (var s in item.Stats)
+                {
+                    if (string.IsNullOrWhiteSpace(s.Stat)) continue;
                     sb.AppendLine($"{s.Stat}: {s.Value}");
+                }
             return sb.ToString().TrimEnd();
         }
 
@@ -850,6 +858,7 @@ namespace AdventureRogueLikeForm
             {
                 foreach (var s in item.Stats)
                 {
+                    if (string.IsNullOrWhiteSpace(s.Stat)) continue;
                     var lbl = UITheme.MakeLabel($"{s.Stat}:  {s.Value}", 10, y, w - 20, 22,
                         new Font("Segoe UI", 11f, FontStyle.Bold), UITheme.COL_TEXT, ContentAlignment.TopLeft);
                     _pnlItemDetail.Controls.Add(lbl);
