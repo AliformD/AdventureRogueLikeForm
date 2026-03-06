@@ -637,8 +637,11 @@ namespace AdventureRogueLikeForm
             CheckCombatEnd();
             if (!_combatActive) return;
 
-            // Player is Phase 2 when the enemy went first.
-            // End the round here in that case.
+            // Tick player effects at the end of the player's phase.
+            TickEffects(_playerEffects, true);
+            if (!_combatActive) return;
+
+            // Player is Phase 2 when the enemy went first → complete the round.
             if (!_isPlayerTurn) EndOfRound();
             if (!_combatActive) return;
 
@@ -664,22 +667,12 @@ namespace AdventureRogueLikeForm
 
         // ══════════════════════════════════════════════════════════
         //  END OF ROUND  (fires once per full round, at end of Phase 2)
-        //  Order: player effects → enemy effects → cooldowns → turn counter
+        //  Each entity's effects are already ticked at the end of their
+        //  own phase.  This method only advances per-round bookkeeping.
         // ══════════════════════════════════════════════════════════
         private void EndOfRound()
         {
             DebugLogger.Log();
-
-            // Tick all active effects for both sides.
-            // TickEffects calls UpdateAllUI() + CheckCombatEnd() internally,
-            // so we guard _combatActive after each call.
-            TickEffects(_playerEffects, true);
-            if (!_combatActive) return;
-
-            TickEffects(_enemyEffects, false);
-            if (!_combatActive) return;
-
-            // Advance cooldowns and the turn counter exactly once per round.
             TickSpellCooldowns();
             _turnCount++;
             UpdateAllUI();
@@ -769,9 +762,11 @@ namespace AdventureRogueLikeForm
             CheckCombatEnd();
             if (!_combatActive) return;
 
-            // Enemy is Phase 2 only when the player went first.
-            // End the round here in that case; effects, cooldowns, and the
-            // turn counter are all advanced exactly once per round.
+            // Tick enemy effects at the end of the enemy's phase.
+            TickEffects(_enemyEffects, false);
+            if (!_combatActive) return;
+
+            // Enemy is Phase 2 when the player went first → complete the round.
             if (_isPlayerTurn) EndOfRound();
             if (!_combatActive) return;
 
@@ -791,6 +786,15 @@ namespace AdventureRogueLikeForm
             LogMessage($"\n  T{_turnCount + 1} ─── Your turn ───", COL_TEXT_DIM);
             LogMessage($"  ⏸  You wait and regenerate {PlayerManaRegenOnWait} mana.", COL_MANA_BLUE);
             UpdateAllUI();
+
+            // Tick player effects at the end of the player's phase.
+            TickEffects(_playerEffects, true);
+            if (!_combatActive) return;
+
+            // Player is Phase 2 when the enemy went first → complete the round.
+            if (!_isPlayerTurn) EndOfRound();
+            if (!_combatActive) return;
+
             var t = new WinTimer { Interval = 700 };
             t.Tick += (s, e) => { t.Stop(); EnemyTakeTurn(); };
             t.Start();
