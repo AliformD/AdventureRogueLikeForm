@@ -541,13 +541,9 @@ namespace AdventureRogueLikeForm
         private void PlayerCastSpell(Spell spell, int slotIndex)
         {
             DebugLogger.Log();
-            _turnCount++;
             SetPlayerInputEnabled(false);
 
-            // Tick player effects first
-            TickEffects(_playerEffects, true);
-
-            LogMessage($"\n  T{_turnCount} ─── Your turn ───", COL_TEXT_DIM);
+            LogMessage($"\n  T{_turnCount + 1} ─── Your turn ───", COL_TEXT_DIM);
             LogMessage($"  ⚡ You cast {spell.SpellName}!", Color.FromArgb(150, 200, 255));
 
             // Hit check (base 90% — misses if rng > SpellMissThreshold)
@@ -641,6 +637,11 @@ namespace AdventureRogueLikeForm
             CheckCombatEnd();
             if (!_combatActive) return;
 
+            // Player is Phase 2 when the enemy went first.
+            // End the round here in that case.
+            if (!_isPlayerTurn) EndOfRound();
+            if (!_combatActive) return;
+
             // Enemy turn after delay
             var t = new WinTimer { Interval = 900 };
             t.Tick += (s, e) => { t.Stop(); EnemyTakeTurn(); };
@@ -659,6 +660,29 @@ namespace AdventureRogueLikeForm
 
             // Count down each time player takes a turn
             // Stored in button Tag as negative int
+        }
+
+        // ══════════════════════════════════════════════════════════
+        //  END OF ROUND  (fires once per full round, at end of Phase 2)
+        //  Order: player effects → enemy effects → cooldowns → turn counter
+        // ══════════════════════════════════════════════════════════
+        private void EndOfRound()
+        {
+            DebugLogger.Log();
+
+            // Tick all active effects for both sides.
+            // TickEffects calls UpdateAllUI() + CheckCombatEnd() internally,
+            // so we guard _combatActive after each call.
+            TickEffects(_playerEffects, true);
+            if (!_combatActive) return;
+
+            TickEffects(_enemyEffects, false);
+            if (!_combatActive) return;
+
+            // Advance cooldowns and the turn counter exactly once per round.
+            TickSpellCooldowns();
+            _turnCount++;
+            UpdateAllUI();
         }
 
         private void TickSpellCooldowns()
@@ -694,11 +718,7 @@ namespace AdventureRogueLikeForm
             DebugLogger.Log();
             if (!_combatActive) return;
 
-            // Tick enemy effects
-            TickEffects(_enemyEffects, false);
-            if (!_combatActive) return;
-
-            LogMessage($"\n  T{_turnCount} ─── {_enemy.Name}'s turn ───", Color.FromArgb(180, 80, 80));
+            LogMessage($"\n  T{_turnCount + 1} ─── {_enemy.Name}'s turn ───", Color.FromArgb(180, 80, 80));
 
             // Check if enemy is stunned
             bool stunned = _enemyEffects.Any(e => e.Type == "cc" &&
@@ -745,13 +765,17 @@ namespace AdventureRogueLikeForm
                 _enemyCurrentResource = Math.Min(100, _enemyCurrentResource + EnemyResourceRegenPerTurn);
             }
 
-            _turnCount++;
-            TickSpellCooldowns();
             UpdateAllUI();
             CheckCombatEnd();
+            if (!_combatActive) return;
 
-            if (_combatActive)
-                SetPlayerInputEnabled(true);
+            // Enemy is Phase 2 only when the player went first.
+            // End the round here in that case; effects, cooldowns, and the
+            // turn counter are all advanced exactly once per round.
+            if (_isPlayerTurn) EndOfRound();
+            if (!_combatActive) return;
+
+            SetPlayerInputEnabled(true);
         }
 
         // ══════════════════════════════════════════════════════════
@@ -763,15 +787,9 @@ namespace AdventureRogueLikeForm
             if (!_combatActive || !_isPlayerTurn) return;
             SetPlayerInputEnabled(false);
 
-            // Tick player effects (HoTs, DoTs) at the start of the player's turn
-            TickEffects(_playerEffects, true);
-            if (!_combatActive) return;
-
-            _turnCount++;
             _player.Mana = Math.Min(_player.MaxMana, _player.Mana + PlayerManaRegenOnWait);
-            LogMessage($"\n  T{_turnCount} ─── Your turn ───", COL_TEXT_DIM);
+            LogMessage($"\n  T{_turnCount + 1} ─── Your turn ───", COL_TEXT_DIM);
             LogMessage($"  ⏸  You wait and regenerate {PlayerManaRegenOnWait} mana.", COL_MANA_BLUE);
-            TickSpellCooldowns();
             UpdateAllUI();
             var t = new WinTimer { Interval = 700 };
             t.Tick += (s, e) => { t.Stop(); EnemyTakeTurn(); };
