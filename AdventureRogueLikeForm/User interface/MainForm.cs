@@ -69,14 +69,14 @@ namespace AdventureRogueLikeForm
             DebugLogger.Log();
             try
             {
-                string spellPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "spells.json");
+                string spellPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Data", "spells.json");
                 _allSpells = SpellLoader.LoadSpellsFromJsonFile(spellPath);
             }
             catch { _allSpells = new List<Spell>(); }
 
             try
             {
-                string gearPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Gear.json");
+                string gearPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Data", "Gear.json");
                 var gear = GearLoader.LoadFromJson(gearPath);
                 LootTable.Initialize(gear);
             }

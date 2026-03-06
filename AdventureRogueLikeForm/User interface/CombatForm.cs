@@ -315,7 +315,7 @@ namespace AdventureRogueLikeForm
             DebugLogger.Log();
             try
             {
-                string spellsPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "spells.json");
+                string spellsPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Data", "spells.json");
                 _allSpells = SpellLoader.LoadSpellsFromJsonFile(spellsPath);
             }
             catch (Exception ex)
