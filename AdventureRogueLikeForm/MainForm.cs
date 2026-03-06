@@ -356,7 +356,7 @@ namespace AdventureRogueLikeForm
         private void StartCombat(Enemy enemy, bool isElite)
         {
             DebugLogger.Log();
-            var combatForm = new Form1();
+            var combatForm = new CombatForm();
             combatForm.LoadSpellsForCombat(_allSpells);
             combatForm.BeginCombat(_run.Player, enemy);
             combatForm.ShowDialog(this);
@@ -879,7 +879,7 @@ namespace AdventureRogueLikeForm
 
             var btnDone = UITheme.MakeActionButton("← Done", 40, 12, 140, 40,
                 UITheme.COL_GOLD, UITheme.COL_PANEL2);
-            btnDone.Click += (s, e) => ShowScreen(_pnlRest);
+            btnDone.Click += (s, e) => ShowScreen(_pnlMainMenu);
             footer.Controls.Add(btnDone);
 
             return pnl;
@@ -977,7 +977,7 @@ namespace AdventureRogueLikeForm
 
             var btnDone = UITheme.MakeActionButton("← Done", 40, 12, 140, 40,
                 UITheme.COL_GOLD, UITheme.COL_PANEL2);
-            btnDone.Click += (s, e) => ShowScreen(_pnlRest);
+            btnDone.Click += (s, e) => ShowScreen(_pnlMainMenu);
             footer.Controls.Add(btnDone);
 
             return pnl;
@@ -1024,7 +1024,7 @@ namespace AdventureRogueLikeForm
                 ? BossRegistry.GetFinalBoss()
                 : BossRegistry.GetBoss(_run.CurrentBiome.Type, _run.WorldBossesDefeated + 1);
 
-            var combatForm = new Form1();
+            var combatForm = new CombatForm();
             combatForm.LoadSpellsForCombat(_allSpells);
             combatForm.BeginCombat(_run.Player, boss);
             combatForm.ShowDialog(this);
@@ -1083,7 +1083,30 @@ namespace AdventureRogueLikeForm
                 ShowScreen(_pnlClassSelect);
             };
             pnl.Controls.Add(btnNewRun);
+            // Footer bar at the bottom (always visible)
+            var footer = new Panel
+            {
+                Dock = DockStyle.Bottom,
+                Height = 70,
+                BackColor = Color.Transparent,
+            };
+            pnl.Controls.Add(footer);
 
+            // "Done" button in the footer (matches your other screens)
+            var btnDone = UITheme.MakeActionButton("← Done", 40, 12, 140, 40,
+                UITheme.COL_GOLD, UITheme.COL_PANEL2);
+
+            btnDone.Click += (s, e) =>
+            {
+                // Go back to class select (new run flow)
+                _run = null;
+                _lastUnlockedClass = null;
+                InitClassSelectScreen();
+                ShowScreen(_pnlClassSelect);
+            };
+
+            footer.Controls.Add(btnDone);
+            footer.BringToFront();
             return pnl;
         }
 

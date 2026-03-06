@@ -118,7 +118,7 @@ namespace AdventureRogueLike
                 case "Warrior":
                     c.MaxHp   = 175; c.Hp   = 175;
                     c.MaxMana = 40;  c.Mana = 40;
-                    c.Armor   = 8;   c.Speed = 8f;  c.Crit = 0.05f; c.CritEffect = 1.25f;c.
+                    c.Armor   = 8;   c.Speed = 8f;  c.Crit = 0.05f; c.CritEffect = 1.25f;
                     break;
                 case "Mage":
                     c.MaxHp   = 110; c.Hp   = 110;
@@ -175,7 +175,10 @@ namespace AdventureRogueLike
             DebugLogger.Log();
             rng ??= new Random();
             var pool    = new List<string>(UnlockedClasses);
+            DebugLogger.Log("Unlocked pool: " + string.Join(", ", UnlockedClasses));
+           
             var choices = new List<string>();
+            
             int count   = Math.Min(2, pool.Count);
             for (int i = 0; i < count; i++)
             {
@@ -183,6 +186,7 @@ namespace AdventureRogueLike
                 choices.Add(pool[idx]);
                 pool.RemoveAt(idx);
             }
+            DebugLogger.Log("Class choices selected: " + string.Join(", ", choices));
             return choices;
         }
 

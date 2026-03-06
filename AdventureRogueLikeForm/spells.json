@@ -524,7 +524,7 @@
     "buffPercentCrit": null,
     "buffPercentVersatility": null,
     "crowdControlEffect": "Stun",
-    "crowdControlDuration": 2,
+    "crowdControlDuration": 4,
     "isBlockable": true,
     "isDodgeable": true,
     "piercesArmor": false
@@ -567,30 +567,30 @@
     "spellType": "Buff",
     "spellRange": "Self",
     "description": "Arcane shield hardens your defense.",
-    "cooldown": 5,
-    "unlockLevel": 3,
+    "cooldown": 3,
+    "unlockLevel": 1,
     "damage": 0,
     "scalingModifier": 0,
     "isDamageOverTime": false,
     "dotDamageDuration": null,
-    "healAmount": null,
+    "healAmount": 5,
     "isHealOverTime": false,
     "hotHealDuration": null,
     "spellIsBuff": true,
-    "buffDuration": 5,
-    "buffDamPercent": null,
+    "buffDuration": 3,
+    "buffDamPercent": 15,
     "buffPercentHaste": null,
-    "buffPercentHealth": null,
-    "buffPercentDodge": null,
+    "buffPercentHealth": 25,
+    "buffPercentDodge": 30,
     "buffPercentSpeed": null,
     "buffPercentArmor": null,
-    "buffPercentParry": null,
-    "buffPercentCrit": null,
+    "buffPercentParry": 10,
+    "buffPercentCrit": 10,
     "buffPercentVersatility": null,
     "crowdControlEffect": null,
     "crowdControlDuration": null,
-    "isBlockable": true,
-    "isDodgeable": true,
+    "isBlockable": false,
+    "isDodgeable": false,
     "piercesArmor": false
   },
   {
@@ -600,7 +600,7 @@
     "spellRange": "Ranged",
     "description": "Blink and blast with force.",
     "cooldown": 4,
-    "unlockLevel": 4,
+    "unlockLevel": 1,
     "damage": 48,
     "scalingModifier": 0.7,
     "isDamageOverTime": false,
@@ -632,7 +632,7 @@
     "spellRange": "Ranged",
     "description": "A massive fiery explosion.",
     "cooldown": 7,
-    "unlockLevel": 5,
+    "unlockLevel": 1,
     "damage": 95,
     "scalingModifier": 1.2,
     "isDamageOverTime": false,
@@ -849,35 +849,4 @@
     "isDodgeable": true,
     "piercesArmor": true
   }
-
-
-
-
-/* 
-  Need to add spell attributes
-  1.SpelliD
-  2. Base Dot Damage per turn
-  3. Dot Duration
-  4.Spell Effect Dependency
-  5.GuarenteedCrit? (LavaBurst)
-  6.Spell Combo(amount of consecutive Casts)
-  7. Conditional BaseDamag
-  8. Channeled Spell Concept
-  9.Echo'ing spells (Shaman)
-  10.[Wound] reduced healing recieved
-  11.Priority
-  12. Reduce Armor/Block
-  13. Never Miss Spells
-  14. Conditional spell usage (after block,dodge,parry)
-  15.Conditoin Enemy Hp
-  16. Spell types: Ranged,melee, Crowd Control, DOt, Hot
-  17.Spell Schools: Fire, Ice,Earth, Magic, Holy, UNholy, Nature,Curse, Shadow, Fel
-  18. Spell Reflect? 
-
-
-
-
-
-
- /*
 ]

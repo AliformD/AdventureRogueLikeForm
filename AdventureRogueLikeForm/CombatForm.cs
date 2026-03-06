@@ -11,7 +11,7 @@ using WinTimer = System.Windows.Forms.Timer;
 
 namespace AdventureRogueLikeForm
 {
-    public partial class Form1 : Form
+    public partial class CombatForm : Form
     {
         // ── Colours ────────────────────────────────────────────────
         static readonly Color COL_BG         = Color.FromArgb(10, 10, 18);
@@ -106,7 +106,7 @@ namespace AdventureRogueLikeForm
         }
 
         // ──────────────────────────────────────────────────────────
-        public Form1()
+        public CombatForm()
         {
             DebugLogger.Log();
             BuildUI();
@@ -118,7 +118,7 @@ namespace AdventureRogueLikeForm
         /// Constructor overload used by AdventureForm. Stores the player character;
         /// call BeginCombat(player, enemy) afterward to start the fight.
         /// </summary>
-        public Form1(Character player) : this()
+        public CombatForm(Character player) : this()
         {
             DebugLogger.Log();
             _player = player;

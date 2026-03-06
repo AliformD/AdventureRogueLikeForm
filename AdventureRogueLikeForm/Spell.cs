@@ -77,6 +77,31 @@ namespace AdventureRogueLike.Spells
         {
             DebugLogger.Log();
             // Default values can be set here if necessary
+
+             /*
+                    Need to add spell attributes
+                     1.SpelliD
+                     2. Base Dot Damage per turn
+                     3. Dot Duration
+                    4.Spell Effect Dependency
+                    5.GuarenteedCrit? (LavaBurst)
+                    6.Spell Combo(amount of consecutive Casts)
+                    7. Conditional BaseDamag
+                    8. Channeled Spell Concept
+                    9.Echo'ing spells (Shaman)
+                    10.[Wound] reduced healing recieved
+                    11.Priority
+                    12. Reduce Armor/Block
+                    13. Never Miss Spells
+                    14. Conditional spell usage (after block,dodge,parry)
+                    15.Conditoin Enemy Hp
+                    16. Spell types: Ranged,melee, Crowd Control, DOt, Hot
+                    17.Spell Schools: Fire, Ice,Earth, Magic, Holy, UNholy, Nature,Curse, Shadow, Fel
+                    18. Spell Reflect? 
+
+                    */
+
+
         }
 
         // Override ToString to display spell details
