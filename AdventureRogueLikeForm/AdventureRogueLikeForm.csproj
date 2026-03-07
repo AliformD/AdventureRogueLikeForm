@@ -13,10 +13,13 @@
   </ItemGroup>
 
   <ItemGroup>
-    <None Update="enemy_attributes.json">
+    <None Update="Data\enemy_attributes.json">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </None>
-    <None Update="spells.json">
+    <None Update="Data\spells.json">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
+    <None Update="Data\Gear.json">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </None>
   </ItemGroup>

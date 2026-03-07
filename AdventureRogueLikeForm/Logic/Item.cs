@@ -1,6 +1,6 @@
 using System;
 
-namespace AdventureRogueLike.Items
+namespace AdventureRogueLikeForm.Logic
 {
     // Base class for all items
     public class Item

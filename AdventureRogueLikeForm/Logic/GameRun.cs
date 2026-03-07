@@ -1,9 +1,9 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using AdventureRogueLike.Spells;
+using AdventureRogueLikeForm.Logic;
 
-namespace AdventureRogueLike
+namespace AdventureRogueLikeForm.Logic
 {
     /// <summary>
     /// Holds all state for a single run. A new instance is created at the start of each run

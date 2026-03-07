@@ -4,7 +4,7 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 
-namespace AdventureRogueLike
+namespace AdventureRogueLikeForm.Logic
 {
     public static class EnemyGenerator
     {

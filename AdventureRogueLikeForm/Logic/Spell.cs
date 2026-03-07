@@ -2,7 +2,7 @@
 using System;
 using System.Collections.Generic;
 
-namespace AdventureRogueLike.Spells
+namespace AdventureRogueLikeForm.Logic
 {
     public class SpellEffectData
     {
@@ -32,6 +32,7 @@ namespace AdventureRogueLike.Spells
         public string SpellRange { get; set; } // Melee or Ranged
         public string Description { get; set; }
         public int Cooldown { get; set; }
+        public int ManaCost { get; set; }
         public bool IsBlockable { get; set; }
         public bool IsDodgeable { get; set; }
         public bool PiercesArmor { get; set; }

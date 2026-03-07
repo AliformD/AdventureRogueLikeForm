@@ -2,9 +2,8 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using Newtonsoft.Json;
-using AdventureRogueLike.Items;
 
-namespace AdventureRogueLike
+namespace AdventureRogueLikeForm.Logic
 {
     public static class GearLoader
     {

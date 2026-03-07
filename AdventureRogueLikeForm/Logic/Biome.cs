@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
 
-namespace AdventureRogueLike
+namespace AdventureRogueLikeForm.Logic
 {
     public enum BiomeType
     {

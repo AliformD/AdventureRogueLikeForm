@@ -1,8 +1,7 @@
 using System;
 using System.Collections.Generic;
-using AdventureRogueLike.Items;
 
-namespace AdventureRogueLike
+namespace AdventureRogueLikeForm.Logic
 {
     public enum AdventureOutcomeType
     {

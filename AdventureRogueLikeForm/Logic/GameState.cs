@@ -1,8 +1,6 @@
 using System.Collections.Generic;
-using AdventureRogueLike;
-using AdventureRogueLike.Spells;
 
-namespace AdventureRogueLikeForm
+namespace AdventureRogueLikeForm.Logic
 {
     /// <summary>
     /// Shared state object passed between all forms.

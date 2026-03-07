@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 
-namespace AdventureRogueLike
+namespace AdventureRogueLikeForm.Logic
 {
     /// <summary>
     /// Defines a world boss: biome, difficulty tier, and combat stats.
