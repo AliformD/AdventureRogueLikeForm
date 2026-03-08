@@ -44,8 +44,50 @@ namespace AdventureRogueLikeForm
         private Label _lblBossInfo;
         private Button _btnBossFight;
         private Label _lblRunEndSummary;
+        private Button _btnDevModeToggle;
         private string _lastUnlockedClass;
         private readonly ToolTip _itemTooltip = new ToolTip { ShowAlways = true, AutoPopDelay = 8000, InitialDelay = 300, ReshowDelay = 100 };
+       
+        // SpellBook layout constants
+        private const int SpellBookListX = 40;
+        private const int SpellBookListY = 130;
+        private const int SpellBookListW = 1800;
+        private const int SpellBookListH = 800;
+
+        private const int SpellBookHeaderW = 1000;
+        private const int SpellBookHeaderH = 36;
+        private const int SpellBookSectionGap = 16;
+
+        private const int SpellBookRowH = 60;
+        private const int SpellBookRowGap = 8;
+        private const int SpellBookRowStep = SpellBookRowH + SpellBookRowGap;
+
+        private const int SpellBookTextX = 8;
+        private const int SpellBookLabelY = 18;
+
+        private const int SpellBookLoadoutRowW = 1500;
+        private const int SpellBookAvailableRowW = 1500;
+        private const int SpellBookLoadoutLabelW = 1000;
+        private const int SpellBookAvailableLabelW = 1180;
+
+       
+        
+        private const int SpellBookActionBtnW = 150;
+        private const int SpellBookActionBtnH = 44;
+        private const int SpellBookBtnGap = 9;
+        private const int SpellBookBtnY = 7;// unrelated to gap, coincides with gap value
+        private const int SpellBookRowButtonX = 1200;
+        private const int SpellBookArrowBtnW = 60;
+        private const int SpellBookArrowBtnH = 42;
+
+        private const float SpellBookHeaderFontSize = 16f;
+        private const float SpellBookRowFontSize = 13f;
+        private const float SpellBookEmptyFontSize = 12f;
+
+
+
+        // Developer UI helpers: safe to remove when no longer needed.
+        private bool _debugModeEnabled;
 
         private int ScreenWidth = 1920; private int ScreenHeight = 1080;
 
@@ -62,6 +104,8 @@ namespace AdventureRogueLikeForm
             Font = new Font("Segoe UI", 11f);
             StartPosition = FormStartPosition.CenterScreen;
             DoubleBuffered = true;
+            KeyPreview = true;
+            KeyDown += MainForm_KeyDown;
 
             LoadGameData();
             BuildAllScreens();
@@ -267,13 +311,13 @@ namespace AdventureRogueLikeForm
             DebugLogger.Log();
             var pnl = MakeScreenPanel();
 
-            AddTitle(pnl, "⚔  ADVENTURE ROGUE-LIKE", 17);
+            AddTitle(pnl, "⚔  ADVENTURE ROGUE-LIKE", 20);
 
-            _lblMMBiome = UITheme.MakeLabel("Biome: —", 40, 120, 700, 35,
+            _lblMMBiome = UITheme.MakeLabel("Biome: —", 40, 130, 700, 35,
                 new Font("Segoe UI", 12f), UITheme.COL_GOLD, ContentAlignment.MiddleLeft);
             pnl.Controls.Add(_lblMMBiome);
 
-            _lblMMPlayer = UITheme.MakeLabel("— select class —", 40, 160, 600, 45,
+            _lblMMPlayer = UITheme.MakeLabel("— select class —", 40, 170, 600, 45,
                 new Font("Segoe UI", 12f), UITheme.COL_GOLD, ContentAlignment.MiddleLeft);
             pnl.Controls.Add(_lblMMPlayer);
 
@@ -281,7 +325,12 @@ namespace AdventureRogueLikeForm
                 new Font("Segoe UI", 18f, FontStyle.Italic), UITheme.COL_TEXT_DIM, ContentAlignment.MiddleLeft);
             pnl.Controls.Add(_lblMMKills);
 
-            var sep = new Panel { BackColor = UITheme.COL_BORDER, Location = new Point(0, 115), Size = new Size(ScreenWidth, 4) };
+            _btnDevModeToggle = UITheme.MakeActionButton("Dev Mode: OFF", ScreenWidth - 220, 130, 180, 40,
+                UITheme.COL_TEXT_DIM, UITheme.COL_PANEL2);
+            _btnDevModeToggle.Click += (s, e) => ToggleDevMode();
+            pnl.Controls.Add(_btnDevModeToggle);
+
+            var sep = new Panel { BackColor = UITheme.COL_BORDER, Location = new Point(0, 120), Size = new Size(ScreenWidth, 4) };
             pnl.Controls.Add(sep);
 
             // Big action buttons
@@ -354,6 +403,12 @@ namespace AdventureRogueLikeForm
                 : $"Kills until rest: {_run.KillCounter}/3";
             _btnMMRest.Enabled = _run.CanRest;
             _btnMMRest.ForeColor = _run.CanRest ? UITheme.COL_HP_GREEN : UITheme.COL_TEXT_DIM;
+
+            if (_btnDevModeToggle != null)
+            {
+                _btnDevModeToggle.Text = _debugModeEnabled ? "Dev Mode: ON" : "Dev Mode: OFF";
+                _btnDevModeToggle.ForeColor = _debugModeEnabled ? UITheme.COL_HP_GREEN : UITheme.COL_TEXT_DIM;
+            }
         }
 
         // ── ADVENTURE ─────────────────────────────────────────────────────
@@ -438,20 +493,22 @@ namespace AdventureRogueLikeForm
         {
             DebugLogger.Log();
             var pnl = MakeScreenPanel();
-            AddTitle(pnl, "⚔  VICTORY!", 40);
+            AddTitle(pnl, "⚔  VICTORY!", 20);
 
             _pnlPostCombatContent = new Panel
             {
-                Location = new Point(100, 110),
-                Size = new Size(900, 400),
+                Location = new Point(100, 120),
+                Size = new Size(1300, 600),
                 BackColor = Color.Transparent,
             };
             pnl.Controls.Add(_pnlPostCombatContent);
 
-            var btnContinue = UITheme.MakeActionButton("Continue →", 450, 540, 200, 44,
+            var btnContinue = UITheme.MakeActionButton("Continue →", 900, 540, 200, 60,
                 UITheme.COL_GOLD, UITheme.COL_PANEL2);
+            
             btnContinue.Click += (s, e) => { RefreshMainMenu(); ShowScreen(_pnlMainMenu); };
             pnl.Controls.Add(btnContinue);
+            btnContinue.Dock = DockStyle.Bottom; 
 
             return pnl;
         }
@@ -463,42 +520,42 @@ namespace AdventureRogueLikeForm
             if (_pnlPostCombatContent == null) return;
 
             int y = 0;
-            int panelWidth = _pnlPostCombatContent.Width > 0 ? _pnlPostCombatContent.Width - 20 : 880;
+            int panelWidth = _pnlPostCombatContent.Width > 0 ? _pnlPostCombatContent.Width - 20 : 1920;
 
-            Add(_pnlPostCombatContent, $"{enemy.Name} has been defeated!", 0, y, panelWidth, 30,
-                new Font("Segoe UI", 14f, FontStyle.Bold), UITheme.COL_GOLD_LIGHT);
-            y += 40;
+            Add(_pnlPostCombatContent, $"{enemy.Name} has been defeated!", 0, y, panelWidth, 40,
+                new Font("Segoe UI", 18f, FontStyle.Bold), UITheme.COL_GOLD_LIGHT);
+            y += 48;
 
-            Add(_pnlPostCombatContent, $"XP gained:  +{loot.XPGained}", 0, y, panelWidth, 22,
-                new Font("Segoe UI", 10f), UITheme.COL_HP_GREEN);
-            y += 26;
+            Add(_pnlPostCombatContent, $"XP gained:  +{loot.XPGained}", 0, y, panelWidth, 40,
+                new Font("Segoe UI", 16f), UITheme.COL_HP_GREEN);
+            y += 48;
 
-            Add(_pnlPostCombatContent, $"Gold gained:  +{loot.GoldGained}", 0, y, panelWidth, 22,
-                new Font("Segoe UI", 10f), UITheme.COL_GOLD);
-            y += 26;
+            Add(_pnlPostCombatContent, $"Gold gained:  +{loot.GoldGained}", 0, y, panelWidth, 40,
+                new Font("Segoe UI", 16f), UITheme.COL_GOLD);
+            y += 48;
 
             bool _atCap = _run.Player.MaxLevel > 0 && _run.Player.Level >= _run.Player.MaxLevel;
             string _xpStr = _atCap ? "MAX LEVEL" : $"{_run.Player.XP}/{_run.Player.XPToNextLevel} XP";
-            Add(_pnlPostCombatContent, $"Level: {_run.Player.Level}  ({_xpStr})", 0, y, panelWidth, 22,
-                new Font("Segoe UI", 10f), UITheme.COL_TEXT_DIM);
-            y += 40;
+            Add(_pnlPostCombatContent, $"Level: {_run.Player.Level}  ({_xpStr})", 0, y, panelWidth, 40,
+                new Font("Segoe UI", 16f), UITheme.COL_TEXT_DIM);
+            y += 48;
 
             if (loot.HasItems)
             {
-                Add(_pnlPostCombatContent, "Items dropped:", 0, y, panelWidth, 22,
-                    new Font("Segoe UI", 10f, FontStyle.Bold), UITheme.COL_TEXT);
-                y += 28;
+                Add(_pnlPostCombatContent, "Items dropped:", 0, y, panelWidth, 40,
+                    new Font("Segoe UI", 16f, FontStyle.Bold), UITheme.COL_TEXT);
+                y += 48;
                 foreach (var item in loot.DroppedItems)
                 {
                     Add(_pnlPostCombatContent, $"  ·  {item.ItemName}  [{item.Rarity}]  ({item.Slot})",
-                        0, y, panelWidth, 22, new Font("Segoe UI", 10f), UITheme.RarityColor(item.Rarity));
-                    y += 24;
+                        0, y, panelWidth, 40, new Font("Segoe UI", 16f), UITheme.RarityColor(item.Rarity));
+                    y += 48;
                 }
             }
             else
             {
-                Add(_pnlPostCombatContent, "No items dropped.", 0, y, panelWidth, 22,
-                    new Font("Segoe UI", 10f, FontStyle.Italic), UITheme.COL_TEXT_DIM);
+                Add(_pnlPostCombatContent, "No items dropped.", 0, y, panelWidth, 40,
+                    new Font("Segoe UI", 14f, FontStyle.Italic), UITheme.COL_TEXT_DIM);
             }
 
             ShowScreen(_pnlPostCombat);
@@ -509,12 +566,12 @@ namespace AdventureRogueLikeForm
         {
             DebugLogger.Log();
             var pnl = MakeScreenPanel();
-            AddTitle(pnl, "🏕  MAKE CAMP", 40);
+            AddTitle(pnl, "🏕  MAKE CAMP", 20);
 
-            var sep = new Panel { BackColor = UITheme.COL_BORDER, Location = new Point(0, 88), Size = new Size(1100, 1) };
+            var sep = new Panel { BackColor = UITheme.COL_BORDER, Location = new Point(0, 120), Size = new Size(ScreenWidth, 4) };
             pnl.Controls.Add(sep);
 
-            int btnY = 120, btnW = 180, btnH = 50, gap = 20, startX = 40;
+            int btnY = 300, btnW = 340, btnH = 100, gap = 20, startX = 20;
             string[] labels = { "✨  Spells", "🎒  Inventory", "📊  Stats", "🏪  Shop (soon)", "⚒  Craft (soon)" };
             Action[] handlers =
             {
@@ -580,6 +637,54 @@ namespace AdventureRogueLikeForm
             ShowScreen(_pnlRest);
         }
 
+        private void ToggleDevMode()
+        {
+            DebugLogger.Log();
+            _debugModeEnabled = !_debugModeEnabled;
+            RefreshMainMenu();
+        }
+
+        private void MainForm_KeyDown(object sender, KeyEventArgs e)
+        {
+            DebugLogger.Log();
+            if (!_debugModeEnabled || _run == null) return;
+
+            switch (e.KeyCode)
+            {
+                case Keys.F1:
+                    RefreshMainMenu();
+                    ShowScreen(_pnlMainMenu);
+                    e.Handled = true;
+                    break;
+                case Keys.F2:
+                    ShowScreen(_pnlRest);
+                    e.Handled = true;
+                    break;
+                case Keys.F3:
+                    RefreshSpellBook();
+                    ShowScreen(_pnlSpellBook);
+                    e.Handled = true;
+                    break;
+                case Keys.F4:
+                    RefreshInventory();
+                    ShowScreen(_pnlInventory);
+                    e.Handled = true;
+                    break;
+                case Keys.F5:
+                    RefreshStats();
+                    ShowScreen(_pnlStats);
+                    e.Handled = true;
+                    break;
+                case Keys.F8:
+                    _run.KillCounter = 3;
+                    RefreshMainMenu();
+                    ShowScreen(_pnlMainMenu);
+                    e.Handled = true;
+                   
+                    break;
+            }
+        }
+
         private void LeaveRest()
         {
             DebugLogger.Log();
@@ -599,17 +704,17 @@ namespace AdventureRogueLikeForm
             var pnl = MakeScreenPanel();
             AddTitle(pnl, "🎒  INVENTORY", 20);
 
-            _sepInventory = new Panel { BackColor = UITheme.COL_BORDER, Location = new Point(0, 88), Size = new Size(1100, 1) };
+            _sepInventory = new Panel { BackColor = UITheme.COL_BORDER, Location = new Point(0, 120), Size = new Size(ScreenWidth, 4) };
             pnl.Controls.Add(_sepInventory);
 
-            const int detailW = 340;
+            const int detailW = 700;
             const int margin  = 20;
-            int listW = 1100 - detailW - margin * 3;
+            int listW = ScreenWidth - detailW - margin ;
 
             _pnlInventoryList = new Panel
             {
-                Location   = new Point(margin, 100),
-                Size       = new Size(listW, 560),
+                Location   = new Point(margin, 150),
+                Size       = new Size(listW, 700),
                 BackColor  = Color.Transparent,
                 AutoScroll = true,
             };
@@ -618,18 +723,19 @@ namespace AdventureRogueLikeForm
             // Right-side item detail panel
             _pnlItemDetail = new Panel
             {
-                Location  = new Point(1100 - detailW - margin, 100),
+                Location  = new Point(ScreenWidth - detailW - margin, 150),
                 Size      = new Size(detailW, 560),
                 BackColor = UITheme.COL_PANEL2,
             };
             var placeholder = UITheme.MakeLabel(
                 "Click an item\nto view details",
-                0, 20, detailW, 60,
-                new Font("Segoe UI", 10f, FontStyle.Italic),
+                0, 20, detailW, 120,
+                new Font("Segoe UI", 14f, FontStyle.Italic),
                 UITheme.COL_TEXT_DIM,
                 ContentAlignment.TopCenter);
             _pnlItemDetail.Controls.Add(placeholder);
-            pnl.Controls.Add(_pnlItemDetail);
+            pnl.Controls.Add(_pnlItemDetail);          
+            //_pnlItemDetail.Dock = DockStyle.Right;
 
             var footer = new Panel { Dock = DockStyle.Bottom, Height = 70, BackColor = Color.Transparent };
             pnl.Controls.Add(footer);
@@ -653,21 +759,21 @@ namespace AdventureRogueLikeForm
             int bagMax   = _run.Player.InventorySize;
 
             // Slot counter
-            Add(_pnlInventoryList, $"Bag: {bagCount} / {bagMax} slots", 0, y, 400, 24,
-                new Font("Segoe UI", 10f, FontStyle.Italic), UITheme.COL_TEXT_DIM);
-            y += 30;
+            Add(_pnlInventoryList, $"Bag: {bagCount} / {bagMax} slots", 0, y, 400, 40,
+                new Font("Segoe UI", 12f, FontStyle.Italic), UITheme.COL_TEXT_DIM);
+            y += 55;
 
             // Equipped gear
             if (_run.Player.EquippedGear?.Count > 0)
             {
-                Add(_pnlInventoryList, "EQUIPPED", 0, y, 400, 24,
+                Add(_pnlInventoryList, "EQUIPPED", 0, y, 400, 30,
                     new Font("Segoe UI", 10f, FontStyle.Bold), UITheme.COL_TEXT_DIM);
                 y += 28;
                 foreach (var g in _run.Player.EquippedGear)
                 {
                     AddItemRow(_pnlInventoryList, ref y, g, equipped: true);
                 }
-                y += 12;
+                y += 28;
             }
 
             // Bag items
@@ -698,7 +804,7 @@ namespace AdventureRogueLikeForm
             var row = new Panel
             {
                 Location  = new Point(0, y),
-                Size      = new Size(rowWidth, 34),
+                Size      = new Size(rowWidth, 50),
                 BackColor = Color.Transparent,
             };
 
@@ -713,8 +819,8 @@ namespace AdventureRogueLikeForm
             {
                 Text       = (equipped ? "[E] " : "     ") + item.ItemName,
                 Location   = new Point(0, 6),
-                Size       = new Size(nameWidth, 24),
-                Font       = new Font("Segoe UI", 11f),
+                Size       = new Size(nameWidth, 40),
+                Font       = new Font("Segoe UI", 14f),
                 ForeColor  = UITheme.RarityColor(item.Rarity),
                 BackColor  = Color.Transparent,
                 Cursor     = Cursors.Hand,
@@ -729,8 +835,8 @@ namespace AdventureRogueLikeForm
             {
                 Text       = $"{item.Slot} · Lv{item.LevelRequired}",
                 Location   = new Point(nameWidth + 5, 8),
-                Size       = new Size(slotWidth, 20),
-                Font       = new Font("Segoe UI", 10f),
+                Size       = new Size(slotWidth, 40),
+                Font       = new Font("Segoe UI", 14f),
                 ForeColor  = UITheme.COL_TEXT_DIM,
                 BackColor  = Color.Transparent,
                 AutoSize   = false,
@@ -746,7 +852,7 @@ namespace AdventureRogueLikeForm
             slot.MouseLeave += (s, e) => _itemTooltip.Hide(slot);
 
             string btnLabel = equipped ? "Unequip" : (item.CanEquip(_run.Player) ? "Equip" : "Can't equip");
-            var btnAct = UITheme.MakeActionButton(btnLabel, btnEquipX, 4, btnWidth, 26,
+            var btnAct = UITheme.MakeActionButton(btnLabel, btnEquipX, 4, btnWidth, 40,
                 equipped ? UITheme.COL_TEXT_DIM : UITheme.COL_HP_GREEN, UITheme.COL_PANEL2);
             btnAct.Enabled = item.CanEquip(_run.Player) || equipped;
             btnAct.Click += (s, e) =>
@@ -760,7 +866,7 @@ namespace AdventureRogueLikeForm
             // Delete button — only for bag items (not currently equipped)
             if (!equipped)
             {
-                var btnDelete = UITheme.MakeActionButton("Delete", btnDelX, 4, btnWidth, 26,
+                var btnDelete = UITheme.MakeActionButton("Delete", btnDelX, 4, btnWidth, 40,
                     Color.FromArgb(180, 60, 60), UITheme.COL_PANEL2);
                 btnDelete.Click += (s, e) =>
                 {
@@ -816,7 +922,7 @@ namespace AdventureRogueLikeForm
             var lblName = new Label
             {
                 Text      = item.ItemName,
-                Location  = new Point(10, y),
+                Location  = new Point(20, y),
                 Size      = new Size(w - 20, 28),
                 Font      = new Font("Segoe UI", 13f, FontStyle.Bold),
                 ForeColor = UITheme.RarityColor(item.Rarity),
@@ -829,33 +935,33 @@ namespace AdventureRogueLikeForm
             y += lblName.Height + 8;
 
             // Rarity + slot
-            var lblMeta = UITheme.MakeLabel($"{item.Rarity}  ·  {item.Slot}", 10, y, w - 20, 22,
-                new Font("Segoe UI", 10f, FontStyle.Italic),
+            var lblMeta = UITheme.MakeLabel($"{item.Rarity}  ·  {item.Slot}", 20, y, w - 20, 28,
+                new Font("Segoe UI", 11f, FontStyle.Italic),
                 UITheme.RarityColor(item.Rarity),
                 ContentAlignment.TopLeft);
             _pnlItemDetail.Controls.Add(lblMeta);
             y += 26;
 
             // Level requirement
-            var lblLevel = UITheme.MakeLabel($"Level Required: {item.LevelRequired}", 10, y, w - 20, 22,
-                new Font("Segoe UI", 10f),
+            var lblLevel = UITheme.MakeLabel($"Level Required: {item.LevelRequired}", 20, y, w - 20, 28,
+                new Font("Segoe UI", 11f),
                 UITheme.COL_TEXT_DIM,
                 ContentAlignment.TopLeft);
             _pnlItemDetail.Controls.Add(lblLevel);
             y += 30;
 
             // Divider
-            var div = new Panel { BackColor = UITheme.COL_BORDER, Location = new Point(10, y), Size = new Size(w - 20, 1) };
+            var div = new Panel { BackColor = UITheme.COL_BORDER, Location = new Point(10, y), Size = new Size(w - 20, 4) };
             _pnlItemDetail.Controls.Add(div);
             y += 10;
 
             // Armor
             if (item.Armor > 0)
             {
-                var lbl = UITheme.MakeLabel($"Armor:  {item.Armor}", 10, y, w - 20, 22,
-                    new Font("Segoe UI", 11f, FontStyle.Bold), UITheme.COL_TEXT, ContentAlignment.TopLeft);
+                var lbl = UITheme.MakeLabel($"Armor:  {item.Armor}", 20, y, w - 20, 30,
+                    new Font("Segoe UI", 13f, FontStyle.Bold), UITheme.COL_TEXT, ContentAlignment.TopLeft);
                 _pnlItemDetail.Controls.Add(lbl);
-                y += 26;
+                y += 34;
             }
 
             // Stats
@@ -864,31 +970,31 @@ namespace AdventureRogueLikeForm
                 foreach (var s in item.Stats)
                 {
                     if (string.IsNullOrWhiteSpace(s.Stat)) continue;
-                    var lbl = UITheme.MakeLabel($"{s.Stat}:  {s.Value}", 10, y, w - 20, 22,
-                        new Font("Segoe UI", 11f, FontStyle.Bold), UITheme.COL_TEXT, ContentAlignment.TopLeft);
+                    var lbl = UITheme.MakeLabel($"{s.Stat}:  {s.Value}", 20, y, w - 20, 30,
+                        new Font("Segoe UI", 13f, FontStyle.Bold), UITheme.COL_TEXT, ContentAlignment.TopLeft);
                     _pnlItemDetail.Controls.Add(lbl);
-                    y += 26;
+                    y += 34;
                 }
             }
 
             if (item.Armor == 0 && (item.Stats == null || item.Stats.Count == 0))
             {
-                var lbl = UITheme.MakeLabel("No stats", 10, y, w - 20, 22,
-                    new Font("Segoe UI", 10f, FontStyle.Italic), UITheme.COL_TEXT_DIM, ContentAlignment.TopLeft);
+                var lbl = UITheme.MakeLabel("No stats", 20, y, w - 20, 30,
+                    new Font("Segoe UI", 13f, FontStyle.Italic), UITheme.COL_TEXT_DIM, ContentAlignment.TopLeft);
                 _pnlItemDetail.Controls.Add(lbl);
-                y += 26;
+                y += 34;
             }
 
             // Source / archetype (if present)
             if (!string.IsNullOrWhiteSpace(item.Source) || !string.IsNullOrWhiteSpace(item.Archetype))
             {
                 y += 4;
-                var div2 = new Panel { BackColor = UITheme.COL_BORDER, Location = new Point(10, y), Size = new Size(w - 20, 1) };
+                var div2 = new Panel { BackColor = UITheme.COL_BORDER, Location = new Point(10, y), Size = new Size(w - 20, 4) };
                 _pnlItemDetail.Controls.Add(div2);
                 y += 8;
                 string extra = string.Join("  |  ", new[] { item.Archetype, item.Source }.Where(x => !string.IsNullOrWhiteSpace(x)));
-                var lblSrc = UITheme.MakeLabel(extra, 10, y, w - 20, 22,
-                    new Font("Segoe UI", 9f, FontStyle.Italic), UITheme.COL_TEXT_DIM, ContentAlignment.TopLeft);
+                var lblSrc = UITheme.MakeLabel(extra, 22, y, w - 20, 30,
+                    new Font("Segoe UI", 11f, FontStyle.Italic), UITheme.COL_TEXT_DIM, ContentAlignment.TopLeft);
                 _pnlItemDetail.Controls.Add(lblSrc);
             }
         }
@@ -898,15 +1004,15 @@ namespace AdventureRogueLikeForm
         {
             DebugLogger.Log();
             var pnl = MakeScreenPanel();
-            AddTitle(pnl, "✨  SPELL BOOK", 40);
+            AddTitle(pnl, "✨  SPELL BOOK", 20);
 
-            var sep = new Panel { BackColor = UITheme.COL_BORDER, Location = new Point(0, 88), Size = new Size(1100, 1) };
+            var sep = new Panel { BackColor = UITheme.COL_BORDER, Location = new Point(0, 120), Size = new Size(ScreenWidth, 4) };
             pnl.Controls.Add(sep);
 
             _pnlSpellBookList = new Panel
             {
-                Location = new Point(40, 100),
-                Size = new Size(1020, 560),
+                Location = new Point(40, 130),
+                Size = new Size(1800, 800),
                 BackColor = Color.Transparent,
                 AutoScroll = true,
             };
@@ -922,7 +1028,7 @@ namespace AdventureRogueLikeForm
 
             return pnl;
         }
-
+        //          REFRESH SPELL BOOK
         private void RefreshSpellBook()
         {
             DebugLogger.Log();
@@ -939,7 +1045,7 @@ namespace AdventureRogueLikeForm
             int y = 0;
 
             Add(_pnlSpellBookList, $"Current Loadout ({loadout.Count}/6): reorder with ↑/↓",
-                0, y, 900, 22, new Font("Segoe UI", 9f, FontStyle.Italic), UITheme.COL_TEXT_DIM);
+                0, y, 900, 28, new Font("Segoe UI", 12f, FontStyle.Italic), UITheme.COL_GOLD);
             y += 28;
 
             if (loadout.Count == 0)
@@ -956,8 +1062,8 @@ namespace AdventureRogueLikeForm
 
             y += 10;
             Add(_pnlSpellBookList, "Unlocked Spells: Equip/Remove while resting",
-                0, y, 900, 22, new Font("Segoe UI", 9f, FontStyle.Italic), UITheme.COL_TEXT_DIM);
-            y += 28;
+                0, y, 900, 30, new Font("Segoe UI", 12f, FontStyle.Italic), UITheme.COL_TEXT_DIM);
+            y += 30;
 
             foreach (var spell in available)
             {
@@ -971,7 +1077,7 @@ namespace AdventureRogueLikeForm
                     new Font("Segoe UI", 10f, FontStyle.Italic), UITheme.COL_TEXT_DIM);
             }
         }
-
+        //            ADD LOADOUT ROW    
         private void AddLoadoutRow(Panel parent, ref int y, List<Spell> loadout, int index)
         {
             DebugLogger.Log();
@@ -979,7 +1085,7 @@ namespace AdventureRogueLikeForm
             var row = new Panel
             {
                 Location = new Point(0, y),
-                Size = new Size(1000, 42),
+                Size = new Size(SpellBookLoadoutRowW, SpellBookRowH),
                 BackColor = Color.FromArgb(20, 40, 20),
             };
 
@@ -987,14 +1093,14 @@ namespace AdventureRogueLikeForm
             {
                 Text = $"{index + 1}. {spell.SpellName} (Lv {spell.UnlockLevel})",
                 Location = new Point(4, 10),
-                Size = new Size(580, 22),
-                Font = new Font("Segoe UI", 9.5f),
+                Size = new Size(500, 30),
+                Font = new Font("Segoe UI", 12f),
                 ForeColor = UITheme.COL_HP_GREEN,
                 BackColor = Color.Transparent,
             };
             row.Controls.Add(lbl);
 
-            var btnUp = UITheme.MakeActionButton("↑", 620, 7, 40, 28,
+            var btnUp = UITheme.MakeActionButton("↑", SpellBookRowButtonX, 7, SpellBookArrowBtnW, SpellBookArrowBtnH,
                 UITheme.COL_GOLD, UITheme.COL_PANEL2);
             btnUp.Enabled = index > 0;
             btnUp.Click += (s, e) =>
@@ -1005,7 +1111,7 @@ namespace AdventureRogueLikeForm
             };
             row.Controls.Add(btnUp);
 
-            var btnDown = UITheme.MakeActionButton("↓", 666, 7, 40, 28,
+            var btnDown = UITheme.MakeActionButton("↓", SpellBookRowButtonX + SpellBookArrowBtnW+SpellBookBtnGap, SpellBookBtnY, SpellBookArrowBtnW, SpellBookArrowBtnH,
                 UITheme.COL_GOLD, UITheme.COL_PANEL2);
             btnDown.Enabled = index < loadout.Count - 1;
             btnDown.Click += (s, e) =>
@@ -1018,7 +1124,7 @@ namespace AdventureRogueLikeForm
 
             var sp = spell;
             bool canRemove = loadout.Count > 2;
-            var btnRemove = UITheme.MakeActionButton("Remove", 714, 7, 100, 28,
+            var btnRemove = UITheme.MakeActionButton("Remove", SpellBookRowButtonX + (SpellBookArrowBtnW*2) +(SpellBookBtnGap*2), SpellBookBtnY, SpellBookActionBtnW, SpellBookActionBtnH,
                 canRemove ? UITheme.COL_RED_LIGHT : UITheme.COL_TEXT_DIM, UITheme.COL_PANEL2);
             btnRemove.Enabled = canRemove;
             btnRemove.Click += (s, e) =>
@@ -1033,16 +1139,16 @@ namespace AdventureRogueLikeForm
             row.Controls.Add(btnRemove);
 
             parent.Controls.Add(row);
-            y += 44;
+            y += (SpellBookRowH + SpellBookRowGap);
         }
-
+        //            ADD Available SPell ROW  
         private void AddAvailableSpellRow(Panel parent, ref int y, Spell spell, bool isEquipped)
         {
             DebugLogger.Log();
             var row = new Panel
             {
                 Location = new Point(0, y),
-                Size = new Size(1000, 42),
+                Size = new Size(SpellBookAvailableRowW, SpellBookRowH),
                 BackColor = isEquipped ? Color.FromArgb(20, 40, 20) : Color.Transparent,
             };
 
@@ -1055,8 +1161,8 @@ namespace AdventureRogueLikeForm
             {
                 Text = (isEquipped ? "✓ " : "  ") + spell.SpellName + $" (Lv {spell.UnlockLevel})" + dmg + heal + cc + cd,
                 Location = new Point(4, 10),
-                Size = new Size(700, 22),
-                Font = new Font("Segoe UI", 9.5f),
+                Size = new Size(700, 30),
+                Font = new Font("Segoe UI", 12f),
                 ForeColor = isEquipped ? UITheme.COL_HP_GREEN : UITheme.COL_TEXT,
                 BackColor = Color.Transparent,
             };
@@ -1066,7 +1172,7 @@ namespace AdventureRogueLikeForm
             bool wouldRemove = isEquipped;
             bool canAct = !wouldRemove || currentLoadout.Count > 2;
             var btnToggle = UITheme.MakeActionButton(isEquipped ? "Remove" : "Equip",
-                740, 7, 100, 28,
+                SpellBookRowButtonX + (SpellBookArrowBtnW * 2) + (SpellBookBtnGap * 2), SpellBookBtnY, SpellBookActionBtnW, SpellBookActionBtnH,
                 canAct ? (isEquipped ? UITheme.COL_RED_LIGHT : UITheme.COL_HP_GREEN) : UITheme.COL_TEXT_DIM,
                 UITheme.COL_PANEL2);
             btnToggle.Enabled = canAct;
@@ -1088,7 +1194,7 @@ namespace AdventureRogueLikeForm
             row.Controls.Add(btnToggle);
 
             parent.Controls.Add(row);
-            y += 44;
+            y += (SpellBookRowH + SpellBookRowGap);
         }
 
         // ── STATS ─────────────────────────────────────────────────────────
@@ -1096,15 +1202,15 @@ namespace AdventureRogueLikeForm
         {
             DebugLogger.Log();
             var pnl = MakeScreenPanel();
-            AddTitle(pnl, "📊  CHARACTER STATS", 40);
+            AddTitle(pnl, "📊  CHARACTER STATS", 20);
 
-            _sepStats = new Panel { BackColor = UITheme.COL_BORDER, Location = new Point(0, 88), Size = new Size(1100, 1) };
+            _sepStats = new Panel { BackColor = UITheme.COL_BORDER, Location = new Point(0, 120), Size = new Size(ScreenWidth, 4) };
             pnl.Controls.Add(_sepStats);
 
             _pnlStatsList = new Panel
             {
-                Location   = new Point(60, 110),
-                Size       = new Size(980, 550),
+                Location   = new Point(60, 130),
+                Size       = new Size(1300, 800),
                 BackColor  = Color.Transparent,
                 AutoScroll = true,
             };
@@ -1169,8 +1275,8 @@ namespace AdventureRogueLikeForm
             {
                 Text      = label,
                 Location  = new Point(0, y),
-                Size      = new Size(240, 26),
-                Font      = new Font("Segoe UI", 11f),
+                Size      = new Size(240, 36),
+                Font      = new Font("Segoe UI", 14f),
                 ForeColor = UITheme.COL_TEXT_DIM,
                 BackColor = Color.Transparent,
             };
@@ -1178,14 +1284,14 @@ namespace AdventureRogueLikeForm
             var val = new Label
             {
                 Text      = value,
-                Location  = new Point(250, y),
-                Size      = new Size(320, 26),
-                Font      = new Font("Segoe UI", 11f, FontStyle.Bold),
+                Location  = new Point(400, y),
+                Size      = new Size(320, 36),
+                Font      = new Font("Segoe UI", 12f, FontStyle.Bold),
                 ForeColor = UITheme.COL_TEXT,
                 BackColor = Color.Transparent,
             };
             parent.Controls.Add(val);
-            y += 32;
+            y += 40;
         }
 
         // ── BOSS INTRO ────────────────────────────────────────────────────

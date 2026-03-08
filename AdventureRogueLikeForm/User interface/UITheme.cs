@@ -77,7 +77,7 @@ namespace AdventureRogueLikeForm.Logic
                 FlatStyle = FlatStyle.Flat,
                 BackColor = backColor,
                 ForeColor = borderColor,
-                Font      = new Font("Segoe UI", 9f, FontStyle.Bold),
+                Font      = new Font("Segoe UI", 12f, FontStyle.Bold),
                 Cursor    = Cursors.Hand,
             };
             btn.FlatAppearance.BorderColor            = borderColor;
