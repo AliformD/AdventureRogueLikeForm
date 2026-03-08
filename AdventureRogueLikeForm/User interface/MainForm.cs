@@ -44,8 +44,12 @@ namespace AdventureRogueLikeForm
         private Label _lblBossInfo;
         private Button _btnBossFight;
         private Label _lblRunEndSummary;
+        private Button _btnDevModeToggle;
         private string _lastUnlockedClass;
         private readonly ToolTip _itemTooltip = new ToolTip { ShowAlways = true, AutoPopDelay = 8000, InitialDelay = 300, ReshowDelay = 100 };
+
+        // Developer UI helpers: safe to remove when no longer needed.
+        private bool _debugModeEnabled;
 
         private int ScreenWidth = 1920; private int ScreenHeight = 1080;
 
@@ -62,6 +66,8 @@ namespace AdventureRogueLikeForm
             Font = new Font("Segoe UI", 11f);
             StartPosition = FormStartPosition.CenterScreen;
             DoubleBuffered = true;
+            KeyPreview = true;
+            KeyDown += MainForm_KeyDown;
 
             LoadGameData();
             BuildAllScreens();
@@ -281,6 +287,11 @@ namespace AdventureRogueLikeForm
                 new Font("Segoe UI", 18f, FontStyle.Italic), UITheme.COL_TEXT_DIM, ContentAlignment.MiddleLeft);
             pnl.Controls.Add(_lblMMKills);
 
+            _btnDevModeToggle = UITheme.MakeActionButton("Dev Mode: OFF", ScreenWidth - 220, 130, 180, 40,
+                UITheme.COL_TEXT_DIM, UITheme.COL_PANEL2);
+            _btnDevModeToggle.Click += (s, e) => ToggleDevMode();
+            pnl.Controls.Add(_btnDevModeToggle);
+
             var sep = new Panel { BackColor = UITheme.COL_BORDER, Location = new Point(0, 115), Size = new Size(ScreenWidth, 4) };
             pnl.Controls.Add(sep);
 
@@ -354,6 +365,12 @@ namespace AdventureRogueLikeForm
                 : $"Kills until rest: {_run.KillCounter}/3";
             _btnMMRest.Enabled = _run.CanRest;
             _btnMMRest.ForeColor = _run.CanRest ? UITheme.COL_HP_GREEN : UITheme.COL_TEXT_DIM;
+
+            if (_btnDevModeToggle != null)
+            {
+                _btnDevModeToggle.Text = _debugModeEnabled ? "Dev Mode: ON" : "Dev Mode: OFF";
+                _btnDevModeToggle.ForeColor = _debugModeEnabled ? UITheme.COL_HP_GREEN : UITheme.COL_TEXT_DIM;
+            }
         }
 
         // ── ADVENTURE ─────────────────────────────────────────────────────
@@ -578,6 +595,53 @@ namespace AdventureRogueLikeForm
             DebugLogger.Log();
             if (_run == null || !_run.CanRest) return;
             ShowScreen(_pnlRest);
+        }
+
+        private void ToggleDevMode()
+        {
+            DebugLogger.Log();
+            _debugModeEnabled = !_debugModeEnabled;
+            RefreshMainMenu();
+        }
+
+        private void MainForm_KeyDown(object sender, KeyEventArgs e)
+        {
+            DebugLogger.Log();
+            if (!_debugModeEnabled || _run == null) return;
+
+            switch (e.KeyCode)
+            {
+                case Keys.F1:
+                    RefreshMainMenu();
+                    ShowScreen(_pnlMainMenu);
+                    e.Handled = true;
+                    break;
+                case Keys.F2:
+                    ShowScreen(_pnlRest);
+                    e.Handled = true;
+                    break;
+                case Keys.F3:
+                    RefreshSpellBook();
+                    ShowScreen(_pnlSpellBook);
+                    e.Handled = true;
+                    break;
+                case Keys.F4:
+                    RefreshInventory();
+                    ShowScreen(_pnlInventory);
+                    e.Handled = true;
+                    break;
+                case Keys.F5:
+                    RefreshStats();
+                    ShowScreen(_pnlStats);
+                    e.Handled = true;
+                    break;
+                case Keys.F8:
+                    _run.KillCounter = 3;
+                    RefreshMainMenu();
+                    ShowScreen(_pnlMainMenu);
+                    e.Handled = true;
+                    break;
+            }
         }
 
         private void LeaveRest()
