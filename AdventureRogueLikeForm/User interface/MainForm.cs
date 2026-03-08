@@ -47,13 +47,16 @@ namespace AdventureRogueLikeForm
         private string _lastUnlockedClass;
         private readonly ToolTip _itemTooltip = new ToolTip { ShowAlways = true, AutoPopDelay = 8000, InitialDelay = 300, ReshowDelay = 100 };
 
+        private int ScreenWidth = 1920; private int ScreenHeight = 1080;
+
         // ──────────────────────────────────────────────────────────────────
         public MainForm()
         {
             DebugLogger.Log();
             Text = "Adventure Rogue-Like";
-            Size = new Size(1100, 780);
-            MinimumSize = new Size(900, 680);
+            Size = new Size(ScreenWidth, ScreenHeight);
+            // OG size was 1440,1080 
+            MinimumSize = new Size(1536,864);
             BackColor = UITheme.COL_BG;
             ForeColor = UITheme.COL_TEXT;
             Font = new Font("Segoe UI", 11f);
@@ -184,19 +187,19 @@ namespace AdventureRogueLikeForm
             DebugLogger.Log();
             var pnl = MakeScreenPanel();
 
-            AddTitle(pnl, "⚔  CHOOSE YOUR CLASS", 60);
+            AddTitle(pnl, "⚔  CHOOSE YOUR CLASS", 15  );
 
-            var sep = new Panel { BackColor = UITheme.COL_BORDER, Location = new Point(0, 100), Size = new Size(1100, 1) };
+            var sep = new Panel { BackColor = UITheme.COL_BORDER, Location = new Point(0, 100), Size = new Size(ScreenWidth, 4) };
             pnl.Controls.Add(sep);
 
             var lblSub = UITheme.MakeLabel(
-                "Two classes have been revealed. Choose wisely — your choice is permanent for this run.",
-                0, 115, 1100, 24, new Font("Segoe UI", 10f, FontStyle.Italic),
+                "Two classes have been revealed. Choose wisely — your choice is permanent.",
+                (ScreenWidth-1600), 125, 1250, 40, new Font("Segoe UI", 18f, FontStyle.Italic),
                 UITheme.COL_TEXT_DIM, ContentAlignment.MiddleCenter);
             pnl.Controls.Add(lblSub);
 
-            _btnClassA = MakeClassButton(pnl, 180, 200, 320, 300, "???", "");
-            _btnClassB = MakeClassButton(pnl, 600, 200, 320, 300, "???", "");
+            _btnClassA = MakeClassButton(pnl, 180-5, 250, 700, 600, "???", "");
+            _btnClassB = MakeClassButton(pnl, 800+180+5, 250, 700, 600, "???", "");
 
             _btnClassA.Click += (s, e) => OnClassSelected(_classChoiceA);
             _btnClassB.Click += (s, e) => OnClassSelected(_classChoiceB);
@@ -205,6 +208,8 @@ namespace AdventureRogueLikeForm
         }
 
         /// <summary>Call each time the class selection screen is displayed to re-roll the choices.</summary>
+        /// 
+        
         private void InitClassSelectScreen()
         {
             DebugLogger.Log();
@@ -215,7 +220,7 @@ namespace AdventureRogueLikeForm
             _btnClassA.Text = _classChoiceA + "\n\n" + GameRun.ClassDescription(_classChoiceA);
             _btnClassB.Text = _classChoiceB + "\n\n" + GameRun.ClassDescription(_classChoiceB);
         }
-
+        
         private Button MakeClassButton(Panel parent, int x, int y, int w, int h, string name, string desc)
         {
             DebugLogger.Log();
@@ -226,7 +231,7 @@ namespace AdventureRogueLikeForm
                 FlatStyle = FlatStyle.Flat,
                 BackColor = UITheme.COL_PANEL2,
                 ForeColor = UITheme.COL_TEXT,
-                Font = new Font("Segoe UI", 13f, FontStyle.Bold),
+                Font = new Font("Segoe UI", 24f, FontStyle.Bold),
                 Text = name + "\n\n" + desc,
                 TextAlign = ContentAlignment.MiddleCenter,
                 Cursor = Cursors.Hand,
@@ -262,27 +267,27 @@ namespace AdventureRogueLikeForm
             DebugLogger.Log();
             var pnl = MakeScreenPanel();
 
-            AddTitle(pnl, "⚔  ADVENTURE ROGUE-LIKE", 20);
+            AddTitle(pnl, "⚔  ADVENTURE ROGUE-LIKE", 17);
 
-            _lblMMBiome = UITheme.MakeLabel("Biome: —", 40, 75, 600, 22,
-                new Font("Segoe UI", 10f), UITheme.COL_GOLD, ContentAlignment.MiddleLeft);
+            _lblMMBiome = UITheme.MakeLabel("Biome: —", 40, 120, 700, 35,
+                new Font("Segoe UI", 12f), UITheme.COL_GOLD, ContentAlignment.MiddleLeft);
             pnl.Controls.Add(_lblMMBiome);
 
-            _lblMMPlayer = UITheme.MakeLabel("— select class —", 40, 100, 700, 20,
-                new Font("Segoe UI", 9f), UITheme.COL_TEXT_DIM, ContentAlignment.MiddleLeft);
+            _lblMMPlayer = UITheme.MakeLabel("— select class —", 40, 160, 600, 45,
+                new Font("Segoe UI", 12f), UITheme.COL_GOLD, ContentAlignment.MiddleLeft);
             pnl.Controls.Add(_lblMMPlayer);
 
-            _lblMMKills = UITheme.MakeLabel("Kills this camp: 0/3", 40, 122, 400, 18,
-                new Font("Segoe UI", 8.5f, FontStyle.Italic), UITheme.COL_TEXT_DIM, ContentAlignment.MiddleLeft);
+            _lblMMKills = UITheme.MakeLabel("Kills this camp: 0/3", 820, 180, 800, 60,
+                new Font("Segoe UI", 18f, FontStyle.Italic), UITheme.COL_TEXT_DIM, ContentAlignment.MiddleLeft);
             pnl.Controls.Add(_lblMMKills);
 
-            var sep = new Panel { BackColor = UITheme.COL_BORDER, Location = new Point(0, 148), Size = new Size(1100, 1) };
+            var sep = new Panel { BackColor = UITheme.COL_BORDER, Location = new Point(0, 115), Size = new Size(ScreenWidth, 4) };
             pnl.Controls.Add(sep);
 
             // Big action buttons
-            int btnY = 200, btnW = 340, btnH = 90, gap = 40;
-            int totalW = 3 * btnW + 2 * gap;
-            int startX = (1100 - totalW) / 2;
+            int btnY = 250, gap = 25, btnW = ((ScreenWidth - (gap *4)) / 3) , btnH = 250; 
+            int totalW = ScreenWidth + (4 * gap);
+            int startX = gap;
 
             var btnAdventure = MakeBigButton("⚔  Adventure",
                 "Venture forth — combat, loot, or surprises await.", startX, btnY, btnW, btnH,
@@ -592,7 +597,7 @@ namespace AdventureRogueLikeForm
         {
             DebugLogger.Log();
             var pnl = MakeScreenPanel();
-            AddTitle(pnl, "🎒  INVENTORY", 40);
+            AddTitle(pnl, "🎒  INVENTORY", 20);
 
             _sepInventory = new Panel { BackColor = UITheme.COL_BORDER, Location = new Point(0, 88), Size = new Size(1100, 1) };
             pnl.Controls.Add(_sepInventory);
@@ -1383,8 +1388,8 @@ namespace AdventureRogueLikeForm
         private void AddTitle(Panel parent, string text, int y)
         {
             DebugLogger.Log();
-            var lbl = UITheme.MakeLabel(text, 0, y, 1100, 36,
-                new Font("Segoe UI", 16f, FontStyle.Bold), UITheme.COL_GOLD, ContentAlignment.MiddleCenter);
+            var lbl = UITheme.MakeLabel(text, 410, y, 1100, 80,
+                new Font("Segoe UI", 36f, FontStyle.Bold), UITheme.COL_GOLD, ContentAlignment.MiddleCenter);
             parent.Controls.Add(lbl);
         }
 
