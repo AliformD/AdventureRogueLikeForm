@@ -57,8 +57,9 @@ namespace AdventureRogueLikeForm.Logic
         public int SpellPower { get; set; }
         public int AttackPower { get; set; }
 
-        // Effective speed with Haste conversion (1 Haste = +3 Speed)
-        public float EffectiveSpeed { get; set; }
+        // Effective speed used internally by the combat engine for turn order.
+        // Derived from base Speed plus a Haste contribution (1 unit of Haste = +3 Speed).
+        public float EffectiveSpeed => Speed + (Haste * 3f);
 
         // Status flags
         public bool IsInCombat { get; set; }
