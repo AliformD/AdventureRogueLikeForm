@@ -162,6 +162,15 @@ namespace AdventureRogueLikeForm
         private void LoadGameData()
         {
             DebugLogger.Log();
+
+            // Class definitions must load first — CreatePlayerForClass() and ClassDescription() depend on them.
+            try
+            {
+                string classPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Data", "ClassDefinitions.json");
+                ClassDefinitionLoader.LoadFromJson(classPath);
+            }
+            catch { /* ClassDefinitionLoader returns empty list internally; hardcoded fallback will apply */ }
+
             try
             {
                 string spellPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Data", "spells.json");
