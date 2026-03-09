@@ -59,6 +59,12 @@ namespace AdventureRogueLikeForm.Logic
         [JsonProperty("allowedClasses")]
         public List<string> AllowedClasses { get; set; } = new List<string>();
 
+        [JsonProperty("material")]
+        public string Material { get; set; }
+
+        [JsonProperty("gemSlots")]
+        public int GemSlots { get; set; }
+
         // Runtime state — not in JSON
         public bool IsEquipped { get; set; }
 
