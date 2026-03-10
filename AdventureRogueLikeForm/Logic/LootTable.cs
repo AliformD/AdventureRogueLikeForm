@@ -25,7 +25,7 @@ namespace AdventureRogueLikeForm.Logic
             DebugLogger.Log();
             rng ??= _rng;
 
-            int xp   = Math.Max(1, enemy.HP / 10 + enemy.Atk / 2) * (isElite ? 2 : 1);
+            int xp   = enemy.Name.StartsWith("Legendary ") ? 3 : (isElite ? 2 : 1);
             int gold = rng.Next(5, 20) * Math.Max(1, 1 + enemy.HP / 100) * (isElite ? 2 : 1);
 
             var result = new LootResult { XPGained = xp, GoldGained = gold };
@@ -53,7 +53,7 @@ namespace AdventureRogueLikeForm.Logic
             DebugLogger.Log();
             rng ??= _rng;
 
-            int xp   = 200 * bossTier;
+            int xp   = 15;
             int gold = rng.Next(50, 150) * bossTier;
 
             var result = new LootResult { XPGained = xp, GoldGained = gold };
@@ -75,7 +75,7 @@ namespace AdventureRogueLikeForm.Logic
             DebugLogger.Log();
             rng ??= _rng;
 
-            int xp   = 900 + playerLevel * 25;
+            int xp   = 15;
             int gold = rng.Next(325, 551) + playerLevel * 20;
 
             var result = new LootResult { XPGained = xp, GoldGained = gold };

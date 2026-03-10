@@ -130,7 +130,7 @@ namespace AdventureRogueLikeForm.Logic
             IsAlive = true;
             Buffs = new List<string>();
             Debuffs = new List<string>();
-            XPToNextLevel = 80; // Level 1 threshold (= 50 + 1*30)
+            XPToNextLevel = (int)Math.Round(0.0725 * 1 * 1 + 0.1978 * 1 + 2.9644); // Level 1 = 3 enemies to level up
         }
 
         public void SetClassType(string classType)
@@ -191,7 +191,7 @@ namespace AdventureRogueLikeForm.Logic
             }
 
             Hp = MaxHp;
-            XPToNextLevel = 50 + Level * 22; // flatter curve: Lv2=110, Lv10=350, Lv50=1550
+            XPToNextLevel = (int)Math.Round(0.0725 * Level * Level + 0.1978 * Level + 2.9644);
             Console.WriteLine($"{Name} reached level {Level}! " +
                 $"[HP:{MaxHp} Mana:{MaxMana} Armor:{Armor} STR:{Strength} INT:{Intellect} DEX:{Dexterity}]");
         }
