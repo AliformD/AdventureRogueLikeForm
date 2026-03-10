@@ -351,17 +351,39 @@ namespace AdventureRogueLikeForm.Logic
                 (!isPlayerEffects &&  PlayerGoesFirst);     // enemy acted second
 
             if (isPhase2)
-                EndOfRound();
+                EndOfRound(result);
         }
 
-        /// <summary>Increment turn counter and tick all spell cooldowns. Called once per full round.</summary>
-        private void EndOfRound()
+        /// <summary>Increment turn counter, tick spell cooldowns, and apply passive HP/mana regen. Called once per full round.</summary>
+        private void EndOfRound(CombatActionResult result)
         {
             TurnCount++;
             for (int i = 0; i < SpellCooldowns.Length; i++)
             {
                 if (SpellCooldowns[i] > 0)
                     SpellCooldowns[i]--;
+            }
+
+            // Passive regen — recomputed each round from current stats so mid-combat
+            // changes to Spirit (gear swaps, buffs/debuffs) are always reflected.
+            int spiritBonus        = (Player.Spirit / 6) * 3;
+            int effectiveManaRegen = Player.ManaRegen + spiritBonus;
+            int effectiveHpRegen   = Player.HpRegen   + spiritBonus;
+
+            if (effectiveManaRegen > 0 && Player.Mana < Player.MaxMana)
+            {
+                Player.Mana = Math.Min(Player.MaxMana, Player.Mana + effectiveManaRegen);
+                result.Log.Add(new LogEntry(
+                    $"  ✦ Passive regen: +{effectiveManaRegen} mana. ({Player.Mana}/{Player.MaxMana})",
+                    LogLevel.Mana));
+            }
+
+            if (effectiveHpRegen > 0 && Player.Hp < Player.MaxHp)
+            {
+                Player.Hp = Math.Min(Player.MaxHp, Player.Hp + effectiveHpRegen);
+                result.Log.Add(new LogEntry(
+                    $"  ✦ Passive regen: +{effectiveHpRegen} HP. ({Player.Hp}/{Player.MaxHp})",
+                    LogLevel.Heal));
             }
         }
 

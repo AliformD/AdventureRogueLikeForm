@@ -131,6 +131,8 @@ namespace AdventureRogueLikeForm.Logic
                 c.Versatility= b.Versatility;
                 c.Leech      = b.Leech;
                 c.ManaRegen  = b.ManaRegen;
+                c.HpRegen    = b.HpRegen;
+                c.Spirit     = b.Spirit;
                 c.Intellect  = b.Intellect;
                 c.Strength   = b.Strength;
                 c.Dexterity  = b.Dexterity;
