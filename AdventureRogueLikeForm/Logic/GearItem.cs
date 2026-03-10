@@ -129,6 +129,7 @@ namespace AdventureRogueLikeForm.Logic
                                           player.Versatility     += v * 3 * 0.01f; break;
                     case "attack power":  player.BonusAttackPower += v;         break;
                     case "spell power":   player.BonusSpellPower  += v;         break;
+                    case "spirit":        player.Spirit           += v;         break;
                     case "armor":
                     case "defense":       player.Armor           += v;          break;
                 }
