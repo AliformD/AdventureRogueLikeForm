@@ -549,8 +549,22 @@ namespace AdventureRogueLikeForm
                 y += 48;
                 foreach (var item in loot.DroppedItems)
                 {
-                    Add(_pnlPostCombatContent, $"  ·  {item.ItemName}  [{item.Rarity}]  ({item.Slot})",
-                        0, y, panelWidth, 40, new Font("Segoe UI", 16f), UITheme.RarityColor(item.Rarity));
+                    var lbl = new Label
+                    {
+                        Text      = $"  ·  {item.ItemName}  [{item.Rarity}]  ({item.Slot})  Lv{item.LevelRequired}",
+                        Location  = new Point(0, y),
+                        Size      = new Size(panelWidth, 40),
+                        Font      = new Font("Segoe UI", 16f),
+                        ForeColor = UITheme.RarityColor(item.Rarity),
+                        BackColor = Color.Transparent,
+                        Cursor    = Cursors.Default,
+                        AutoSize  = false,
+                        TextAlign = ContentAlignment.MiddleLeft,
+                    };
+                    string tipText = BuildItemTooltipText(item);
+                    lbl.MouseEnter += (s, e) => _itemTooltip.Show(tipText, lbl, 0, lbl.Height);
+                    lbl.MouseLeave += (s, e) => _itemTooltip.Hide(lbl);
+                    _pnlPostCombatContent.Controls.Add(lbl);
                     y += 48;
                 }
             }
