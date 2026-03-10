@@ -57,8 +57,9 @@ namespace AdventureRogueLikeForm.Logic
         public int SpellPower { get; set; }
         public int AttackPower { get; set; }
 
-        // Effective speed with Haste conversion (1 Haste = +3 Speed)
-        public float EffectiveSpeed { get; set; }
+        // Effective speed used internally by the combat engine for turn order.
+        // Derived from base Speed plus a Haste contribution (1 unit of Haste = +3 Speed).
+        public float EffectiveSpeed => Speed + (Haste * 3f);
 
         // Status flags
         public bool IsInCombat { get; set; }
@@ -73,6 +74,13 @@ namespace AdventureRogueLikeForm.Logic
 
         // Class type
         public string ClassType { get; set; }
+
+        /// <summary>
+        /// Per-level stat growth template loaded from ClassDefinitions.json.
+        /// Assigned by GameRun.CreatePlayerForClass(). LevelUp() reads this to apply
+        /// class-appropriate stat gains rather than a flat value.
+        /// </summary>
+        public ClassLevelUpGrowth GrowthTemplate { get; set; }
         public List<Spell> ClassSpells { get; set; }
         // Active spell loadout for combat (max 6)
         public List<Spell> EquippedSpells { get; set; } = new List<Spell>();
@@ -122,7 +130,7 @@ namespace AdventureRogueLikeForm.Logic
             IsAlive = true;
             Buffs = new List<string>();
             Debuffs = new List<string>();
-            XPToNextLevel = 80; // Level 1 threshold (= 50 + 1*30)
+            XPToNextLevel = (int)Math.Round(0.0725 * 1 * 1 + 0.1978 * 1 + 2.9644); // Level 1 = 3 enemies to level up
         }
 
         public void SetClassType(string classType)
@@ -156,11 +164,36 @@ namespace AdventureRogueLikeForm.Logic
             if (MaxLevel > 0 && Level >= MaxLevel) return;
             Level++;
             TalenPoints++;
-            // instead of gaining 20 hp per level, we need to have an actual curve that is based on the players chosen class. For example, a warrior would gain more hp per level than a mage, but a mage would gain more mana per level than a warrior. 
-            MaxHp += 20;
+
+            if (GrowthTemplate != null)
+            {
+                // Integer stats — added directly each level
+                MaxHp        += GrowthTemplate.Hp;
+                MaxMana      += GrowthTemplate.Mana;
+                Armor        += GrowthTemplate.Armor;
+                Intellect    += GrowthTemplate.Intellect;
+                Strength     += GrowthTemplate.Strength;
+                Dexterity    += GrowthTemplate.Dexterity;
+                Block        += GrowthTemplate.Block;
+
+                // Percent-based float stats — each unit in the JSON equals 0.001f
+                // (e.g. 5 in JSON = +0.005 per level, so Rogue reaches ~25% extra crit by level 50)
+                Dodge        += GrowthTemplate.Dodge        * 0.001f;
+                Crit         += GrowthTemplate.Crit         * 0.001f;
+                Haste        += GrowthTemplate.Haste        * 0.001f;
+                Versatility  += GrowthTemplate.Versatility  * 0.001f;
+                Mastery      += GrowthTemplate.Mastery      * 0.001f;
+            }
+            else
+            {
+                // Fallback: flat HP gain if no template was loaded
+                MaxHp += 20;
+            }
+
             Hp = MaxHp;
-            XPToNextLevel = 50 + Level * 22; // flatter curve: Lv2=110, Lv10=350, Lv50=1550
-            Console.WriteLine($"{Name} reached level {Level}!");
+            XPToNextLevel = (int)Math.Round(0.0725 * Level * Level + 0.1978 * Level + 2.9644);
+            Console.WriteLine($"{Name} reached level {Level}! " +
+                $"[HP:{MaxHp} Mana:{MaxMana} Armor:{Armor} STR:{Strength} INT:{Intellect} DEX:{Dexterity}]");
         }
     }
 }

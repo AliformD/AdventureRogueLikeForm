@@ -162,6 +162,15 @@ namespace AdventureRogueLikeForm
         private void LoadGameData()
         {
             DebugLogger.Log();
+
+            // Class definitions must load first — CreatePlayerForClass() and ClassDescription() depend on them.
+            try
+            {
+                string classPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Data", "ClassDefinitions.json");
+                ClassDefinitionLoader.LoadFromJson(classPath);
+            }
+            catch { /* ClassDefinitionLoader returns empty list internally; hardcoded fallback will apply */ }
+
             try
             {
                 string spellPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Data", "spells.json");
@@ -169,13 +178,6 @@ namespace AdventureRogueLikeForm
             }
             catch { _allSpells = new List<Spell>(); }
 
-            try
-            {
-                string gearPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Data", "Gear.json");
-                var gear = GearLoader.LoadFromJson(gearPath);
-                LootTable.Initialize(gear);
-            }
-            catch { LootTable.Initialize(new List<GearItem>()); }
         }
 
         // ══════════════════════════════════════════════════════════════════
@@ -474,7 +476,7 @@ namespace AdventureRogueLikeForm
             {
                 _run.KillCounter++;
                 _run.TotalKills++;
-                var loot = LootTable.GenerateLoot(enemy, _run.Player.Level, isElite, _rng);
+                var loot = LootTable.GenerateLoot(enemy, _run.Player.Level, isElite, _rng, _run.Player);
                 _run.Player.GainXP(loot.XPGained);
                 _run.Player.GoldCoins += loot.GoldGained;
                 foreach (var item in loot.DroppedItems)
@@ -1246,12 +1248,11 @@ namespace AdventureRogueLikeForm
                 ("Block",         p.Block.ToString()),
                 ("Crit Chance",   $"{(int)(p.Crit * 100)}%"),
                 ("Crit Effect",   $"{p.CritEffect:F2}x"),
-                ("Haste",         p.Haste.ToString("F0")),
-                ("Versatility",   $"{(int)(p.Versatility * 100)}%"),
-                ("Speed",         p.EffectiveSpeed.ToString("F0")),
-                ("Dodge",         $"{(int)(p.Dodge * 100)}%"),
-                ("Parry",         $"{(int)(p.Parry * 100)}%"),
-                ("Mastery",       p.Mastery.ToString("F2")),
+                ("Haste",         $"{p.Haste * 100:F1}%"),
+                ("Versatility",   $"{p.Versatility * 100:F1}%"),
+                ("Dodge",         $"{p.Dodge * 100:F1}%"),
+                ("Parry",         $"{p.Parry * 100:F1}%"),
+                ("Mastery",       $"{p.Mastery * 100:F1}%"),
                 ("Leech",         p.Leech.ToString("F0")),
                 ("Strength",      p.Strength.ToString()),
                 ("Intellect",     p.Intellect.ToString()),
@@ -1377,8 +1378,8 @@ namespace AdventureRogueLikeForm
             if (res.Victory)
             {
                 var loot = isFinal
-                    ? LootTable.GenerateFinalBossLoot(_run.Player.Level, _rng)
-                    : LootTable.GenerateBossLoot(_run.Player.Level, _run.WorldBossesDefeated + 1, _rng);
+                    ? LootTable.GenerateFinalBossLoot(_run.Player.Level, _rng, _run.Player)
+                    : LootTable.GenerateBossLoot(_run.Player.Level, _run.WorldBossesDefeated + 1, _rng, _run.Player);
                 _run.Player.GainXP(loot.XPGained);
                 _run.Player.GoldCoins += loot.GoldGained;
                 foreach (var item in loot.DroppedItems)

@@ -59,6 +59,12 @@ namespace AdventureRogueLikeForm.Logic
         [JsonProperty("allowedClasses")]
         public List<string> AllowedClasses { get; set; } = new List<string>();
 
+        [JsonProperty("material")]
+        public string Material { get; set; }
+
+        [JsonProperty("gemSlots")]
+        public int GemSlots { get; set; }
+
         // Runtime state — not in JSON
         public bool IsEquipped { get; set; }
 
@@ -123,6 +129,7 @@ namespace AdventureRogueLikeForm.Logic
                                           player.Versatility     += v * 3 * 0.01f; break;
                     case "attack power":  player.BonusAttackPower += v;         break;
                     case "spell power":   player.BonusSpellPower  += v;         break;
+                    case "armor":
                     case "defense":       player.Armor           += v;          break;
                 }
             }

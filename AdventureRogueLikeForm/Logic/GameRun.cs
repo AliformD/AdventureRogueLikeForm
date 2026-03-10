@@ -113,53 +113,73 @@ namespace AdventureRogueLikeForm.Logic
             DebugLogger.Log();
             var c = new Character { Name = "Hero", ClassType = className, Level = 1, MaxLevel = 50, IsAlive = true };
 
-            switch (className)
+            var def = ClassDefinitionLoader.GetDefinition(className);
+            if (def?.BaseStats != null)
             {
-                case "Warrior":
-                    c.MaxHp   = 175; c.Hp   = 175;
-                    c.MaxMana = 40;  c.Mana = 40;
-                    c.Armor   = 8;   c.Speed = 8f;  c.Crit = 0.05f; c.CritEffect = 1.25f;
-                    break;
-                case "Mage":
-                    c.MaxHp   = 110; c.Hp   = 110;
-                    c.MaxMana = 200; c.Mana = 200;
-                    c.Armor   = 1;   c.Speed = 9f;  c.Crit = 0.10f; c.CritEffect = 1.25f;
-                    break;
-                case "Rogue":
-                    c.MaxHp   = 135; c.Hp   = 135;
-                    c.MaxMana = 100; c.Mana = 100;
-                    c.Armor   = 3;   c.Speed = 14f; c.Crit = 0.08f; c.CritEffect = 1.25f;
-                    break;
-                case "Shaman":
-                    c.MaxHp = 160; c.Hp = 160;
-                    c.MaxMana = 140; c.Mana = 140;
-                    c.Armor = 6; c.Speed = 14f; c.Crit = 0.08f; c.CritEffect = 1.25f;
-                    break;
-                case "Hunter":
-                    c.MaxHp = 140; c.Hp = 140;
-                    c.MaxMana = 100; c.Mana = 100;
-                    c.Armor = 5; c.Speed = 14f; c.Crit = 0.08f; c.CritEffect = 1.25f;
-                    break;
-                case "Warlock":
-                    c.MaxHp = 120; c.Hp = 120;
-                    c.MaxMana = 100; c.Mana = 100;
-                    c.Armor = 4; c.Speed = 14f; c.Crit = 0.08f; c.CritEffect = 1.25f;
-                    break;
-                case "Priest":
-                    c.MaxHp = 150; c.Hp = 150;
-                    c.MaxMana = 150; c.Mana = 150;
-                    c.Armor = 7; c.Speed = 14f; c.Crit = 0.08f; c.CritEffect = 1.25f;
-                    break;
-                case "Paladin":
-                    c.MaxHp = 160; c.Hp = 160;
-                    c.MaxMana = 100; c.Mana = 100;
-                    c.Armor = 10; c.Speed = 14f; c.Crit = 0.08f; c.CritEffect = 1.25f;
-                    break;
-                default: // Monk 
-                    c.MaxHp   = 140; c.Hp   = 140;
-                    c.MaxMana = 115; c.Mana = 115;
-                    c.Armor   = 5;   c.Speed = 10f; c.Crit = 0.03f; c.CritEffect = 1.25f;
-                    break;
+                var b = def.BaseStats;
+                c.MaxHp      = b.MaxHp;      c.Hp      = b.MaxHp;
+                c.MaxMana    = b.MaxMana;     c.Mana    = b.MaxMana;
+                c.Armor      = b.Armor;
+                c.Speed      = b.Speed;
+                c.Crit       = b.Crit;
+                c.CritEffect = b.CritEffect;
+                c.Dodge      = b.Dodge;
+                c.Parry      = b.Parry;
+                c.Block      = b.Block;
+                c.Mastery    = b.Mastery;
+                c.Haste      = b.Haste;
+                c.Versatility= b.Versatility;
+                c.Leech      = b.Leech;
+                c.ManaRegen  = b.ManaRegen;
+                c.Intellect  = b.Intellect;
+                c.Strength   = b.Strength;
+                c.Dexterity  = b.Dexterity;
+                c.GrowthTemplate = def.LevelUpGrowth;
+                Console.WriteLine($"[GameRun] {className} stats loaded from ClassDefinitions.json");
+            }
+            else
+            {
+                // Fallback hardcoded stats used when JSON has not been loaded yet
+                Console.WriteLine($"[GameRun] WARNING: No JSON definition found for '{className}'. Using hardcoded fallback.");
+                switch (className)
+                {
+                    case "Warrior":
+                        c.MaxHp = 175; c.Hp = 175; c.MaxMana = 40;  c.Mana = 40;
+                        c.Armor = 8;   c.Speed = 8f;  c.Crit = 0.05f; c.CritEffect = 1.25f;
+                        break;
+                    case "Mage":
+                        c.MaxHp = 110; c.Hp = 110; c.MaxMana = 200; c.Mana = 200;
+                        c.Armor = 1;   c.Speed = 9f;  c.Crit = 0.10f; c.CritEffect = 1.25f;
+                        break;
+                    case "Rogue":
+                        c.MaxHp = 135; c.Hp = 135; c.MaxMana = 100; c.Mana = 100;
+                        c.Armor = 3;   c.Speed = 14f; c.Crit = 0.08f; c.CritEffect = 1.25f;
+                        break;
+                    case "Shaman":
+                        c.MaxHp = 160; c.Hp = 160; c.MaxMana = 140; c.Mana = 140;
+                        c.Armor = 6;   c.Speed = 14f; c.Crit = 0.08f; c.CritEffect = 1.25f;
+                        break;
+                    case "Hunter":
+                        c.MaxHp = 140; c.Hp = 140; c.MaxMana = 100; c.Mana = 100;
+                        c.Armor = 5;   c.Speed = 14f; c.Crit = 0.08f; c.CritEffect = 1.25f;
+                        break;
+                    case "Warlock":
+                        c.MaxHp = 120; c.Hp = 120; c.MaxMana = 100; c.Mana = 100;
+                        c.Armor = 4;   c.Speed = 14f; c.Crit = 0.08f; c.CritEffect = 1.25f;
+                        break;
+                    case "Priest":
+                        c.MaxHp = 150; c.Hp = 150; c.MaxMana = 150; c.Mana = 150;
+                        c.Armor = 7;   c.Speed = 14f; c.Crit = 0.08f; c.CritEffect = 1.25f;
+                        break;
+                    case "Paladin":
+                        c.MaxHp = 160; c.Hp = 160; c.MaxMana = 100; c.Mana = 100;
+                        c.Armor = 10;  c.Speed = 14f; c.Crit = 0.08f; c.CritEffect = 1.25f;
+                        break;
+                    default: // Monk
+                        c.MaxHp = 140; c.Hp = 140; c.MaxMana = 115; c.Mana = 115;
+                        c.Armor = 5;   c.Speed = 10f; c.Crit = 0.03f; c.CritEffect = 1.25f;
+                        break;
+                }
             }
 
             return c;
@@ -193,6 +213,11 @@ namespace AdventureRogueLikeForm.Logic
         public static string ClassDescription(string className)
         {
             DebugLogger.Log();
+            var def = ClassDefinitionLoader.GetDefinition(className);
+            if (def != null && !string.IsNullOrEmpty(def.Description))
+                return def.Description;
+
+            // Fallback for any class not yet in the JSON
             return className switch
             {
                 "Monk"    => "A disciplined martial artist. Balanced offense and defense with healing abilities.",
