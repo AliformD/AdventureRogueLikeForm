@@ -57,7 +57,7 @@ namespace AdventureRogueLikeForm.Logic
             if (roll < W_LEGENDARY)
                 return BuildCombat(playerLevel, biome, player, true,  true,  rng);
             if (roll < W_LOOT)
-                return BuildLootFind(playerLevel, rng);
+                return BuildLootFind(player, rng);
             if (roll < W_GOLD)
                 return BuildGoldFind(playerLevel, rng);
 
@@ -100,18 +100,18 @@ namespace AdventureRogueLikeForm.Logic
             };
         }
 
-        private static AdventureResult BuildLootFind(int playerLevel, Random rng)
+        private static AdventureResult BuildLootFind(Character player, Random rng)
         {
             DebugLogger.Log();
-            var loot = LootTable.GenerateLoot(
-                new Enemy("Loot Cache", "", "", 1, 1, 1, 1, false),
-                playerLevel, false, rng);
+            var gen = new LootGenerator(rng);
+            var item = gen.Generate(player);
+            int gold = rng.Next(5, 20);
 
             return new AdventureResult
             {
                 OutcomeType = AdventureOutcomeType.LootFind,
-                FoundItems  = loot.DroppedItems,
-                Gold        = loot.GoldGained / 2,
+                FoundItems  = new List<GearItem> { item },
+                Gold        = gold,
                 Message     = "You discover an abandoned pack on the trail.",
             };
         }
