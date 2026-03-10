@@ -39,6 +39,8 @@ namespace AdventureRogueLikeForm.Logic
         [JsonProperty("versatility")]public float Versatility { get; set; }
         [JsonProperty("leech")]      public float Leech { get; set; }
         [JsonProperty("manaRegen")]  public int ManaRegen { get; set; }
+        [JsonProperty("hpRegen")]    public int HpRegen   { get; set; }
+        [JsonProperty("spirit")]     public int Spirit    { get; set; }
         [JsonProperty("intellect")]  public int Intellect { get; set; }
         [JsonProperty("strength")]   public int Strength { get; set; }
         [JsonProperty("dexterity")]  public int Dexterity { get; set; }

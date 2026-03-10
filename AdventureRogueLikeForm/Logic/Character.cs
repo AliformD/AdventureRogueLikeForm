@@ -33,7 +33,9 @@ namespace AdventureRogueLikeForm.Logic
         public int Mana { get; set; }
         public int MaxMana { get; set; }
         public int ManaRegen { get; set; }
-        //         Combat Stats 
+        public int HpRegen   { get; set; }
+        public int Spirit    { get; set; }
+        //         Combat Stats
         public int Armor { get; set; } // mitigates physical damage
         public float Dodge { get; set; } // chance to dodge an attack completely
         public float Parry { get; set; } // chance to parry a physical attack, negating it. 
