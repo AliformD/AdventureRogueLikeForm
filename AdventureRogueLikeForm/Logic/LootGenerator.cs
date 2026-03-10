@@ -187,10 +187,10 @@ namespace AdventureRogueLikeForm.Logic
             if (lowerTier < 5) lowerTier = 5;
 
             int upperTier = lowerTier + 5;
-            if (upperTier > 40) upperTier = 40;
+            if (upperTier > 50) upperTier = 50;
 
             // 10% chance for upper tier
-            if (_rng.Next(100) < 10 && upperTier <= 40)
+            if (_rng.Next(100) < 10 && upperTier <= 50)
                 return upperTier;
 
             return lowerTier;
