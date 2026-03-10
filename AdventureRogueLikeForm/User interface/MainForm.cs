@@ -178,13 +178,6 @@ namespace AdventureRogueLikeForm
             }
             catch { _allSpells = new List<Spell>(); }
 
-            try
-            {
-                string gearPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Data", "Gear.json");
-                var gear = GearLoader.LoadFromJson(gearPath);
-                LootTable.Initialize(gear);
-            }
-            catch { LootTable.Initialize(new List<GearItem>()); }
         }
 
         // ══════════════════════════════════════════════════════════════════
@@ -483,7 +476,7 @@ namespace AdventureRogueLikeForm
             {
                 _run.KillCounter++;
                 _run.TotalKills++;
-                var loot = LootTable.GenerateLoot(enemy, _run.Player.Level, isElite, _rng);
+                var loot = LootTable.GenerateLoot(enemy, _run.Player.Level, isElite, _rng, _run.Player);
                 _run.Player.GainXP(loot.XPGained);
                 _run.Player.GoldCoins += loot.GoldGained;
                 foreach (var item in loot.DroppedItems)
@@ -1385,8 +1378,8 @@ namespace AdventureRogueLikeForm
             if (res.Victory)
             {
                 var loot = isFinal
-                    ? LootTable.GenerateFinalBossLoot(_run.Player.Level, _rng)
-                    : LootTable.GenerateBossLoot(_run.Player.Level, _run.WorldBossesDefeated + 1, _rng);
+                    ? LootTable.GenerateFinalBossLoot(_run.Player.Level, _rng, _run.Player)
+                    : LootTable.GenerateBossLoot(_run.Player.Level, _run.WorldBossesDefeated + 1, _rng, _run.Player);
                 _run.Player.GainXP(loot.XPGained);
                 _run.Player.GoldCoins += loot.GoldGained;
                 foreach (var item in loot.DroppedItems)
