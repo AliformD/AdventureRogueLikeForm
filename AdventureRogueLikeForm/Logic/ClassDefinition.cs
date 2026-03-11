@@ -35,9 +35,9 @@ namespace AdventureRogueLikeForm.Logic
         [JsonProperty("parry")]      public float Parry { get; set; }
         [JsonProperty("block")]      public int Block { get; set; }
         [JsonProperty("mastery")]    public float Mastery { get; set; }
-        [JsonProperty("haste")]      public float Haste { get; set; }
+        [JsonProperty("haste")]      public int Haste { get; set; }
         [JsonProperty("versatility")]public float Versatility { get; set; }
-        [JsonProperty("leech")]      public float Leech { get; set; }
+        [JsonProperty("leech")]      public int Leech { get; set; }
         [JsonProperty("manaRegen")]  public int ManaRegen { get; set; }
         [JsonProperty("hpRegen")]    public int HpRegen   { get; set; }
         [JsonProperty("spirit")]     public int Spirit    { get; set; }
@@ -48,8 +48,8 @@ namespace AdventureRogueLikeForm.Logic
 
     /// <summary>
     /// Stat increments applied each time a character of this class gains a level.
-    /// Integer stats (Hp, Mana, Armor, Intellect, Strength, Dexterity, Block) are added directly.
-    /// Float-based percent stats (Dodge, Crit, Haste, Versatility, Mastery) are stored as integers
+    /// Integer stats (Hp, Mana, Armor, Intellect, Strength, Dexterity, Block, Haste) are added directly.
+    /// Float-based percent stats (Dodge, Crit, Versatility, Mastery) are stored as integers
     /// in the JSON for readability; each unit equals 0.001f when applied (e.g. 5 = +0.005 per level).
     /// </summary>
     public class ClassLevelUpGrowth
