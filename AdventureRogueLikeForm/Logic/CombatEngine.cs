@@ -102,7 +102,7 @@ namespace AdventureRogueLikeForm.Logic
             EnemyMaxHP           = enemy.HP;
             EnemyCurrentHP       = enemy.HP;
             EnemyCurrentResource = 100;
-            PlayerGoesFirst      = player.Speed >= enemy.Spd;
+            PlayerGoesFirst      = player.EffectiveSpeed >= enemy.Spd;
             CombatActive         = true;
             TurnCount            = 0;
             SpellCooldowns       = new int[6];
@@ -161,21 +161,16 @@ namespace AdventureRogueLikeForm.Logic
                         $"     → {dmg} damage dealt to {Enemy.Name}.{critStr}",
                         isCrit ? LogLevel.DamageCrit : LogLevel.Damage));
 
-                    // Leech — overkill converts to healing
-                    if (EnemyCurrentHP <= 0 && Player.Leech > 0)
+                    // Leech — every 15 Leech grants 2% on-hit healing (hard cap: 35%)
+                    if (Player.Leech > 0)
                     {
-                        int overkill = dmg - hpBefore;
-                        if (overkill > 0)
+                        int leechPct = Math.Min(35, (Player.Leech / 15) * 2);
+                        int healing  = Math.Max(0, (int)(dmg * leechPct / 100f));
+                        if (healing > 0)
                         {
-                            int   primaryStat = Math.Max(1, Math.Max(Player.Intellect, Player.Strength));
-                            float leechRatio  = Math.Min(2.0f, Player.Leech / (float)primaryStat);
-                            int   healing     = (int)(overkill * leechRatio);
-                            if (healing > 0)
-                            {
-                                Player.Hp = Math.Min(Player.MaxHp, Player.Hp + healing);
-                                result.Log.Add(new LogEntry(
-                                    $"     → Leech: +{healing} HP from overkill damage!", LogLevel.Heal));
-                            }
+                            Player.Hp = Math.Min(Player.MaxHp, Player.Hp + healing);
+                            result.Log.Add(new LogEntry(
+                                $"     → Leech: +{healing} HP restored.", LogLevel.Heal));
                         }
                     }
                 }

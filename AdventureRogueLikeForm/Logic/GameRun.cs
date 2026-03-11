@@ -137,6 +137,7 @@ namespace AdventureRogueLikeForm.Logic
                 c.Strength   = b.Strength;
                 c.Dexterity  = b.Dexterity;
                 c.GrowthTemplate = def.LevelUpGrowth;
+                c.UpdateCombatStats();
                 Console.WriteLine($"[GameRun] {className} stats loaded from ClassDefinitions.json");
             }
             else
