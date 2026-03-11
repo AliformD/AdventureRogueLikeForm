@@ -43,10 +43,10 @@ namespace AdventureRogueLikeForm.Logic
         public float Mastery { get; set; } // chance 
         public float Crit { get; set; }
         public float CritEffect { get; set; }
-        public float Haste { get; set; }
+        public int Haste { get; set; }
         public float Versatility { get; set; }
         public float Speed { get; set; }
-        public float Leech { get; set; }
+        public int Leech { get; set; }
 
         // Primary stats (from gear; all classes start at 0)
         public int Intellect { get; set; }
@@ -60,8 +60,8 @@ namespace AdventureRogueLikeForm.Logic
         public int AttackPower { get; set; }
 
         // Effective speed used internally by the combat engine for turn order.
-        // Derived from base Speed plus a Haste contribution (1 unit of Haste = +3 Speed).
-        public float EffectiveSpeed => Speed + (Haste * 3f);
+        // Derived from base Speed (class base) plus Haste (integer stat from gear/levels).
+        public float EffectiveSpeed => Speed + Haste;
 
         // Status flags
         public bool IsInCombat { get; set; }
@@ -182,9 +182,11 @@ namespace AdventureRogueLikeForm.Logic
                 // (e.g. 5 in JSON = +0.005 per level, so Rogue reaches ~25% extra crit by level 50)
                 Dodge        += GrowthTemplate.Dodge        * 0.001f;
                 Crit         += GrowthTemplate.Crit         * 0.001f;
-                Haste        += GrowthTemplate.Haste        * 0.001f;
                 Versatility  += GrowthTemplate.Versatility  * 0.001f;
                 Mastery      += GrowthTemplate.Mastery      * 0.001f;
+
+                // Haste is a raw integer stat (like Strength/Dexterity), not a percent fraction.
+                Haste        += GrowthTemplate.Haste;
             }
             else
             {
@@ -193,9 +195,21 @@ namespace AdventureRogueLikeForm.Logic
             }
 
             Hp = MaxHp;
+            UpdateCombatStats();
             XPToNextLevel = (int)Math.Round(0.0725 * Level * Level + 0.1978 * Level + 2.9644);
             Console.WriteLine($"{Name} reached level {Level}! " +
                 $"[HP:{MaxHp} Mana:{MaxMana} Armor:{Armor} STR:{Strength} INT:{Intellect} DEX:{Dexterity}]");
+        }
+
+        /// <summary>
+        /// Recalculates derived combat power stats from primary stats and gear bonuses.
+        /// Call after any change to Strength, Intellect, BonusAttackPower, or BonusSpellPower
+        /// (i.e. on level-up, equip, unequip, or character creation).
+        /// </summary>
+        public void UpdateCombatStats()
+        {
+            AttackPower = Strength + BonusAttackPower;
+            SpellPower  = Intellect + BonusSpellPower;
         }
     }
 }

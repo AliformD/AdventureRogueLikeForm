@@ -85,6 +85,7 @@ namespace AdventureRogueLikeForm.Logic
             ApplyStats(player, +1);
             player.Armor += Armor;
             IsEquipped = true;
+            player.UpdateCombatStats();
         }
 
         public void Unequip(Character player)
@@ -94,6 +95,7 @@ namespace AdventureRogueLikeForm.Logic
             ApplyStats(player, -1);
             player.Armor -= Armor;
             IsEquipped = false;
+            player.UpdateCombatStats();
         }
 
         private void ApplyStats(Character player, int sign)

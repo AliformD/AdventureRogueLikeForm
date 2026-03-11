@@ -28,7 +28,7 @@ namespace AdventureRogueLikeForm.Logic
         // Stats that can appear on gear (excludes MaxHP, Mana, SpellPower, AttackPower, HitRating)
         private static readonly string[] GearStats =
             { "Intellect", "Strength", "Dexterity", "Dodge", "Crit", "Block",
-              "Haste", "Versatility", "Mastery", "Stamina", "Spirit", "Armor" };
+              "Haste", "Versatility", "Mastery", "Stamina", "Spirit", "Armor", "Leech" };
 
         // Armor bonus per level by material: Cloth +1, Leather +2, Chainmail +4, Plate +6
         private static readonly Dictionary<string, int> ArmorPerLevel = new Dictionary<string, int>
@@ -68,19 +68,19 @@ namespace AdventureRogueLikeForm.Logic
         };
 
         // ── Stat weight table per class ─────────────────────────────────
-        // Order matches GearStats: Int, Str, Dex, Dodge, Crit, Block, Haste, Vers, Mastery, Stam, Spirit, Armor
+        // Order matches GearStats: Int, Str, Dex, Dodge, Crit, Block, Haste, Vers, Mastery, Stam, Spirit, Armor, Leech
         private static readonly Dictionary<string, int[]> ClassStatWeights = new Dictionary<string, int[]>(StringComparer.OrdinalIgnoreCase)
         {
-            //                               Int Str Dex Ddg Crt Blk Hst Vrs Mst Stm Spr Arm
-            { "Warrior", new[] {               0,  4,  1,  2,  1,  4,  1,  3,  1, 10,  2,  4 } },
-            { "Mage",    new[] {               5,  1,  1,  1,  3,  5,  1,  1,  1,  2,  1,  1 } },
-            { "Rogue",   new[] {               1,  1,  5,  5,  5,  1,  4,  2,  1,  5,  1,  2 } },
-            { "Monk",    new[] {               1,  1,  4,  1,  2,  2,  5,  3,  2,  6,  4,  2 } },
-            { "Priest",  new[] {               4,  1,  1,  1,  2,  2,  2,  3,  1,  5,  5,  2 } },
-            { "Shaman",  new[] {               3,  3,  3,  1,  3,  2,  2,  5,  3,  6,  2,  3 } },
-            { "Hunter",  new[] {               1,  2,  5,  1,  3,  2,  3,  3,  5,  5,  2,  3 } },
-            { "Warlock", new[] {               4,  1,  1,  1,  1,  3,  2,  1,  4,  4,  1,  2 } },
-            { "Paladin", new[] {               3,  5,  1,  1,  1,  3,  1,  1,  2, 12,  3,  3 } }
+            //                               Int Str Dex Ddg Crt Blk Hst Vrs Mst Stm Spr Arm Lee
+            { "Warrior", new[] {               0,  4,  1,  2,  1,  4,  1,  3,  1, 10,  2,  4,  2 } },
+            { "Mage",    new[] {               5,  1,  1,  1,  3,  5,  1,  1,  1,  2,  1,  1,  1 } },
+            { "Rogue",   new[] {               1,  1,  5,  5,  5,  1,  4,  2,  1,  5,  1,  2,  3 } },
+            { "Monk",    new[] {               1,  1,  4,  1,  2,  2,  5,  3,  2,  6,  4,  2,  3 } },
+            { "Priest",  new[] {               4,  1,  1,  1,  2,  2,  2,  3,  1,  5,  5,  2,  1 } },
+            { "Shaman",  new[] {               3,  3,  3,  1,  3,  2,  2,  5,  3,  6,  2,  3,  2 } },
+            { "Hunter",  new[] {               1,  2,  5,  1,  3,  2,  3,  3,  5,  5,  2,  3,  2 } },
+            { "Warlock", new[] {               4,  1,  1,  1,  1,  3,  2,  1,  4,  4,  1,  2,  3 } },
+            { "Paladin", new[] {               3,  5,  1,  1,  1,  3,  1,  1,  2, 12,  3,  3,  2 } }
         };
 
         // Material-to-class mapping for stat weight blending
