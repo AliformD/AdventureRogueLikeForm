@@ -213,13 +213,22 @@ namespace AdventureRogueLikeForm.Logic
 
             if (isWeapon)
             {
-                var weapons = GetClassWeapons(player.ClassType);
-                weaponType = weapons[_rng.Next(weapons.Length)];
-                allowedClasses = new List<string> { player.ClassType };
+                if (_rng.Next(100) < 75)
+                {
+                    var weapons = GetClassWeapons(player.ClassType);
+                    weaponType = weapons[_rng.Next(weapons.Length)];
+                    allowedClasses = new List<string> { player.ClassType };
+                }
+                else
+                {
+                    var allWeapons = ClassWeapons.Values.SelectMany(w => w).Distinct().ToArray();
+                    weaponType = allWeapons[_rng.Next(allWeapons.Length)];
+                    allowedClasses = null;
+                }
             }
 
-            // Step 6 — Base armor
-            int armor = CalculateBaseArmor(gearLevel, material);
+            // Step 6 — Base armor (weapons get no armor)
+            int armor = isWeapon ? 0 : CalculateBaseArmor(gearLevel, material);
 
             // Step 7 — Roll stats based on rarity
             var stats = RollStats(rarity, gearLevel, material, player.ClassType);
@@ -264,6 +273,8 @@ namespace AdventureRogueLikeForm.Logic
         private int DetermineGearLevel(int playerLevel)
         {
             DebugLogger.Log();
+            if (playerLevel < 6) return 5;
+
             int lowerTier = (playerLevel / 5) * 5;
             if (lowerTier < 5) lowerTier = 5;
 
