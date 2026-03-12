@@ -35,6 +35,7 @@ namespace AdventureRogueLikeForm
         private Label _lblMMBiome, _lblMMPlayer, _lblMMKills;
         private Button _btnMMRest;
         private Panel _pnlPostCombatContent;
+        private Panel _inventoryReturnScreen;
         private Panel _pnlInventoryList;
         private Panel _pnlItemDetail;
         private Panel _pnlSpellBookList;
@@ -358,6 +359,23 @@ namespace AdventureRogueLikeForm
             btnBoss.Click += (s, e) => ShowBossIntro();
             pnl.Controls.Add(btnBoss);
 
+            // Second row: Stats and Inventory (accessible without rest requirement)
+            int btn2Y = btnY + btnH + gap;
+            int btn2H = 120;
+            int startX2 = (ScreenWidth - 2 * btnW - gap) / 2;
+
+            var btnStats = MakeBigButton("📊  Stats",
+                "View your character stats.", startX2, btn2Y, btnW, btn2H,
+                UITheme.COL_MANA_BLUE, UITheme.COL_PANEL2);
+            btnStats.Click += (s, e) => { RefreshStats(); ShowScreen(_pnlStats); };
+            pnl.Controls.Add(btnStats);
+
+            var btnInventory = MakeBigButton("🎒  Inventory",
+                "Manage gear and equipment.", startX2 + btnW + gap, btn2Y, btnW, btn2H,
+                UITheme.COL_HP_GREEN, UITheme.COL_PANEL2);
+            btnInventory.Click += (s, e) => { _inventoryReturnScreen = _pnlMainMenu; RefreshInventory(); ShowScreen(_pnlInventory); };
+            pnl.Controls.Add(btnInventory);
+
             // Inline message label (for non-combat adventure results)
             var lblEvent = UITheme.MakeLabel("", 40, btnY + btnH + 40, 1020, 60,
                 new Font("Segoe UI", 10f, FontStyle.Italic), UITheme.COL_TEXT, ContentAlignment.MiddleCenter);
@@ -592,7 +610,7 @@ namespace AdventureRogueLikeForm
             Action[] handlers =
             {
                 () => { RefreshSpellBook(); ShowScreen(_pnlSpellBook); },
-                () => { RefreshInventory(); ShowScreen(_pnlInventory); },
+                () => { _inventoryReturnScreen = _pnlRest; RefreshInventory(); ShowScreen(_pnlInventory); },
                 () => { RefreshStats();     ShowScreen(_pnlStats); },
                 () => ShowEventMsg(pnl, "Shop coming in a future update."),
                 () => ShowEventMsg(pnl, "Crafting coming in a future update."),
@@ -663,6 +681,17 @@ namespace AdventureRogueLikeForm
         private void MainForm_KeyDown(object sender, KeyEventArgs e)
         {
             DebugLogger.Log();
+
+            // Spacebar: advance from victory screen (no debug mode required)
+            if (e.KeyCode == Keys.Space && _run != null
+                && _pnlPostCombat != null && _pnlPostCombat.Visible)
+            {
+                RefreshMainMenu();
+                ShowScreen(_pnlMainMenu);
+                e.Handled = true;
+                return;
+            }
+
             if (!_debugModeEnabled || _run == null) return;
 
             switch (e.KeyCode)
@@ -758,7 +787,7 @@ namespace AdventureRogueLikeForm
 
             var btnDone = UITheme.MakeActionButton("← Done", 40, 12, 140, 40,
                 UITheme.COL_GOLD, UITheme.COL_PANEL2);
-            btnDone.Click += (s, e) => ShowScreen(_pnlRest);
+            btnDone.Click += (s, e) => ShowScreen(_inventoryReturnScreen ?? _pnlRest);
             footer.Controls.Add(btnDone);
 
             return pnl;
