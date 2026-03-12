@@ -92,6 +92,87 @@ namespace AdventureRogueLikeForm.Logic
             { "Plate",     new[] { "Paladin", "Warrior" } }
         };
 
+        // ── Naming word lists ────────────────────────────────────────────
+
+        private const uint PrefixSalt = 0xDEADBEEFu;
+        private const uint BaseSalt   = 0xCAFEBABEu;
+        private const uint SuffixSalt = 0x12345678u;
+
+        private static readonly Dictionary<string, string[]> StatPrefixes = new Dictionary<string, string[]>(StringComparer.OrdinalIgnoreCase)
+        {
+            { "Intellect",   new[] { "Arcane", "Mystic", "Ethereal", "Spellbound", "Runic", "Astral" } },
+            { "Strength",    new[] { "Iron", "Brutal", "Titan", "Warborn", "Forged", "Unyielding" } },
+            { "Dexterity",   new[] { "Swift", "Nimble", "Keen", "Shadowdeft", "Fleet", "Viper" } },
+            { "Dodge",       new[] { "Evasive", "Phantom", "Ghostly", "Windworn", "Fleeting", "Wraith" } },
+            { "Crit",        new[] { "Razor", "Savage", "Deadly", "Lethal", "Keen-Edged", "Bloodthirst" } },
+            { "Block",       new[] { "Stalwart", "Bulwark", "Rampart", "Immovable", "Bastion", "Fortified" } },
+            { "Haste",       new[] { "Quickened", "Rushing", "Tempest", "Frenetic", "Accelerant", "Windchaser" } },
+            { "Versatility", new[] { "Balanced", "Fluid", "Adaptive", "Resilient", "Tempered", "Composed" } },
+            { "Mastery",     new[] { "Masterwork", "Artisan", "Refined", "Peerless", "Skilled", "Honed" } },
+            { "Stamina",     new[] { "Enduring", "Ironhide", "Tenacious", "Resolute", "Steadfast", "Vitalborn" } },
+            { "Spirit",      new[] { "Blessed", "Hallowed", "Serene", "Soulbound", "Sacred", "Radiant" } },
+            { "Armor",       new[] { "Plated", "Reinforced", "Hardened", "Shielded", "Tempered", "Encased" } },
+            { "Leech",       new[] { "Blooddrawn", "Siphoning", "Hungering", "Draining", "Vampiric", "Consuming" } },
+        };
+
+        private static readonly string[] FallbackPrefixes = { "Masterwork", "Artisan", "Refined", "Peerless", "Skilled", "Honed" };
+
+        private static readonly Dictionary<string, string> MaterialAdjectives = new Dictionary<string, string>
+        {
+            { "Cloth",     "Tattered" },
+            { "Leather",   "Worn" },
+            { "Chainmail", "Rusted" },
+            { "Plate",     "Dented" },
+        };
+
+        private static readonly Dictionary<string, string[]> ArmorBaseNames = new Dictionary<string, string[]>
+        {
+            { "Cloth|Helm",       new[] { "Silken Cowl", "Mage's Hood", "Gossamer Cap", "Spellweave Helm" } },
+            { "Cloth|Chest",      new[] { "Robes of Power", "Spellweave Vestments", "Arcane Shroud", "Sorcerer's Robe" } },
+            { "Cloth|Pants",      new[] { "Silk Leggings", "Arcane Breeches", "Spellthread Pants", "Mystic Trousers" } },
+            { "Cloth|Gloves",     new[] { "Silken Handwraps", "Arcane Gloves", "Spellweave Mitts", "Gossamer Grips" } },
+            { "Cloth|Boots",      new[] { "Silk Slippers", "Arcane Treads", "Spellthread Boots", "Gossamer Walkers" } },
+            { "Leather|Helm",     new[] { "Shadowcap", "Tracker's Hood", "Supple Helm", "Stalker's Cowl" } },
+            { "Leather|Chest",    new[] { "Rugged Jerkin", "Shadowweave Vest", "Rogue's Tunic", "Supple Hauberk" } },
+            { "Leather|Pants",    new[] { "Supple Leggings", "Shadow Trousers", "Tracker's Breeches", "Rogue's Legguards" } },
+            { "Leather|Gloves",   new[] { "Supple Grips", "Shadow Handwraps", "Tracker's Gloves", "Rogue's Gauntlets" } },
+            { "Leather|Boots",    new[] { "Supple Treads", "Shadowstep Boots", "Tracker's Walkers", "Rogue's Boots" } },
+            { "Chainmail|Helm",   new[] { "Linked Coif", "Chainweave Helm", "Ringmail Hood", "Hunter's Coif" } },
+            { "Chainmail|Chest",  new[] { "Linked Hauberk", "Chainweave Vest", "Ringmail Coat", "Hunter's Mail" } },
+            { "Chainmail|Pants",  new[] { "Linked Leggings", "Chainweave Breeches", "Ringmail Legguards", "Hunter's Chain Pants" } },
+            { "Chainmail|Gloves", new[] { "Linked Gauntlets", "Chainweave Gloves", "Ringmail Grips", "Hunter's Handguards" } },
+            { "Chainmail|Boots",  new[] { "Linked Sabatons", "Chainweave Treads", "Ringmail Boots", "Hunter's Stompers" } },
+            { "Plate|Helm",       new[] { "Great Helm", "Visored Helm", "Warplate Visor", "Bulwark's Greathelm" } },
+            { "Plate|Chest",      new[] { "Breastplate", "Warplate Chestguard", "Bulwark's Cuirass", "Sentinel's Chestplate" } },
+            { "Plate|Pants",      new[] { "Greaves", "Warplate Legguards", "Bulwark's Cuisses", "Sentinel's Legplates" } },
+            { "Plate|Gloves",     new[] { "Gauntlets", "Warplate Fists", "Bulwark's Grips", "Sentinel's Gauntlets" } },
+            { "Plate|Boots",      new[] { "Warplate Sabatons", "Bulwark's Stompers", "Sentinel's Treads", "Ironshod Boots" } },
+        };
+
+        private static readonly Dictionary<string, string[]> WeaponBaseNames = new Dictionary<string, string[]>(StringComparer.OrdinalIgnoreCase)
+        {
+            { "Staff",            new[] { "Spellstaff", "Ancient Staff", "Runestaff", "Arcane Stave", "Sorcerer's Rod" } },
+            { "Bow",              new[] { "Recurve Bow", "Longbow", "Huntsman's Bow", "Shadow Bow", "Greatbow" } },
+            { "Gun",              new[] { "Flintlock Rifle", "Iron Musket", "Blunderbuss", "Hunter's Carbine", "Steam Pistol" } },
+            { "Dagger",           new[] { "Shadow Fang", "Venomstrike", "Gutripper", "Twin Shiv", "Stiletto" } },
+            { "Mace",             new[] { "Warmaul", "Smasher", "Thundermaul", "Runed Mace", "Stonecrusher" } },
+            { "Two-Handed Axe",   new[] { "Cleaver", "Greataxe", "Warborn Axe", "Skullsplitter", "Iron Reaver" } },
+            { "Sword and Shield", new[] { "Defender's Blade", "Sentinel's Sword", "Warshield Combo", "Knight's Longsword", "Guardian's Edge" } },
+            { "Two-Handed Sword", new[] { "Greatsword", "Colossus Blade", "Warborn Claymore", "Titan's Edge", "Ironbreaker" } },
+            { "Polearm",          new[] { "War Spear", "Halberd", "Monk's Longstaff", "Iron Glaive", "Phalanx Pike" } },
+            { "Sword",            new[] { "Longsword", "Broadsword", "Iron Blade", "Soldier's Sword", "Combat Blade" } },
+        };
+
+        private static readonly string[] RingBaseNames = { "Band", "Signet", "Loop", "Seal", "Circle" };
+
+        private static readonly Dictionary<string, string[]> RaritySuffixes = new Dictionary<string, string[]>
+        {
+            { "Uncommon",  new[] { "of the Wilds", "of the Earth", "of the Wind", "of the Path", "of the Wanderer" } },
+            { "Rare",      new[] { "of Power", "of the Hunt", "of the Storm", "of the Depths", "of the Flame" } },
+            { "Epic",      new[] { "of the Sorcerer", "of the Titan", "of the Ranger", "of the Shadow", "of the Sentinel" } },
+            { "Legendary", new[] { "of the Ancients", "of the Eternal Flame", "of Endless Night", "of the Worldbreaker", "of Legend" } },
+        };
+
         private readonly Random _rng;
         private int _idCounter;
 
@@ -147,7 +228,7 @@ namespace AdventureRogueLikeForm.Logic
             int gemSlots = RollGemSlots();
 
             // Step 9 — Build the item name
-            string itemName = BuildItemName(rarity, gearLevel, material, slot, weaponType);
+            string itemName = BuildItemName(rarity, gearLevel, material, slot, weaponType, stats, gemSlots);
 
             // Step 10 — Assemble GearItem
             _idCounter++;
@@ -350,19 +431,61 @@ namespace AdventureRogueLikeForm.Logic
         }
 
         /// <summary>
-        /// Builds a descriptive item name.
-        /// Example: "Epic Plate Helm" or "Legendary Chainmail Boots"
+        /// Builds a unique, thematic item name deterministically from gear properties.
+        /// Identical gear always produces the same name; any property difference yields a different name.
         /// </summary>
-        private string BuildItemName(string rarity, int gearLevel, string material, string slot, string weaponType)
+        private string BuildItemName(string rarity, int gearLevel, string material, string slot,
+                                     string weaponType, List<StatEntry> stats, int gemSlots)
         {
             DebugLogger.Log();
+            string fingerprint = BuildFingerprint(rarity, gearLevel, material, slot, weaponType, stats, gemSlots);
+            string dominantStat = GetDominantStat(stats);
+            bool hasStats = dominantStat != null;
+
+            // ── Weapon ──────────────────────────────────────────────────────
             if (slot == "Weapon" && weaponType != null)
-                return $"{rarity} {weaponType}";
+            {
+                string[] weaponList = WeaponBaseNames.ContainsKey(weaponType)
+                    ? WeaponBaseNames[weaponType]
+                    : WeaponBaseNames["Sword"];
+                string weaponName = PickFromList(weaponList, fingerprint, BaseSalt);
+                if (!hasStats)
+                    return $"Crude {weaponName}";
+                string prefix = PickPrefix(fingerprint, dominantStat);
+                string suffix = PickSuffix(fingerprint, rarity);
+                return string.IsNullOrEmpty(suffix) ? $"{prefix} {weaponName}" : $"{prefix} {weaponName} {suffix}";
+            }
 
+            // ── Ring ────────────────────────────────────────────────────────
             if (slot == "Ring")
-                return $"{rarity} Ring";
+            {
+                string ringName = PickFromList(RingBaseNames, fingerprint, BaseSalt);
+                if (!hasStats)
+                {
+                    string adj = rarity == "Common" ? "Tarnished" : rarity == "Uncommon" ? "Crude" : "Plain";
+                    return $"{adj} {ringName}";
+                }
+                string prefix = PickPrefix(fingerprint, dominantStat);
+                string suffix = PickSuffix(fingerprint, rarity);
+                return string.IsNullOrEmpty(suffix) ? $"{prefix} {ringName}" : $"{prefix} {ringName} {suffix}";
+            }
 
-            return $"{rarity} {material} {slot}";
+            // ── Armor ────────────────────────────────────────────────────────
+            string key = $"{material}|{slot}";
+            string[] baseList = ArmorBaseNames.ContainsKey(key)
+                ? ArmorBaseNames[key]
+                : new[] { $"{material} {slot}" };
+            string baseName = PickFromList(baseList, fingerprint, BaseSalt);
+            if (!hasStats)
+            {
+                string matAdj = MaterialAdjectives.ContainsKey(material) ? MaterialAdjectives[material] : "Worn";
+                return $"{matAdj} {baseName}";
+            }
+            {
+                string prefix = PickPrefix(fingerprint, dominantStat);
+                string suffix = PickSuffix(fingerprint, rarity);
+                return string.IsNullOrEmpty(suffix) ? $"{prefix} {baseName}" : $"{prefix} {baseName} {suffix}";
+            }
         }
 
         // ── Helpers ─────────────────────────────────────────────────────
@@ -442,6 +565,90 @@ namespace AdventureRogueLikeForm.Logic
         {
             int floor = ((gearLevel - 1) / 5) * 5 + 1;
             return Math.Max(1, floor);
+        }
+
+        // ── Naming helpers ───────────────────────────────────────────────
+
+        /// <summary>
+        /// Builds a canonical fingerprint string from all gear properties.
+        /// Stats are sorted alphabetically so roll order doesn't affect the name.
+        /// </summary>
+        private static string BuildFingerprint(string rarity, int gearLevel, string material, string slot,
+                                               string weaponType, List<StatEntry> stats, int gemSlots)
+        {
+            DebugLogger.Log();
+            var sortedStats = (stats ?? new List<StatEntry>())
+                .Where(s => s.Value.HasValue)
+                .OrderBy(s => s.Stat, StringComparer.Ordinal)
+                .Select(s => $"{s.Stat.ToLower()}:{s.Value.Value}");
+            string statPart = string.Join("|", sortedStats);
+            return string.Join("|",
+                rarity?.ToLower() ?? "",
+                gearLevel,
+                material?.ToLower() ?? "",
+                slot?.ToLower() ?? "",
+                weaponType?.ToLower() ?? "",
+                gemSlots,
+                statPart);
+        }
+
+        /// <summary>
+        /// FNV-1a 32-bit hash — stable across .NET runs (unlike string.GetHashCode).
+        /// </summary>
+        private static uint Fnv1a(string s)
+        {
+            uint hash = 2166136261u;
+            foreach (char c in s)
+            {
+                hash ^= (byte)c;
+                hash *= 16777619u;
+            }
+            return hash;
+        }
+
+        /// <summary>
+        /// Mixes a salt into the FNV-1a hash so each word-list slot draws a distinct index.
+        /// </summary>
+        private static uint Fnv1aMixed(string s, uint salt)
+        {
+            return (Fnv1a(s) ^ salt) * 16777619u;
+        }
+
+        /// <summary>
+        /// Returns the stat with the highest value; alphabetical tiebreak. Null if no stats.
+        /// </summary>
+        private static string GetDominantStat(List<StatEntry> stats)
+        {
+            DebugLogger.Log();
+            if (stats == null || stats.Count == 0) return null;
+            var withValues = stats.Where(s => s.Value.HasValue).ToList();
+            if (withValues.Count == 0) return null;
+            int maxVal = withValues.Max(s => s.Value.Value);
+            return withValues
+                .Where(s => s.Value.Value == maxVal)
+                .OrderBy(s => s.Stat, StringComparer.Ordinal)
+                .First().Stat;
+        }
+
+        private static string PickFromList(string[] list, string fingerprint, uint salt)
+        {
+            if (list == null || list.Length == 0) return "";
+            int index = (int)(Fnv1aMixed(fingerprint, salt) % (uint)list.Length);
+            return list[index];
+        }
+
+        private static string PickPrefix(string fingerprint, string dominantStat)
+        {
+            string[] prefixes = (dominantStat != null && StatPrefixes.ContainsKey(dominantStat))
+                ? StatPrefixes[dominantStat]
+                : FallbackPrefixes;
+            return PickFromList(prefixes, fingerprint, PrefixSalt);
+        }
+
+        private static string PickSuffix(string fingerprint, string rarity)
+        {
+            if (!RaritySuffixes.ContainsKey(rarity)) return "";
+            return PickFromList(RaritySuffixes[rarity], fingerprint, SuffixSalt);
         }
     }
 }
