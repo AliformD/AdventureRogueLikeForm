@@ -53,7 +53,7 @@ namespace AdventureRogueLikeForm.Logic
                             }
                             int armor = int.Parse(itemData[4].Trim());
                             float crit = float.Parse(itemData[5].Trim());
-                            float haste = float.Parse(itemData[6].Trim());
+                            int haste = int.Parse(itemData[6].Trim());
                             float versatility = float.Parse(itemData[7].Trim());
                             items.Add(new Gear(itemName, description, value, armor, crit, haste, versatility));
                             break;

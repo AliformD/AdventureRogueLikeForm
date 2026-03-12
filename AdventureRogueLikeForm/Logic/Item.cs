@@ -45,14 +45,14 @@ namespace AdventureRogueLikeForm.Logic
     {
         public int Armor { get; set; }
         public float Crit { get; set; }
-        public float Haste { get; set; }
+        public int Haste { get; set; }
         public float Versatility { get; set; }
         public string WeaponClass { get; set; }  // null = not a weapon; otherwise class restriction
         public string Material { get; set; }     // "Cloth","Leather","Mail","Plate"
         // Add other stat modifiers like Mastery, Block, Dodge, etc.
 
         // Constructor for Gear
-        public Gear(string itemName, string description, int value, int armor, float crit, float haste, float versatility)
+        public Gear(string itemName, string description, int value, int armor, float crit, int haste, float versatility)
             : base(itemName, description, value)
         {
             DebugLogger.Log();
@@ -134,7 +134,7 @@ namespace AdventureRogueLikeForm.Logic
                         character.Crit += buff.Value;
                         break;
                     case "Haste":
-                        character.Haste += buff.Value;
+                        character.Haste += (int)buff.Value;
                         break;
                     case "Versatility":
                         character.Versatility += buff.Value;
