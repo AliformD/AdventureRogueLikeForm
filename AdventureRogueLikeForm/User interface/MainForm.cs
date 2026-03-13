@@ -377,8 +377,11 @@ namespace AdventureRogueLikeForm
             pnl.Controls.Add(btnInventory);
 
             // Inline message label (for non-combat adventure results)
-            var lblEvent = UITheme.MakeLabel("", 40, btnY + btnH + 40, 1020, 60,
-                new Font("Segoe UI", 10f, FontStyle.Italic), UITheme.COL_TEXT, ContentAlignment.MiddleCenter);
+            int eventY = btn2Y + btn2H + gap;
+            int eventW = ScreenWidth - 200;
+            int eventX = (ScreenWidth - eventW) / 2;
+            var lblEvent = UITheme.MakeLabel("", eventX, eventY, eventW, 120,
+                new Font("Segoe UI", 16f, FontStyle.Italic), UITheme.COL_TEXT, ContentAlignment.MiddleCenter);
             lblEvent.Name = "lblEvent";
             pnl.Controls.Add(lblEvent);
 
@@ -495,12 +498,14 @@ namespace AdventureRogueLikeForm
                 _run.KillCounter++;
                 _run.TotalKills++;
                 var loot = LootTable.GenerateLoot(enemy, _run.Player.Level, isElite, _rng, _run.Player);
+                int levelBefore = _run.Player.Level;
                 _run.Player.GainXP(loot.XPGained);
+                int levelAfter = _run.Player.Level;
                 _run.Player.GoldCoins += loot.GoldGained;
                 foreach (var item in loot.DroppedItems)
                     InventoryHelper.TryAddItem(_run.Player, item);
 
-                ShowPostCombat(enemy, loot);
+                ShowPostCombat(enemy, loot, levelBefore, levelAfter);
             }
             else
             {
@@ -520,6 +525,7 @@ namespace AdventureRogueLikeForm
                 Location = new Point(100, 120),
                 Size = new Size(1300, 600),
                 BackColor = Color.Transparent,
+                AutoScroll = true,
             };
             pnl.Controls.Add(_pnlPostCombatContent);
 
@@ -533,7 +539,7 @@ namespace AdventureRogueLikeForm
             return pnl;
         }
 
-        private void ShowPostCombat(Enemy enemy, LootResult loot)
+        private void ShowPostCombat(Enemy enemy, LootResult loot, int levelBefore, int levelAfter)
         {
             DebugLogger.Log();
             _pnlPostCombatContent.Controls.Clear();
@@ -559,6 +565,84 @@ namespace AdventureRogueLikeForm
             Add(_pnlPostCombatContent, $"Level: {_run.Player.Level}  ({_xpStr})", 0, y, panelWidth, 40,
                 new Font("Segoe UI", 16f), UITheme.COL_TEXT_DIM);
             y += 48;
+
+            // ── LEVEL UP CELEBRATION ─────────────────────────────────────
+            if (levelAfter > levelBefore)
+            {
+                int levelsGained = levelAfter - levelBefore;
+                y += 8;
+                Add(_pnlPostCombatContent,
+                    levelsGained == 1
+                        ? $"🎉  LEVEL UP!  You are now Level {levelAfter}!"
+                        : $"🎉  LEVEL UP x{levelsGained}!  You are now Level {levelAfter}!",
+                    0, y, panelWidth, 48,
+                    new Font("Segoe UI", 20f, FontStyle.Bold), UITheme.COL_GOLD);
+                y += 56;
+
+                // Talent point notification
+                Add(_pnlPostCombatContent,
+                    levelsGained == 1 ? "+1 Talent Point" : $"+{levelsGained} Talent Points",
+                    20, y, panelWidth - 20, 32,
+                    new Font("Segoe UI", 14f, FontStyle.Bold), UITheme.COL_GOLD_LIGHT);
+                y += 36;
+
+                // Stat gains from growth template
+                var gt = _run.Player.GrowthTemplate;
+                if (gt != null)
+                {
+                    Add(_pnlPostCombatContent, "Stat gains per level:", 20, y, panelWidth - 20, 32,
+                        new Font("Segoe UI", 13f, FontStyle.Bold), UITheme.COL_TEXT);
+                    y += 32;
+
+                    var statGains = new System.Collections.Generic.List<string>();
+                    if (gt.Hp > 0)          statGains.Add($"+{gt.Hp * levelsGained} HP");
+                    if (gt.Mana > 0)        statGains.Add($"+{gt.Mana * levelsGained} Mana");
+                    if (gt.Armor > 0)       statGains.Add($"+{gt.Armor * levelsGained} Armor");
+                    if (gt.Strength > 0)    statGains.Add($"+{gt.Strength * levelsGained} Strength");
+                    if (gt.Intellect > 0)   statGains.Add($"+{gt.Intellect * levelsGained} Intellect");
+                    if (gt.Dexterity > 0)   statGains.Add($"+{gt.Dexterity * levelsGained} Dexterity");
+                    if (gt.Block > 0)       statGains.Add($"+{gt.Block * levelsGained} Block");
+                    if (gt.Haste > 0)       statGains.Add($"+{gt.Haste * levelsGained} Haste");
+                    if (gt.Dodge > 0)       statGains.Add($"+{(gt.Dodge * levelsGained * 0.1f):0.#}% Dodge");
+                    if (gt.Crit > 0)        statGains.Add($"+{(gt.Crit * levelsGained * 0.1f):0.#}% Crit");
+                    if (gt.Versatility > 0) statGains.Add($"+{(gt.Versatility * levelsGained * 0.1f):0.#}% Versatility");
+                    if (gt.Mastery > 0)     statGains.Add($"+{(gt.Mastery * levelsGained * 0.1f):0.#}% Mastery");
+
+                    string statsLine = string.Join("   ", statGains);
+                    Add(_pnlPostCombatContent, statsLine, 40, y, panelWidth - 40, 32,
+                        new Font("Segoe UI", 12f), UITheme.COL_HP_GREEN);
+                    y += 36;
+                }
+
+                // Newly unlocked spells
+                if (_allSpells != null)
+                {
+                    var newSpells = _allSpells
+                        .Where(s => s.SpellClass == _run.Player.ClassType
+                                 && s.UnlockLevel > levelBefore
+                                 && s.UnlockLevel <= levelAfter)
+                        .OrderBy(s => s.UnlockLevel)
+                        .ThenBy(s => s.SpellName)
+                        .ToList();
+
+                    if (newSpells.Count > 0)
+                    {
+                        Add(_pnlPostCombatContent, "New spells unlocked:", 20, y, panelWidth - 20, 32,
+                            new Font("Segoe UI", 13f, FontStyle.Bold), UITheme.COL_TEXT);
+                        y += 32;
+
+                        foreach (var spell in newSpells)
+                        {
+                            Add(_pnlPostCombatContent,
+                                $"✨  NEW SPELL: {spell.SpellName}  (Lv {spell.UnlockLevel})",
+                                40, y, panelWidth - 40, 32,
+                                new Font("Segoe UI", 13f, FontStyle.Bold), UITheme.COL_MANA_BLUE);
+                            y += 36;
+                        }
+                    }
+                }
+                y += 8;
+            }
 
             if (loot.HasItems)
             {
@@ -606,17 +690,14 @@ namespace AdventureRogueLikeForm
             pnl.Controls.Add(sep);
 
             int btnY = 300, btnW = 340, btnH = 100, gap = 20, startX = 20;
-            string[] labels = { "✨  Spells", "🎒  Inventory", "📊  Stats", "🏪  Shop (soon)", "⚒  Craft (soon)" };
+            string[] labels = { "✨  Spells", "🏪  Shop (soon)", "⚒  Craft (soon)" };
             Action[] handlers =
             {
                 () => { RefreshSpellBook(); ShowScreen(_pnlSpellBook); },
-                () => { _inventoryReturnScreen = _pnlRest; RefreshInventory(); ShowScreen(_pnlInventory); },
-                () => { RefreshStats();     ShowScreen(_pnlStats); },
                 () => ShowEventMsg(pnl, "Shop coming in a future update."),
                 () => ShowEventMsg(pnl, "Crafting coming in a future update."),
             };
-            Color[] colors = { UITheme.COL_GOLD, UITheme.COL_HP_GREEN, UITheme.COL_MANA_BLUE,
-                                UITheme.COL_TEXT_DIM, UITheme.COL_TEXT_DIM };
+            Color[] colors = { UITheme.COL_GOLD, UITheme.COL_TEXT_DIM, UITheme.COL_TEXT_DIM };
 
             for (int i = 0; i < labels.Length; i++)
             {
@@ -814,7 +895,11 @@ namespace AdventureRogueLikeForm
                 Add(_pnlInventoryList, "EQUIPPED", 0, y, 400, 30,
                     new Font("Segoe UI", 10f, FontStyle.Bold), UITheme.COL_TEXT_DIM);
                 y += 28;
-                foreach (var g in _run.Player.EquippedGear)
+                foreach (var g in _run.Player.EquippedGear
+                    .OrderBy(g => g.LevelRequired)
+                    .ThenBy(g => g.Slot)
+                    .ThenByDescending(g => g.RarityTier)
+                    .ThenBy(g => g.ItemName))
                 {
                     AddItemRow(_pnlInventoryList, ref y, g, equipped: true);
                 }
@@ -822,7 +907,12 @@ namespace AdventureRogueLikeForm
             }
 
             // Bag items
-            var gearInBag = _run.Player.Bag.OfType<GearItem>().ToList();
+            var gearInBag = _run.Player.Bag.OfType<GearItem>()
+                .OrderBy(g => g.LevelRequired)
+                .ThenBy(g => g.Slot)
+                .ThenByDescending(g => g.RarityTier)
+                .ThenBy(g => g.ItemName)
+                .ToList();
             if (gearInBag.Count > 0)
             {
                 Add(_pnlInventoryList, "BAG", 0, y, 400, 24,
