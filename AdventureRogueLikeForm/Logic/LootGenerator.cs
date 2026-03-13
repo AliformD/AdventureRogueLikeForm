@@ -576,6 +576,7 @@ namespace AdventureRogueLikeForm.Logic
         private string WeightedPick(string[] options, int[] weights)
         {
             DebugLogger.Log();
+            if (options.Length == 0) return null;
             int total = 0;
             foreach (int w in weights) total += w;
             if (total <= 0) return options[0];
@@ -695,6 +696,9 @@ namespace AdventureRogueLikeForm.Logic
                         stats.Add(new StatEntry { Stat = GearStats[statIdx], Value = statVal });
                     }
                 }
+
+                // Reject IDs with trailing unconsumed characters
+                if (pos != itemId.Length) return null;
 
                 bool isWeapon = slot == "Weapon";
                 int rarityTier = rarityIdx + 1;
