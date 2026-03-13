@@ -525,6 +525,7 @@ namespace AdventureRogueLikeForm
                 Location = new Point(100, 120),
                 Size = new Size(1300, 600),
                 BackColor = Color.Transparent,
+                AutoScroll = true,
             };
             pnl.Controls.Add(_pnlPostCombatContent);
 
