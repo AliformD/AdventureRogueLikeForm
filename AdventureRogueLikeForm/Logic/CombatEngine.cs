@@ -116,6 +116,12 @@ namespace AdventureRogueLikeForm.Logic
         public CombatActionResult ExecutePlayerSpell(int slotIndex)
         {
             var result = new CombatActionResult();
+            if (slotIndex < 0 || slotIndex >= PlayerLoadout.Count)
+            {
+                result.Log.Add(new LogEntry("  ✗ Invalid spell slot!", LogLevel.System));
+                result.NotEnoughMana = true;
+                return result;
+            }
             var spell  = PlayerLoadout[slotIndex];
 
             // Mana check — block the cast and return the turn to the player
@@ -432,7 +438,7 @@ namespace AdventureRogueLikeForm.Logic
         private int ComputeEnemyDamage(out bool isCrit)
         {
             int baseDmg = Enemy.Atk + _rng.Next(EnemyAtkVarianceMin, EnemyAtkVarianceMax);
-            int dmg     = Math.Max(1, baseDmg - (Player.Armor / EnemyArmorDivisor));
+            int dmg     = Math.Max(1, baseDmg - (int)(Player.Armor / (float)EnemyArmorDivisor));
             isCrit      = _rng.Next(100) < EnemyCritChance;
             if (isCrit) dmg = (int)(dmg * EnemyCritMultiplier);
             return dmg;
