@@ -187,7 +187,7 @@ namespace AdventureRogueLikeForm.Logic
 
         private readonly Random _rng;
 
-        public LootGenerator(Random rng = null)
+        public LootGenerator(Random? rng = null)
         {
             DebugLogger.Log();
             _rng = rng ?? new Random();
@@ -219,8 +219,8 @@ namespace AdventureRogueLikeForm.Logic
 
             // Step 5 — Weapon handling
             bool isWeapon = slot == "Weapon";
-            string weaponType = null;
-            List<string> allowedClasses = null;
+            string? weaponType = null;
+            List<string>? allowedClasses = null;
 
             if (isWeapon)
             {
@@ -458,7 +458,7 @@ namespace AdventureRogueLikeForm.Logic
         /// Identical gear always produces the same name; any property difference yields a different name.
         /// </summary>
         private string BuildItemName(string rarity, int gearLevel, string material, string slot,
-                                     string weaponType, List<StatEntry> stats, int gemSlots)
+                                     string? weaponType, List<StatEntry> stats, int gemSlots)
         {
             return BuildItemNameStatic(rarity, gearLevel, material, slot, weaponType, stats, gemSlots);
         }
@@ -467,11 +467,11 @@ namespace AdventureRogueLikeForm.Logic
         /// Static version of BuildItemName for use by DecodeItemId.
         /// </summary>
         private static string BuildItemNameStatic(string rarity, int gearLevel, string material, string slot,
-                                                  string weaponType, List<StatEntry> stats, int gemSlots)
+                                                  string? weaponType, List<StatEntry> stats, int gemSlots)
         {
             DebugLogger.Log();
             string fingerprint = BuildFingerprint(rarity, gearLevel, material, slot, weaponType, stats, gemSlots);
-            string dominantStat = GetDominantStat(stats);
+            string? dominantStat = GetDominantStat(stats);
             bool hasStats = dominantStat != null;
 
             // ── Weapon ──────────────────────────────────────────────────────
@@ -573,7 +573,7 @@ namespace AdventureRogueLikeForm.Logic
         /// <summary>
         /// Weighted random selection from parallel arrays.
         /// </summary>
-        private string WeightedPick(string[] options, int[] weights)
+        private string? WeightedPick(string[] options, int[] weights)
         {
             DebugLogger.Log();
             if (options.Length == 0) return null;
@@ -609,7 +609,7 @@ namespace AdventureRogueLikeForm.Logic
         /// where StatBlock = for each stat: 1 hex digit (stat index) + 2 hex digits (value).
         /// </summary>
         private static string BuildItemId(int gearLevel, string rarity, string material, string slot,
-                                          string weaponType, List<string> allowedClasses, int gemSlots,
+                                          string? weaponType, List<string>? allowedClasses, int gemSlots,
                                           List<StatEntry> stats)
         {
             var sb = new StringBuilder(32);
@@ -645,7 +645,7 @@ namespace AdventureRogueLikeForm.Logic
                     int statIdx = Array.IndexOf(GearStats, entry.Stat);
                     if (statIdx < 0) continue;
                     sb.Append(statIdx.ToString("X1"));
-                    sb.Append(entry.Value.Value.ToString("X2"));
+                    sb.Append(entry.Value!.Value.ToString("X2"));
                 }
             }
 
@@ -656,7 +656,7 @@ namespace AdventureRogueLikeForm.Logic
         /// Decodes an item ID (produced by BuildItemId) back into a fully populated GearItem.
         /// Returns null if the ID format is invalid or doesn't start with 'G'.
         /// </summary>
-        public static GearItem DecodeItemId(string itemId)
+        public static GearItem? DecodeItemId(string itemId)
         {
             if (string.IsNullOrEmpty(itemId) || itemId[0] != 'G' || itemId.Length < 10)
                 return null;
@@ -680,8 +680,8 @@ namespace AdventureRogueLikeForm.Logic
                 string rarity = Rarities[rarityIdx];
                 string material = Materials[materialIdx];
                 string slot = GearSlots[slotIdx];
-                string weaponType = weaponIdx > 0 && weaponIdx < WeaponTypes.Length ? WeaponTypes[weaponIdx] : null;
-                List<string> allowedClasses = classIdx > 0 && classIdx < ClassNames.Length
+                string? weaponType = weaponIdx > 0 && weaponIdx < WeaponTypes.Length ? WeaponTypes[weaponIdx] : null;
+                List<string>? allowedClasses = classIdx > 0 && classIdx < ClassNames.Length
                     ? new List<string> { ClassNames[classIdx] }
                     : null;
 
@@ -729,8 +729,8 @@ namespace AdventureRogueLikeForm.Logic
                     Stats = stats,
                     Source = "Drop",
                     IsWeapon = isWeapon,
-                    WeaponType = weaponType,
-                    AllowedClasses = allowedClasses,
+                    WeaponType = weaponType ?? "",
+                    AllowedClasses = allowedClasses ?? new List<string>(),
                     Material = material,
                     GemSlots = gemSlots
                 };
@@ -748,13 +748,13 @@ namespace AdventureRogueLikeForm.Logic
         /// Stats are sorted alphabetically so roll order doesn't affect the name.
         /// </summary>
         private static string BuildFingerprint(string rarity, int gearLevel, string material, string slot,
-                                               string weaponType, List<StatEntry> stats, int gemSlots)
+                                               string? weaponType, List<StatEntry> stats, int gemSlots)
         {
             DebugLogger.Log();
             var sortedStats = (stats ?? new List<StatEntry>())
                 .Where(s => s.Value.HasValue)
                 .OrderBy(s => s.Stat, StringComparer.Ordinal)
-                .Select(s => $"{s.Stat.ToLower()}:{s.Value.Value}");
+                .Select(s => $"{s.Stat.ToLower()}:{s.Value!.Value}");
             string statPart = string.Join("|", sortedStats);
             return string.Join("|",
                 rarity?.ToLower() ?? "",
@@ -791,15 +791,15 @@ namespace AdventureRogueLikeForm.Logic
         /// <summary>
         /// Returns the stat with the highest value; alphabetical tiebreak. Null if no stats.
         /// </summary>
-        private static string GetDominantStat(List<StatEntry> stats)
+        private static string? GetDominantStat(List<StatEntry> stats)
         {
             DebugLogger.Log();
             if (stats == null || stats.Count == 0) return null;
             var withValues = stats.Where(s => s.Value.HasValue).ToList();
             if (withValues.Count == 0) return null;
-            int maxVal = withValues.Max(s => s.Value.Value);
+            int maxVal = withValues.Max(s => s.Value!.Value);
             return withValues
-                .Where(s => s.Value.Value == maxVal)
+                .Where(s => s.Value!.Value == maxVal)
                 .OrderBy(s => s.Stat, StringComparer.Ordinal)
                 .First().Stat;
         }
@@ -811,7 +811,7 @@ namespace AdventureRogueLikeForm.Logic
             return list[index];
         }
 
-        private static string PickPrefix(string fingerprint, string dominantStat)
+        private static string PickPrefix(string fingerprint, string? dominantStat)
         {
             string[] prefixes = (dominantStat != null && StatPrefixes.ContainsKey(dominantStat))
                 ? StatPrefixes[dominantStat]

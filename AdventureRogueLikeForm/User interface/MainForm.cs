@@ -16,37 +16,37 @@ namespace AdventureRogueLikeForm
     public class MainForm : Form
     {
         // ── Active run state ───────────────────────────────────────────────
-        private GameRun _run;
+        private GameRun _run = null!;
         private List<Spell> _allSpells = new();
         private readonly Random _rng = new();
 
         // ── Screen panels ──────────────────────────────────────────────────
-        private Panel _pnlClassSelect;
-        private Panel _pnlMainMenu;
-        private Panel _pnlPostCombat;
-        private Panel _pnlRest;
-        private Panel _pnlInventory;
-        private Panel _pnlSpellBook;
-        private Panel _pnlStats;
-        private Panel _pnlBossIntro;
-        private Panel _pnlRunEnd;
+        private Panel _pnlClassSelect = null!;
+        private Panel _pnlMainMenu = null!;
+        private Panel _pnlPostCombat = null!;
+        private Panel _pnlRest = null!;
+        private Panel _pnlInventory = null!;
+        private Panel _pnlSpellBook = null!;
+        private Panel _pnlStats = null!;
+        private Panel _pnlBossIntro = null!;
+        private Panel _pnlRunEnd = null!;
 
         // Reusable labels updated each time a screen is shown
-        private Label _lblMMBiome, _lblMMPlayer, _lblMMKills;
-        private Button _btnMMRest;
-        private Panel _pnlPostCombatContent;
-        private Panel _inventoryReturnScreen;
-        private Panel _pnlInventoryList;
-        private Panel _pnlItemDetail;
-        private Panel _pnlSpellBookList;
-        private Panel _pnlStatsList;
-        private Panel _sepInventory;
-        private Panel _sepStats;
-        private Label _lblBossInfo;
-        private Button _btnBossFight;
-        private Label _lblRunEndSummary;
-        private Button _btnDevModeToggle;
-        private string _lastUnlockedClass;
+        private Label _lblMMBiome = null!, _lblMMPlayer = null!, _lblMMKills = null!;
+        private Button _btnMMRest = null!;
+        private Panel _pnlPostCombatContent = null!;
+        private Panel _inventoryReturnScreen = null!;
+        private Panel _pnlInventoryList = null!;
+        private Panel _pnlItemDetail = null!;
+        private Panel _pnlSpellBookList = null!;
+        private Panel _pnlStatsList = null!;
+        private Panel _sepInventory = null!;
+        private Panel _sepStats = null!;
+        private Label _lblBossInfo = null!;
+        private Button _btnBossFight = null!;
+        private Label _lblRunEndSummary = null!;
+        private Button _btnDevModeToggle = null!;
+        private string? _lastUnlockedClass;
         private readonly ToolTip _itemTooltip = new ToolTip { ShowAlways = true, AutoPopDelay = 8000, InitialDelay = 300, ReshowDelay = 100 };
        
         // SpellBook layout constants
@@ -226,8 +226,8 @@ namespace AdventureRogueLikeForm
 
         // ── CLASS SELECTION ───────────────────────────────────────────────
         // Stored references to the two class choice buttons so we can re-roll them
-        private Button _btnClassA, _btnClassB;
-        private string _classChoiceA, _classChoiceB;
+        private Button _btnClassA = null!, _btnClassB = null!;
+        private string _classChoiceA = null!, _classChoiceB = null!;
 
         private Panel BuildClassSelectScreen()
         {
@@ -759,7 +759,7 @@ namespace AdventureRogueLikeForm
             RefreshMainMenu();
         }
 
-        private void MainForm_KeyDown(object sender, KeyEventArgs e)
+        private void MainForm_KeyDown(object? sender, KeyEventArgs e)
         {
             DebugLogger.Log();
 
@@ -1513,7 +1513,9 @@ namespace AdventureRogueLikeForm
                 var loot = isFinal
                     ? LootTable.GenerateFinalBossLoot(_run.Player.Level, _rng, _run.Player)
                     : LootTable.GenerateBossLoot(_run.Player.Level, _run.WorldBossesDefeated + 1, _rng, _run.Player);
+                int levelBefore = _run.Player.Level;
                 _run.Player.GainXP(loot.XPGained);
+                int levelAfter = _run.Player.Level;
                 _run.Player.GoldCoins += loot.GoldGained;
                 foreach (var item in loot.DroppedItems)
                     InventoryHelper.TryAddItem(_run.Player, item);
@@ -1528,7 +1530,7 @@ namespace AdventureRogueLikeForm
                 {
                     _run.WorldBossesDefeated++;
                     if (_run.CurrentBiomeIndex < 2) _run.CurrentBiomeIndex++;
-                    ShowPostCombat(boss, loot);
+                    ShowPostCombat(boss, loot, levelBefore, levelAfter);
                 }
             }
             else
@@ -1553,7 +1555,7 @@ namespace AdventureRogueLikeForm
             btnNewRun.Anchor = AnchorStyles.Bottom;
             btnNewRun.Click += (s, e) =>
             {
-                _run = null;
+                _run = null!;
                 _lastUnlockedClass = null;
                 InitClassSelectScreen(); // re-roll the class choices
                 ShowScreen(_pnlClassSelect);
@@ -1575,7 +1577,7 @@ namespace AdventureRogueLikeForm
             btnDone.Click += (s, e) =>
             {
                 // Go back to class select (new run flow)
-                _run = null;
+                _run = null!;
                 _lastUnlockedClass = null;
                 InitClassSelectScreen();
                 ShowScreen(_pnlClassSelect);

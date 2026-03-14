@@ -8,7 +8,7 @@ namespace AdventureRogueLikeForm.Logic
     /// </summary>
     public class GameState
     {
-        public Character Player { get; set; }
+        public Character Player { get; set; } = null!;
         public List<Spell> AllSpells { get; set; } = new();
 
         // ── Run progress ───────────────────────────────────────────

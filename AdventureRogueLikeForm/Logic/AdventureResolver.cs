@@ -18,14 +18,14 @@ namespace AdventureRogueLikeForm.Logic
         public AdventureOutcomeType OutcomeType { get; set; }
 
         // Set for combat outcomes
-        public Enemy Enemy       { get; set; }
+        public Enemy Enemy       { get; set; } = null!;
         public bool  IsElite     { get; set; }
         public bool  IsLegendary { get; set; }
 
         // Set for non-combat outcomes
         public List<GearItem> FoundItems { get; set; } = new List<GearItem>();
         public int  Gold        { get; set; }
-        public string Message   { get; set; }
+        public string Message   { get; set; } = default!;
     }
 
     /// <summary>
@@ -44,7 +44,7 @@ namespace AdventureRogueLikeForm.Logic
         private const int W_GOLD      = 95;   // 91 +  5
         // W_NPC = 100 (remaining 5)
 
-        public static AdventureResult Resolve(int playerLevel, Biome biome, Character player, Random rng = null)
+        public static AdventureResult Resolve(int playerLevel, Biome biome, Character player, Random? rng = null)
         {
             DebugLogger.Log();
             rng ??= _rng;

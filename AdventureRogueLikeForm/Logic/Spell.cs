@@ -25,19 +25,19 @@ namespace AdventureRogueLikeForm.Logic
     public class Spell
     {
         // General spell properties
-        public string SpellName { get; set; }
+        public string SpellName { get; set; } = default!;
         [JsonProperty("ClassType")]
-        public string SpellClass { get; set; }
-        public string SpellType { get; set; }
-        public string SpellRange { get; set; } // Melee or Ranged
-        public string Description { get; set; }
+        public string SpellClass { get; set; } = default!;
+        public string SpellType { get; set; } = default!;
+        public string SpellRange { get; set; } = default!; // Melee or Ranged
+        public string Description { get; set; } = default!;
         public int Cooldown { get; set; }
         public int ManaCost { get; set; }
         public bool IsBlockable { get; set; }
         public bool IsDodgeable { get; set; }
         public bool PiercesArmor { get; set; }
         public bool SpellConnected { get; set; }
-        public string ResourceType { get; set; }
+        public string ResourceType { get; set; } = default!;
 
         // Damage, healing, and CC components
         public int? Damage { get; set; }  // Nullable int for damage (optional)
@@ -62,7 +62,7 @@ namespace AdventureRogueLikeForm.Logic
         public int? BuffPercentCrit { get; set; }
         public int? BuffPercentVersatility { get; set; }
 
-        public string CrowdControlEffect { get; set; }  // Example: "Stun", "Fear", etc.
+        public string CrowdControlEffect { get; set; } = default!;  // Example: "Stun", "Fear", etc.
         public int? CrowdControlDuration { get; set; }  // Duration in turns for CC
 
         // Data-driven hooks for future flexible spell effects/requirements.

@@ -11,7 +11,7 @@ namespace AdventureRogueLikeForm.Logic
     /// </summary>
     public class BossDefinition
     {
-        public string BossName       { get; set; }
+        public string BossName       { get; set; } = default!;
         public BiomeType Biome       { get; set; }
         /// <summary>1–3 = biome world boss tiers; 0 = final boss (biome-independent).</summary>
         public int Tier              { get; set; }

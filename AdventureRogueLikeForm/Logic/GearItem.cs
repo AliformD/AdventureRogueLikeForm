@@ -9,7 +9,7 @@ namespace AdventureRogueLikeForm.Logic
     public class StatEntry
     {
         [JsonProperty("stat")]
-        public string Stat { get; set; }
+        public string Stat { get; set; } = default!;
 
         [JsonProperty("value")]
         public int? Value { get; set; }
@@ -18,22 +18,22 @@ namespace AdventureRogueLikeForm.Logic
     public class GearItem
     {
         [JsonProperty("itemId")]
-        public string ItemId { get; set; }
+        public string ItemId { get; set; } = default!;
 
         [JsonProperty("itemName")]
-        public string ItemName { get; set; }
+        public string ItemName { get; set; } = default!;
 
         [JsonProperty("slot")]
-        public string Slot { get; set; }
+        public string Slot { get; set; } = default!;
 
         [JsonProperty("levelRequired")]
         public int LevelRequired { get; set; }
 
         [JsonProperty("levelBracket")]
-        public string LevelBracket { get; set; }
+        public string LevelBracket { get; set; } = default!;
 
         [JsonProperty("rarity")]
-        public string Rarity { get; set; }
+        public string Rarity { get; set; } = default!;
 
         [JsonProperty("rarityTier")]
         public int RarityTier { get; set; }
@@ -45,22 +45,22 @@ namespace AdventureRogueLikeForm.Logic
         public List<StatEntry> Stats { get; set; } = new List<StatEntry>();
 
         [JsonProperty("archetype")]
-        public string Archetype { get; set; }
+        public string Archetype { get; set; } = default!;
 
         [JsonProperty("source")]
-        public string Source { get; set; }
+        public string Source { get; set; } = default!;
 
         [JsonProperty("isWeapon")]
         public bool IsWeapon { get; set; }
 
         [JsonProperty("weaponType")]
-        public string WeaponType { get; set; }
+        public string WeaponType { get; set; } = default!;
 
         [JsonProperty("allowedClasses")]
         public List<string> AllowedClasses { get; set; } = new List<string>();
 
         [JsonProperty("material")]
-        public string Material { get; set; }
+        public string Material { get; set; } = default!;
 
         [JsonProperty("gemSlots")]
         public int GemSlots { get; set; }

@@ -7,7 +7,7 @@ namespace AdventureRogueLikeForm.Logic
 {
     public static class GearLoader
     {
-        private static List<GearItem> _cache;
+        private static List<GearItem>? _cache;
 
         /// <summary>
         /// Loads Gear.json from disk. Caches on first call; subsequent calls return cached list.
