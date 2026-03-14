@@ -10,7 +10,7 @@ namespace AdventureRogueLikeForm.Logic
     {
         private static Random random = new Random();
 
-        public static Enemy GenerateEnemy(int worldLevel, Character player, Biome biome = null)
+        public static Enemy GenerateEnemy(int worldLevel, Character player, Biome? biome = null)
         {
             DebugLogger.Log();
             // 1. Determine enemy class (e.g. Warrior, Shaman, etc.)
@@ -22,8 +22,8 @@ namespace AdventureRogueLikeForm.Logic
                 : GetRandomFromList(EnemyPools.Types);
 
             // 3. Optionally assign a prefix and suffix
-            string prefix = random.NextDouble() < 0.08 ? GetRandomFromList(EnemyPools.Prefixes) : null;
-            string suffix = random.NextDouble() < 0.08 ? GetRandomFromList(EnemyPools.Suffixes) : null;
+            string? prefix = random.NextDouble() < 0.08 ? GetRandomFromList(EnemyPools.Prefixes) : null;
+            string? suffix = random.NextDouble() < 0.08 ? GetRandomFromList(EnemyPools.Suffixes) : null;
 
             // 4. Possibly make the enemy elite (low chance, or increase with worldLevel)
             bool isLegendary = random.NextDouble() < 0.01; // 1%

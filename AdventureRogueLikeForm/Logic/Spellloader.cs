@@ -16,7 +16,7 @@ namespace AdventureRogueLikeForm.Logic
             try
             {
                 // Deserialize the JSON data into a list of Spell objects
-                List<Spell> spells = JsonConvert.DeserializeObject<List<Spell>>(jsonData);
+                List<Spell>? spells = JsonConvert.DeserializeObject<List<Spell>>(jsonData);
 
                 if (spells == null)
                 {

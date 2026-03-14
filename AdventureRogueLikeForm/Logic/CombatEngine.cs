@@ -67,8 +67,8 @@ namespace AdventureRogueLikeForm.Logic
         private const float ArmorMitigationDivisor     = 300f;
 
         // ── Public read-only state (form reads these to update UI) ───────
-        public Character         Player               { get; private set; }
-        public Enemy             Enemy                { get; private set; }
+        public Character         Player               { get; private set; } = null!;
+        public Enemy             Enemy                { get; private set; } = null!;
         public List<Spell>       PlayerLoadout        { get; private set; } = new();
         public int               EnemyCurrentHP       { get; private set; }
         public int               EnemyMaxHP           { get; private set; }

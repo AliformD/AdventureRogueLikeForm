@@ -9,9 +9,9 @@ namespace AdventureRogueLikeForm.Logic
         public int Level { get; set; }
         public int startinglevel { get; set; }
         public int MaxLevel { get; set; }
-        public string Name { get; set; }
-        public string Description { get; set; }
-        public string UnspentTalenPoints { get; set; }
+        public string Name { get; set; } = default!;
+        public string Description { get; set; } = default!;
+        public string UnspentTalenPoints { get; set; } = default!;
         public int TalenPoints { get; set; }
         public int GoldCoins { get; set; }
         public int SilverCoins { get; set; }
@@ -75,15 +75,15 @@ namespace AdventureRogueLikeForm.Logic
         public bool IsAlive { get; set; }
 
         // Class type
-        public string ClassType { get; set; }
+        public string ClassType { get; set; } = default!;
 
         /// <summary>
         /// Per-level stat growth template loaded from ClassDefinitions.json.
         /// Assigned by GameRun.CreatePlayerForClass(). LevelUp() reads this to apply
         /// class-appropriate stat gains rather than a flat value.
         /// </summary>
-        public ClassLevelUpGrowth GrowthTemplate { get; set; }
-        public List<Spell> ClassSpells { get; set; }
+        public ClassLevelUpGrowth GrowthTemplate { get; set; } = null!;
+        public List<Spell> ClassSpells { get; set; } = new List<Spell>();
         // Active spell loadout for combat (max 6)
         public List<Spell> EquippedSpells { get; set; } = new List<Spell>();
         // Currently worn gear (applied stats)
