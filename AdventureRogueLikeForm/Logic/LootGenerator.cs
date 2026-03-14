@@ -241,8 +241,8 @@ namespace AdventureRogueLikeForm.Logic
             // Step 6 — Base armor (weapons get no armor)
             int armor = isWeapon ? 0 : CalculateBaseArmor(gearLevel, material);
 
-            // Step 7 — Roll stats based on rarity
-            var stats = RollStats(rarity, gearLevel, material, player.ClassType);
+            // Step 7 — Roll stats based on rarity (weapons get better stat chances)
+            var stats = RollStats(rarity, gearLevel, material, player.ClassType, isWeapon);
 
             // Step 8 — Gem slots (chained 12% rolls, max 4)
             int gemSlots = RollGemSlots();
@@ -349,10 +349,10 @@ namespace AdventureRogueLikeForm.Logic
         /// <summary>
         /// Rolls stats for the gear based on rarity, level, material, and class weights.
         /// </summary>
-        private List<StatEntry> RollStats(string rarity, int gearLevel, string material, string classType)
+        private List<StatEntry> RollStats(string rarity, int gearLevel, string material, string classType, bool isWeapon = false)
         {
             DebugLogger.Log();
-            int statCount = GetStatCount(rarity);
+            int statCount = GetStatCount(rarity, isWeapon);
 
             if (statCount == 0)
                 return new List<StatEntry>();
@@ -392,18 +392,25 @@ namespace AdventureRogueLikeForm.Logic
 
         /// <summary>
         /// Determines how many stats appear based on rarity, including bonus rolls.
-        /// Common: 0 (armor only). Uncommon: 50% chance for 0, else 1 + 30% for 2nd.
-        /// Rare: 2 + 20% for 3rd. Epic: 3 + 20% for 4th. Legendary: 4 + 10% for 5th.
+        /// Weapons get better stat chances than armor pieces.
+        ///
+        /// Armor: Common: 0. Uncommon: 50% for 0, else 1 + 30% for 2nd.
+        /// Weapons: Common: 75% for 1. Uncommon: 1 guaranteed + 20% for 2nd.
+        /// Both: Rare: 2 + 20% for 3rd. Epic: 3 + 20% for 4th. Legendary: 4 + 10% for 5th.
         /// </summary>
-        private int GetStatCount(string rarity)
+        private int GetStatCount(string rarity, bool isWeapon = false)
         {
             DebugLogger.Log();
             switch (rarity)
             {
                 case "Common":
+                    if (isWeapon)
+                        return _rng.Next(100) < 75 ? 1 : 0;
                     return 0;
 
                 case "Uncommon":
+                    if (isWeapon)
+                        return 1 + (_rng.Next(100) < 20 ? 1 : 0);
                     // 50% chance to have nothing but armor
                     if (_rng.Next(100) < 50)
                         return 0;
