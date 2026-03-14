@@ -43,34 +43,34 @@ namespace AdventureRogueLikeForm
 
         // ── UI Controls ────────────────────────────────────────────
         // Player panel
-        private Panel pnlPlayer;
-        private Label lblPlayerName, lblPlayerClass, lblPlayerHP, lblPlayerResource;
-        private Panel pnlPlayerHPBar, pnlPlayerHPFill;
-        private Panel pnlPlayerResBar, pnlPlayerResFill;
-        private FlowLayoutPanel flpPlayerEffects;
+        private Panel pnlPlayer = null!;
+        private Label lblPlayerName = null!, lblPlayerClass = null!, lblPlayerHP = null!, lblPlayerResource = null!;
+        private Panel pnlPlayerHPBar = null!, pnlPlayerHPFill = null!;
+        private Panel pnlPlayerResBar = null!, pnlPlayerResFill = null!;
+        private FlowLayoutPanel flpPlayerEffects = null!;
 
         // Enemy panel
-        private Panel pnlEnemy;
-        private Label lblEnemyName, lblEnemyClass, lblEnemyHP, lblEnemyResource;
-        private Panel pnlEnemyHPBar, pnlEnemyHPFill;
-        private Panel pnlEnemyResBar, pnlEnemyResFill;
-        private FlowLayoutPanel flpEnemyEffects;
+        private Panel pnlEnemy = null!;
+        private Label lblEnemyName = null!, lblEnemyClass = null!, lblEnemyHP = null!, lblEnemyResource = null!;
+        private Panel pnlEnemyHPBar = null!, pnlEnemyHPFill = null!;
+        private Panel pnlEnemyResBar = null!, pnlEnemyResFill = null!;
+        private FlowLayoutPanel flpEnemyEffects = null!;
 
         // Spell buttons (6 slots)
         private Button[] _spellButtons = new Button[6];
         private Label[] _spellCDLabels = new Label[6];
 
         // Action buttons
-        private Button btnWait, btnFlee, btnNewBattle;
+        private Button btnWait = null!, btnFlee = null!, btnNewBattle = null!;
 
         // Turn indicator
-        private Label lblTurnIndicator;
+        private Label lblTurnIndicator = null!;
 
         // Combat log
-        private RichTextBox rtbLog;
+        private RichTextBox rtbLog = null!;
 
         // Stats strip
-        private Label lblStats;
+        private Label lblStats = null!;
         // Screen Size
         private int screenWidth = 1920;
         private int screenHeight = 1080;
@@ -96,7 +96,7 @@ namespace AdventureRogueLikeForm
         }
 
         // ── Public result (read by caller after ShowDialog) ───────────────
-        public CombatResult LastCombatResult { get; private set; }
+        public CombatResult LastCombatResult { get; private set; } = null!;
 
         /// <summary>Alias for LastCombatResult, used by AdventureForm.</summary>
         public CombatResult Outcome => LastCombatResult;
@@ -183,14 +183,10 @@ namespace AdventureRogueLikeForm
             int SpellPanelWidth = 1920 - gap * 2;
             int gridTop = headerY + headerHeight + gapBelowHeader;
 
-            int columns = 3;
-            int rowsCount = 2;
             int colGap = 10;
             int rowGap = 8;
 
             int buttonHeight = ((SpellPanelHeight - headerHeight) - (panelPadding * 2 ))/2;
-            int gridLeft = 10;
-            int gridRight = 10;
 
             int spellTop = battleTop + cardH + 25;
             var pnlSpells = new Panel
@@ -253,7 +249,7 @@ namespace AdventureRogueLikeForm
 
             // ── Combat log ────────────────────────────────────────
             int logTop = actionY + actionButtonHeight;
-            int LogheaderWidth = 200; int LogheaderHeight = 35;
+            int LogheaderHeight = 35;
             var logHeader = MakeLabel("📜  COMBAT LOG", gap, logTop, 200, 30,
                 new Font("Segoe UI", 10f, FontStyle.Bold), COL_GOLD, ContentAlignment.MiddleLeft);
             Controls.Add(logHeader);
@@ -477,12 +473,11 @@ namespace AdventureRogueLikeForm
             return $"{spell.SpellName}{dmg}{heal}{mana}{cc}{cd}";
         }
 
-        private void SpellButton_Click(object sender, EventArgs e)
+        private void SpellButton_Click(object? sender, EventArgs e)
         {
             DebugLogger.Log();
             if (!_playerInputEnabled || !_engine.CombatActive) return;
-            var btn = (Button)sender;
-            int idx = (int)btn.Tag;
+            if (sender is not Button btn || btn.Tag is not int idx) return;
             if (idx < 0 || idx >= _engine.PlayerLoadout.Count) return;
 
             SetPlayerInputEnabled(false);
@@ -954,6 +949,6 @@ namespace AdventureRogueLikeForm
     public class CombatResult
     {
         public bool  Victory       { get; set; }
-        public Enemy DefeatedEnemy { get; set; }
+        public Enemy DefeatedEnemy { get; set; } = null!;
     }
 }

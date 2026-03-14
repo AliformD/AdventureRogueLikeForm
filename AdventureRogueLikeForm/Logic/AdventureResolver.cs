@@ -18,19 +18,19 @@ namespace AdventureRogueLikeForm.Logic
         public AdventureOutcomeType OutcomeType { get; set; }
 
         // Set for combat outcomes
-        public Enemy Enemy       { get; set; }
+        public Enemy Enemy       { get; set; } = null!;
         public bool  IsElite     { get; set; }
         public bool  IsLegendary { get; set; }
 
         // Set for non-combat outcomes
         public List<GearItem> FoundItems { get; set; } = new List<GearItem>();
         public int  Gold        { get; set; }
-        public string Message   { get; set; }
+        public string Message   { get; set; } = default!;
     }
 
     /// <summary>
     /// Resolves what happens when the player clicks Adventure on the main menu.
-    /// Weights: 70% standard combat, 10% elite, 5% legendary, 8% loot find, 5% gold, 2% NPC.
+    /// Weights: 75% standard combat, 2% elite, 1% legendary, 11% loot find, 3% gold, 8% NPC (rounding to 100).
     /// </summary>
     public static class AdventureResolver
     {
@@ -41,10 +41,10 @@ namespace AdventureRogueLikeForm.Logic
         private const int W_ELITE     = 77;   // 75 + 4
         private const int W_LEGENDARY = 78;   // 78 +  1
         private const int W_LOOT      = 91;   // 80 +  11
-        private const int W_GOLD      = 95;   // 91 +  5
-        // W_NPC = 100 (remaining 5)
+        private const int W_GOLD      = 94;   // 91 +  3
+        // W_NPC = 100 (remaining 6)
 
-        public static AdventureResult Resolve(int playerLevel, Biome biome, Character player, Random rng = null)
+        public static AdventureResult Resolve(int playerLevel, Biome biome, Character player, Random? rng = null)
         {
             DebugLogger.Log();
             rng ??= _rng;
@@ -105,7 +105,7 @@ namespace AdventureRogueLikeForm.Logic
             DebugLogger.Log();
             var gen = new LootGenerator(rng);
             var item = gen.Generate(player);
-            int gold = rng.Next(5, 20);
+            int gold = rng.Next(1, 5);
 
             return new AdventureResult
             {
@@ -119,7 +119,7 @@ namespace AdventureRogueLikeForm.Logic
         private static AdventureResult BuildGoldFind(int playerLevel, Random rng)
         {
             DebugLogger.Log();
-            int gold = rng.Next(10, 50) * Math.Max(1, playerLevel / 2);
+            int gold = rng.Next(1, 5);
             return new AdventureResult
             {
                 OutcomeType = AdventureOutcomeType.GoldFind,

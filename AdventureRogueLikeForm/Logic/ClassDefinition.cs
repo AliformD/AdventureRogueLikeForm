@@ -8,16 +8,16 @@ namespace AdventureRogueLikeForm.Logic
     public class ClassDefinition
     {
         [JsonProperty("className")]
-        public string ClassName { get; set; }
+        public string ClassName { get; set; } = default!;
 
         [JsonProperty("description")]
-        public string Description { get; set; }
+        public string Description { get; set; } = default!;
 
         [JsonProperty("baseStats")]
-        public ClassBaseStats BaseStats { get; set; }
+        public ClassBaseStats BaseStats { get; set; } = default!;
 
         [JsonProperty("levelUpGrowth")]
-        public ClassLevelUpGrowth LevelUpGrowth { get; set; }
+        public ClassLevelUpGrowth LevelUpGrowth { get; set; } = default!;
     }
 
     /// <summary>

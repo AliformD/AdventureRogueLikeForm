@@ -11,7 +11,7 @@ namespace AdventureRogueLikeForm.Logic
     /// </summary>
     public static class ClassDefinitionLoader
     {
-        private static List<ClassDefinition> _cache;
+        private static List<ClassDefinition>? _cache;
 
         public static List<ClassDefinition> LoadFromJson(string filePath)
         {
@@ -37,7 +37,7 @@ namespace AdventureRogueLikeForm.Logic
         /// <summary>
         /// Looks up a class definition by class name. Returns null if not found.
         /// </summary>
-        public static ClassDefinition GetDefinition(string className)
+        public static ClassDefinition? GetDefinition(string className)
         {
             if (_cache == null) return null;
             return _cache.Find(d => string.Equals(d.ClassName, className, StringComparison.OrdinalIgnoreCase));

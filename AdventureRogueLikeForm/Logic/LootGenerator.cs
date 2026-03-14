@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
+using System.Text;
 
 namespace AdventureRogueLikeForm.Logic
 {
@@ -92,6 +94,16 @@ namespace AdventureRogueLikeForm.Logic
             { "Plate",     new[] { "Paladin", "Warrior" } }
         };
 
+        // ── ID encoding lookup arrays ─────────────────────────────────────
+        // Index 0 = "None"/"Any" sentinel; real values start at 1.
+        private static readonly string[] WeaponTypes =
+            { "None", "Staff", "Bow", "Gun", "Dagger", "Mace",
+              "Two-Handed Axe", "Sword and Shield", "Two-Handed Sword", "Polearm", "Sword" };
+
+        private static readonly string[] ClassNames =
+            { "Any", "Mage", "Priest", "Warlock", "Hunter", "Rogue",
+              "Shaman", "Warrior", "Paladin", "Monk" };
+
         // ── Naming word lists ────────────────────────────────────────────
 
         private const uint PrefixSalt = 0xDEADBEEFu;
@@ -174,9 +186,8 @@ namespace AdventureRogueLikeForm.Logic
         };
 
         private readonly Random _rng;
-        private int _idCounter;
 
-        public LootGenerator(Random rng = null)
+        public LootGenerator(Random? rng = null)
         {
             DebugLogger.Log();
             _rng = rng ?? new Random();
@@ -208,21 +219,30 @@ namespace AdventureRogueLikeForm.Logic
 
             // Step 5 — Weapon handling
             bool isWeapon = slot == "Weapon";
-            string weaponType = null;
-            List<string> allowedClasses = null;
+            string? weaponType = null;
+            List<string>? allowedClasses = null;
 
             if (isWeapon)
             {
-                var weapons = GetClassWeapons(player.ClassType);
-                weaponType = weapons[_rng.Next(weapons.Length)];
-                allowedClasses = new List<string> { player.ClassType };
+                if (_rng.Next(100) < 75)
+                {
+                    var weapons = GetClassWeapons(player.ClassType);
+                    weaponType = weapons[_rng.Next(weapons.Length)];
+                    allowedClasses = new List<string> { player.ClassType };
+                }
+                else
+                {
+                    var allWeapons = ClassWeapons.Values.SelectMany(w => w).Distinct().ToArray();
+                    weaponType = allWeapons[_rng.Next(allWeapons.Length)];
+                    allowedClasses = null;
+                }
             }
 
-            // Step 6 — Base armor
-            int armor = CalculateBaseArmor(gearLevel, material);
+            // Step 6 — Base armor (weapons get no armor)
+            int armor = isWeapon ? 0 : CalculateBaseArmor(gearLevel, material);
 
-            // Step 7 — Roll stats based on rarity
-            var stats = RollStats(rarity, gearLevel, material, player.ClassType);
+            // Step 7 — Roll stats based on rarity (weapons get better stat chances)
+            var stats = RollStats(rarity, gearLevel, material, player.ClassType, isWeapon);
 
             // Step 8 — Gem slots (chained 12% rolls, max 4)
             int gemSlots = RollGemSlots();
@@ -231,10 +251,10 @@ namespace AdventureRogueLikeForm.Logic
             string itemName = BuildItemName(rarity, gearLevel, material, slot, weaponType, stats, gemSlots);
 
             // Step 10 — Assemble GearItem
-            _idCounter++;
+            string itemId = BuildItemId(gearLevel, rarity, material, slot, weaponType, allowedClasses, gemSlots, stats);
             var gear = new GearItem
             {
-                ItemId         = $"GEN-{_idCounter:D5}",
+                ItemId         = itemId,
                 ItemName       = itemName,
                 Slot           = isWeapon ? "Weapon" : slot,
                 LevelRequired  = gearLevel,
@@ -264,6 +284,8 @@ namespace AdventureRogueLikeForm.Logic
         private int DetermineGearLevel(int playerLevel)
         {
             DebugLogger.Log();
+            if (playerLevel < 6) return 5;
+
             int lowerTier = (playerLevel / 5) * 5;
             if (lowerTier < 5) lowerTier = 5;
 
@@ -321,16 +343,16 @@ namespace AdventureRogueLikeForm.Logic
         {
             DebugLogger.Log();
             int bonus = ArmorPerLevel.ContainsKey(material) ? ArmorPerLevel[material] : 1;
-            return gearLevel + bonus;
+            return (gearLevel + bonus) * 2;
         }
 
         /// <summary>
         /// Rolls stats for the gear based on rarity, level, material, and class weights.
         /// </summary>
-        private List<StatEntry> RollStats(string rarity, int gearLevel, string material, string classType)
+        private List<StatEntry> RollStats(string rarity, int gearLevel, string material, string classType, bool isWeapon = false)
         {
             DebugLogger.Log();
-            int statCount = GetStatCount(rarity);
+            int statCount = GetStatCount(rarity, isWeapon);
 
             if (statCount == 0)
                 return new List<StatEntry>();
@@ -360,7 +382,7 @@ namespace AdventureRogueLikeForm.Logic
             {
                 int baseValue = RollStatValue(gearLevel);
                 if (isLegendary)
-                    baseValue += _rng.Next(3, 10); // +3 to +9 legendary bonus
+                    baseValue += _rng.Next(6, 19); // +6 to +18 legendary bonus (doubled)
 
                 stats.Add(new StatEntry { Stat = stat, Value = baseValue });
             }
@@ -370,18 +392,25 @@ namespace AdventureRogueLikeForm.Logic
 
         /// <summary>
         /// Determines how many stats appear based on rarity, including bonus rolls.
-        /// Common: 0 (armor only). Uncommon: 50% chance for 0, else 1 + 30% for 2nd.
-        /// Rare: 2 + 20% for 3rd. Epic: 3 + 20% for 4th. Legendary: 4 + 10% for 5th.
+        /// Weapons get better stat chances than armor pieces.
+        ///
+        /// Armor: Common: 0. Uncommon: 50% for 0, else 1 + 30% for 2nd.
+        /// Weapons: Common: 75% for 1. Uncommon: 1 guaranteed + 20% for 2nd.
+        /// Both: Rare: 2 + 20% for 3rd. Epic: 3 + 20% for 4th. Legendary: 4 + 10% for 5th.
         /// </summary>
-        private int GetStatCount(string rarity)
+        private int GetStatCount(string rarity, bool isWeapon = false)
         {
             DebugLogger.Log();
             switch (rarity)
             {
                 case "Common":
+                    if (isWeapon)
+                        return _rng.Next(100) < 75 ? 1 : 0;
                     return 0;
 
                 case "Uncommon":
+                    if (isWeapon)
+                        return 1 + (_rng.Next(100) < 20 ? 1 : 0);
                     // 50% chance to have nothing but armor
                     if (_rng.Next(100) < 50)
                         return 0;
@@ -403,13 +432,14 @@ namespace AdventureRogueLikeForm.Logic
         }
 
         /// <summary>
-        /// Rolls a stat value in the range [gearLevel - 2, gearLevel + 2].
+        /// Rolls a stat value in the range [gearLevel*2 - 4, gearLevel*2 + 4].
+        /// Base values and variance are doubled for greater item variety.
         /// </summary>
         private int RollStatValue(int gearLevel)
         {
             DebugLogger.Log();
-            int min = Math.Max(1, gearLevel - 2);
-            int max = gearLevel + 2;
+            int min = Math.Max(1, gearLevel * 2 - 4);
+            int max = gearLevel * 2 + 4;
             return _rng.Next(min, max + 1);
         }
 
@@ -435,11 +465,20 @@ namespace AdventureRogueLikeForm.Logic
         /// Identical gear always produces the same name; any property difference yields a different name.
         /// </summary>
         private string BuildItemName(string rarity, int gearLevel, string material, string slot,
-                                     string weaponType, List<StatEntry> stats, int gemSlots)
+                                     string? weaponType, List<StatEntry> stats, int gemSlots)
+        {
+            return BuildItemNameStatic(rarity, gearLevel, material, slot, weaponType, stats, gemSlots);
+        }
+
+        /// <summary>
+        /// Static version of BuildItemName for use by DecodeItemId.
+        /// </summary>
+        private static string BuildItemNameStatic(string rarity, int gearLevel, string material, string slot,
+                                                  string? weaponType, List<StatEntry> stats, int gemSlots)
         {
             DebugLogger.Log();
             string fingerprint = BuildFingerprint(rarity, gearLevel, material, slot, weaponType, stats, gemSlots);
-            string dominantStat = GetDominantStat(stats);
+            string? dominantStat = GetDominantStat(stats);
             bool hasStats = dominantStat != null;
 
             // ── Weapon ──────────────────────────────────────────────────────
@@ -541,9 +580,10 @@ namespace AdventureRogueLikeForm.Logic
         /// <summary>
         /// Weighted random selection from parallel arrays.
         /// </summary>
-        private string WeightedPick(string[] options, int[] weights)
+        private string? WeightedPick(string[] options, int[] weights)
         {
             DebugLogger.Log();
+            if (options.Length == 0) return null;
             int total = 0;
             foreach (int w in weights) total += w;
             if (total <= 0) return options[0];
@@ -567,6 +607,147 @@ namespace AdventureRogueLikeForm.Logic
             return Math.Max(1, floor);
         }
 
+        // ── Item ID encoding / decoding ─────────────────────────────────
+
+        /// <summary>
+        /// Builds a deterministic item ID that encodes all item properties.
+        /// Identical items always produce the same ID.
+        /// Format: G{LL}{R}{M}{S}{WW}{C}{G}{StatBlock}
+        /// where StatBlock = for each stat: 1 hex digit (stat index) + 2 hex digits (value).
+        /// </summary>
+        private static string BuildItemId(int gearLevel, string rarity, string material, string slot,
+                                          string? weaponType, List<string>? allowedClasses, int gemSlots,
+                                          List<StatEntry> stats)
+        {
+            var sb = new StringBuilder(32);
+            sb.Append('G');
+            sb.Append(gearLevel.ToString("D2"));
+            sb.Append(Array.IndexOf(Rarities, rarity));
+            sb.Append(Array.IndexOf(Materials, material));
+            sb.Append(Array.IndexOf(GearSlots, slot));
+
+            int wtIndex = 0;
+            if (weaponType != null)
+                wtIndex = Array.IndexOf(WeaponTypes, weaponType);
+            if (wtIndex < 0) wtIndex = 0;
+            sb.Append(wtIndex.ToString("X2"));
+
+            int classIndex = 0;
+            if (allowedClasses != null && allowedClasses.Count == 1)
+                classIndex = Array.IndexOf(ClassNames, allowedClasses[0]);
+            if (classIndex < 0) classIndex = 0;
+            sb.Append(classIndex);
+
+            sb.Append(gemSlots);
+
+            // Stats sorted alphabetically by name for determinism
+            if (stats != null && stats.Count > 0)
+            {
+                var sorted = stats
+                    .Where(s => s.Value.HasValue)
+                    .OrderBy(s => s.Stat, StringComparer.Ordinal)
+                    .ToList();
+                foreach (var entry in sorted)
+                {
+                    int statIdx = Array.IndexOf(GearStats, entry.Stat);
+                    if (statIdx < 0) continue;
+                    sb.Append(statIdx.ToString("X1"));
+                    sb.Append(entry.Value!.Value.ToString("X2"));
+                }
+            }
+
+            return sb.ToString();
+        }
+
+        /// <summary>
+        /// Decodes an item ID (produced by BuildItemId) back into a fully populated GearItem.
+        /// Returns null if the ID format is invalid or doesn't start with 'G'.
+        /// </summary>
+        public static GearItem? DecodeItemId(string itemId)
+        {
+            if (string.IsNullOrEmpty(itemId) || itemId[0] != 'G' || itemId.Length < 10)
+                return null;
+
+            try
+            {
+                int pos = 1;
+                int gearLevel = int.Parse(itemId.Substring(pos, 2)); pos += 2;
+                int rarityIdx = int.Parse(itemId.Substring(pos, 1)); pos += 1;
+                int materialIdx = int.Parse(itemId.Substring(pos, 1)); pos += 1;
+                int slotIdx = int.Parse(itemId.Substring(pos, 1)); pos += 1;
+                int weaponIdx = int.Parse(itemId.Substring(pos, 2), NumberStyles.HexNumber); pos += 2;
+                int classIdx = int.Parse(itemId.Substring(pos, 1)); pos += 1;
+                int gemSlots = int.Parse(itemId.Substring(pos, 1)); pos += 1;
+
+                // Validate indices
+                if (rarityIdx < 0 || rarityIdx >= Rarities.Length) return null;
+                if (materialIdx < 0 || materialIdx >= Materials.Length) return null;
+                if (slotIdx < 0 || slotIdx >= GearSlots.Length) return null;
+
+                string rarity = Rarities[rarityIdx];
+                string material = Materials[materialIdx];
+                string slot = GearSlots[slotIdx];
+                string? weaponType = weaponIdx > 0 && weaponIdx < WeaponTypes.Length ? WeaponTypes[weaponIdx] : null;
+                List<string>? allowedClasses = classIdx > 0 && classIdx < ClassNames.Length
+                    ? new List<string> { ClassNames[classIdx] }
+                    : null;
+
+                // Parse stats (3 chars each: 1 hex stat index + 2 hex value)
+                var stats = new List<StatEntry>();
+                while (pos + 3 <= itemId.Length)
+                {
+                    int statIdx = int.Parse(itemId.Substring(pos, 1), NumberStyles.HexNumber); pos += 1;
+                    int statVal = int.Parse(itemId.Substring(pos, 2), NumberStyles.HexNumber); pos += 2;
+                    if (statIdx >= 0 && statIdx < GearStats.Length)
+                    {
+                        stats.Add(new StatEntry { Stat = GearStats[statIdx], Value = statVal });
+                    }
+                }
+
+                // Reject IDs with trailing unconsumed characters
+                if (pos != itemId.Length) return null;
+
+                bool isWeapon = slot == "Weapon";
+                int rarityTier = rarityIdx + 1;
+
+                // Recalculate armor using the same formula as generation
+                int armor = 0;
+                if (!isWeapon)
+                {
+                    int bonus = ArmorPerLevel.ContainsKey(material) ? ArmorPerLevel[material] : 1;
+                    armor = (gearLevel + bonus) * 2;
+                }
+
+                // Rebuild item name deterministically
+                string itemName = BuildItemNameStatic(rarity, gearLevel, material, slot, weaponType, stats, gemSlots);
+
+                int tierFloor = Math.Max(1, ((gearLevel - 1) / 5) * 5 + 1);
+
+                return new GearItem
+                {
+                    ItemId = itemId,
+                    ItemName = itemName,
+                    Slot = isWeapon ? "Weapon" : slot,
+                    LevelRequired = gearLevel,
+                    LevelBracket = $"{tierFloor}–{gearLevel}",
+                    Rarity = rarity,
+                    RarityTier = rarityTier,
+                    Armor = armor,
+                    Stats = stats,
+                    Source = "Drop",
+                    IsWeapon = isWeapon,
+                    WeaponType = weaponType ?? "",
+                    AllowedClasses = allowedClasses ?? new List<string>(),
+                    Material = material,
+                    GemSlots = gemSlots
+                };
+            }
+            catch
+            {
+                return null;
+            }
+        }
+
         // ── Naming helpers ───────────────────────────────────────────────
 
         /// <summary>
@@ -574,13 +755,13 @@ namespace AdventureRogueLikeForm.Logic
         /// Stats are sorted alphabetically so roll order doesn't affect the name.
         /// </summary>
         private static string BuildFingerprint(string rarity, int gearLevel, string material, string slot,
-                                               string weaponType, List<StatEntry> stats, int gemSlots)
+                                               string? weaponType, List<StatEntry> stats, int gemSlots)
         {
             DebugLogger.Log();
             var sortedStats = (stats ?? new List<StatEntry>())
                 .Where(s => s.Value.HasValue)
                 .OrderBy(s => s.Stat, StringComparer.Ordinal)
-                .Select(s => $"{s.Stat.ToLower()}:{s.Value.Value}");
+                .Select(s => $"{s.Stat.ToLower()}:{s.Value!.Value}");
             string statPart = string.Join("|", sortedStats);
             return string.Join("|",
                 rarity?.ToLower() ?? "",
@@ -617,15 +798,15 @@ namespace AdventureRogueLikeForm.Logic
         /// <summary>
         /// Returns the stat with the highest value; alphabetical tiebreak. Null if no stats.
         /// </summary>
-        private static string GetDominantStat(List<StatEntry> stats)
+        private static string? GetDominantStat(List<StatEntry> stats)
         {
             DebugLogger.Log();
             if (stats == null || stats.Count == 0) return null;
             var withValues = stats.Where(s => s.Value.HasValue).ToList();
             if (withValues.Count == 0) return null;
-            int maxVal = withValues.Max(s => s.Value.Value);
+            int maxVal = withValues.Max(s => s.Value!.Value);
             return withValues
-                .Where(s => s.Value.Value == maxVal)
+                .Where(s => s.Value!.Value == maxVal)
                 .OrderBy(s => s.Stat, StringComparer.Ordinal)
                 .First().Stat;
         }
@@ -637,7 +818,7 @@ namespace AdventureRogueLikeForm.Logic
             return list[index];
         }
 
-        private static string PickPrefix(string fingerprint, string dominantStat)
+        private static string PickPrefix(string fingerprint, string? dominantStat)
         {
             string[] prefixes = (dominantStat != null && StatPrefixes.ContainsKey(dominantStat))
                 ? StatPrefixes[dominantStat]

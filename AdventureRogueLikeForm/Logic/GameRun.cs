@@ -34,7 +34,7 @@ namespace AdventureRogueLikeForm.Logic
         /// Unlocks exactly one class from the locked candidate list in deterministic order.
         /// Returns the class name when a new class was added, otherwise null.
         /// </summary>
-        public static string UnlockNextClassFromLockedPool()
+        public static string? UnlockNextClassFromLockedPool()
         {
             DebugLogger.Log();
             foreach (var className in LockedClassCandidates)
@@ -50,10 +50,10 @@ namespace AdventureRogueLikeForm.Logic
         }
 
         // ── Run State ──────────────────────────────────────────────────────
-        public Character Player { get; set; }
+        public Character Player { get; set; } = null!;
 
         /// <summary>The 3 biomes generated for this run (never duplicated).</summary>
-        public Biome[] ActiveBiomes { get; private set; }
+        public Biome[] ActiveBiomes { get; private set; } = null!;
 
         /// <summary>Which biome the player is currently fighting through (0–2).</summary>
         public int CurrentBiomeIndex { get; set; }
@@ -193,7 +193,7 @@ namespace AdventureRogueLikeForm.Logic
         /// Returns 2 randomly selected class names from the unlocked pool
         /// for the class selection screen.
         /// </summary>
-        public static List<string> PickClassChoices(Random rng = null)
+        public static List<string> PickClassChoices(Random? rng = null)
         {
             DebugLogger.Log();
             rng ??= new Random();

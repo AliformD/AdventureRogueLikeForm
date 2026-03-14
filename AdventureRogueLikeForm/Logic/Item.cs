@@ -12,8 +12,8 @@ namespace AdventureRogueLikeForm.Logic
 
         // Common metadata
         public int LevelRequired { get; set; }
-        public string Rarity { get; set; }    // "Common","Uncommon","Rare","Epic","Legendary"
-        public string Slot { get; set; }      // e.g. "Head","Chest","Weapon"
+        public string Rarity { get; set; } = default!;    // "Common","Uncommon","Rare","Epic","Legendary"
+        public string Slot { get; set; } = default!;      // e.g. "Head","Chest","Weapon"
 
         // Constructor
         public Item(string itemName, string description, int value)
@@ -47,8 +47,8 @@ namespace AdventureRogueLikeForm.Logic
         public float Crit { get; set; }
         public int Haste { get; set; }
         public float Versatility { get; set; }
-        public string WeaponClass { get; set; }  // null = not a weapon; otherwise class restriction
-        public string Material { get; set; }     // "Cloth","Leather","Mail","Plate"
+        public string? WeaponClass { get; set; }  // null = not a weapon; otherwise class restriction
+        public string Material { get; set; } = default!;     // "Cloth","Leather","Mail","Plate"
         // Add other stat modifiers like Mastery, Block, Dodge, etc.
 
         // Constructor for Gear
