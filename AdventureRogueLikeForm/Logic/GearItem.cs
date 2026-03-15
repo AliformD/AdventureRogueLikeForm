@@ -68,6 +68,15 @@ namespace AdventureRogueLikeForm.Logic
         // Runtime state — not in JSON
         public bool IsEquipped { get; set; }
 
+        [JsonIgnore]
+        public int BuyPrice { get; set; }
+
+        [JsonIgnore]
+        public int SellPrice { get; set; }
+
+        [JsonIgnore]
+        public bool IsSellable { get; set; } = true;
+
         // ── Equip / Unequip ────────────────────────────────────────────────
         public bool CanEquip(Character player)
         {
