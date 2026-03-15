@@ -61,7 +61,8 @@ namespace AdventureRogueLikeForm
         private Label[] _spellCDLabels = new Label[6];
 
         // Action buttons
-        private Button btnWait = null!, btnFlee = null!, btnNewBattle = null!;
+        private Button btnWait = null!, btnFlee = null!, btnNewBattle = null!, btnUseItem = null!;
+        private Panel _pnlConsumableMenu = null!;
 
         // Turn indicator
         private Label lblTurnIndicator = null!;
@@ -243,7 +244,11 @@ namespace AdventureRogueLikeForm
             btnFlee.Click += (s, e) => DoFlee();
             Controls.Add(btnFlee);
 
-            btnNewBattle = MakeActionButton("⚔  New Battle", gap + (actionButtonWidth * 2) + (actionGap * 2), actionY, actionButtonWidth, actionButtonHeight, COL_GOLD, COL_PANEL2);
+            btnUseItem = MakeActionButton("🧪  Use Item", gap + (actionButtonWidth * 2) + (actionGap * 2), actionY, actionButtonWidth, actionButtonHeight, COL_MANA_BLUE, COL_PANEL2);
+            btnUseItem.Click += (s, e) => ShowConsumableMenu();
+            Controls.Add(btnUseItem);
+
+            btnNewBattle = MakeActionButton("⚔  New Battle", gap + (actionButtonWidth * 3) + (actionGap * 3), actionY, actionButtonWidth, actionButtonHeight, COL_GOLD, COL_PANEL2);
             btnNewBattle.Click += (s, e) => StartNewBattle();
             Controls.Add(btnNewBattle);
 
@@ -545,6 +550,154 @@ namespace AdventureRogueLikeForm
         }
 
         // ══════════════════════════════════════════════════════════
+        //  USE CONSUMABLE ITEM
+        // ══════════════════════════════════════════════════════════
+        private void ShowConsumableMenu()
+        {
+            DebugLogger.Log();
+            if (!_playerInputEnabled || !_engine.CombatActive) return;
+
+            var consumables = _engine.Player.Bag.OfType<ConsumableItem>().ToList();
+
+            // Build overlay panel over the combat log area
+            if (_pnlConsumableMenu != null)
+            {
+                Controls.Remove(_pnlConsumableMenu);
+                _pnlConsumableMenu.Dispose();
+            }
+
+            int menuW = 500;
+            int menuX = (screenWidth - menuW) / 2;
+            int menuY = 420;
+            int menuH = Math.Min(400, 60 + consumables.Count * 48 + 50);
+
+            _pnlConsumableMenu = new Panel
+            {
+                Location = new Point(menuX, menuY),
+                Size = new Size(menuW, menuH),
+                BackColor = Color.FromArgb(15, 15, 28),
+                BorderStyle = BorderStyle.FixedSingle,
+                AutoScroll = true,
+            };
+
+            int y = 8;
+            var title = new Label
+            {
+                Text = "🧪  CONSUMABLE ITEMS",
+                Location = new Point(10, y), Size = new Size(menuW - 20, 30),
+                Font = new Font("Segoe UI", 12f, FontStyle.Bold),
+                ForeColor = COL_GOLD, BackColor = Color.Transparent,
+                TextAlign = ContentAlignment.MiddleCenter,
+            };
+            _pnlConsumableMenu.Controls.Add(title);
+            y += 36;
+
+            if (consumables.Count == 0)
+            {
+                var lblEmpty = new Label
+                {
+                    Text = "No consumable items in your bag.",
+                    Location = new Point(10, y), Size = new Size(menuW - 20, 30),
+                    Font = new Font("Segoe UI", 10f, FontStyle.Italic),
+                    ForeColor = COL_TEXT_DIM, BackColor = Color.Transparent,
+                    TextAlign = ContentAlignment.MiddleCenter,
+                };
+                _pnlConsumableMenu.Controls.Add(lblEmpty);
+                y += 36;
+            }
+            else
+            {
+                foreach (var item in consumables)
+                {
+                    var row = new Panel
+                    {
+                        Location = new Point(5, y), Size = new Size(menuW - 12, 44),
+                        BackColor = Color.Transparent,
+                    };
+
+                    var potionColor = item.ItemType == ConsumableType.HealthPotion
+                        ? COL_HP_GREEN : COL_MANA_BLUE;
+
+                    var lblName = new Label
+                    {
+                        Text = item.DisplayName,
+                        Location = new Point(0, 4), Size = new Size(260, 36),
+                        Font = new Font("Segoe UI", 11f), ForeColor = potionColor,
+                        BackColor = Color.Transparent, TextAlign = ContentAlignment.MiddleLeft,
+                    };
+                    row.Controls.Add(lblName);
+
+                    string effect = item.HealAmount > 0 ? $"+{item.HealAmount} HP" : $"+{item.ManaAmount} Mana";
+                    var lblEffect = new Label
+                    {
+                        Text = effect,
+                        Location = new Point(265, 4), Size = new Size(100, 36),
+                        Font = new Font("Segoe UI", 10f), ForeColor = COL_TEXT_DIM,
+                        BackColor = Color.Transparent, TextAlign = ContentAlignment.MiddleLeft,
+                    };
+                    row.Controls.Add(lblEffect);
+
+                    var capturedItem = item;
+                    var btnUse = MakeActionButton("Use", 375, 4, 90, 36, COL_HP_GREEN, COL_PANEL2);
+                    btnUse.Font = new Font("Segoe UI", 10f, FontStyle.Bold);
+                    btnUse.Click += (s, e) => DoUseConsumable(capturedItem);
+                    row.Controls.Add(btnUse);
+
+                    _pnlConsumableMenu.Controls.Add(row);
+                    y += 48;
+                }
+            }
+
+            // Close button
+            var btnClose = MakeActionButton("Close", (menuW - 120) / 2, y + 4, 120, 36, COL_GOLD, COL_PANEL2);
+            btnClose.Font = new Font("Segoe UI", 10f, FontStyle.Bold);
+            btnClose.Click += (s, e) => HideConsumableMenu();
+            _pnlConsumableMenu.Controls.Add(btnClose);
+
+            Controls.Add(_pnlConsumableMenu);
+            _pnlConsumableMenu.BringToFront();
+        }
+
+        private void HideConsumableMenu()
+        {
+            if (_pnlConsumableMenu != null)
+            {
+                Controls.Remove(_pnlConsumableMenu);
+                _pnlConsumableMenu.Dispose();
+                _pnlConsumableMenu = null!;
+            }
+        }
+
+        private void DoUseConsumable(ConsumableItem item)
+        {
+            DebugLogger.Log();
+            if (!_playerInputEnabled || !_engine.CombatActive) return;
+
+            SetPlayerInputEnabled(false);
+            HideConsumableMenu();
+
+            // Apply the consumable effect
+            string itemName = item.ItemName;
+            string effectText = item.Use(_engine.Player);
+
+            // Remove from bag if stack depleted
+            if (item.StackCount <= 0)
+                _engine.Player.Bag.Remove(item);
+
+            // Let the engine handle turn sequencing (DoT/HoT ticks, death, regen)
+            var result = _engine.ExecutePlayerConsumable(itemName, effectText);
+            FlushLog(result.Log);
+            UpdateAllUI();
+
+            if (result.CombatEnded)
+            {
+                HandleCombatEnd(result.Victory, result.Fled);
+                return;
+            }
+            DelayThenRunEnemy(700);
+        }
+
+        // ══════════════════════════════════════════════════════════
         //  ENEMY TURN (timer-driven)
         // ══════════════════════════════════════════════════════════
         private void DelayThenRunEnemy(int milliseconds)
@@ -749,6 +902,7 @@ namespace AdventureRogueLikeForm
             _playerInputEnabled = enabled;
             btnWait.Enabled = enabled;
             btnFlee.Enabled = enabled;
+            btnUseItem.Enabled = enabled;
             // Spell buttons are re-enabled in UpdateSpellCooldowns if no CD
             foreach (var btn in _spellButtons)
                 btn.Enabled = false; // reset; UpdateSpellCooldowns will enable ready ones

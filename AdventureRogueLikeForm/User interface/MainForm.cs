@@ -30,6 +30,7 @@ namespace AdventureRogueLikeForm
         private Panel _pnlStats = null!;
         private Panel _pnlBossIntro = null!;
         private Panel _pnlRunEnd = null!;
+        private Panel _pnlShop = null!;
 
         // Reusable labels updated each time a screen is shown
         private Label _lblMMBiome = null!, _lblMMPlayer = null!, _lblMMKills = null!;
@@ -47,6 +48,13 @@ namespace AdventureRogueLikeForm
         private Label _lblRunEndSummary = null!;
         private Button _btnDevModeToggle = null!;
         private string? _lastUnlockedClass;
+
+        // Shop UI fields
+        private Panel _pnlShopItems = null!;
+        private Panel _pnlShopDetail = null!;
+        private Label _lblShopGold = null!;
+        private bool _shopSellMode;
+
         private readonly ToolTip _itemTooltip = new ToolTip { ShowAlways = true, AutoPopDelay = 8000, InitialDelay = 300, ReshowDelay = 100 };
        
         // SpellBook layout constants
@@ -213,10 +221,11 @@ namespace AdventureRogueLikeForm
             _pnlStats = BuildStatsScreen();
             _pnlBossIntro = BuildBossIntroScreen();
             _pnlRunEnd = BuildRunEndScreen();
+            _pnlShop = BuildShopScreen();
 
             foreach (var p in new[] {
                 _pnlClassSelect, _pnlMainMenu, _pnlPostCombat, _pnlRest,
-                _pnlInventory, _pnlSpellBook, _pnlStats, _pnlBossIntro, _pnlRunEnd })
+                _pnlInventory, _pnlSpellBook, _pnlStats, _pnlBossIntro, _pnlRunEnd, _pnlShop })
             {
                 p.Dock = DockStyle.Fill;
                 p.Visible = false;
@@ -690,14 +699,14 @@ namespace AdventureRogueLikeForm
             pnl.Controls.Add(sep);
 
             int btnY = 300, btnW = 340, btnH = 100, gap = 20, startX = 20;
-            string[] labels = { "✨  Spells", "🏪  Shop (soon)", "⚒  Craft (soon)" };
+            string[] labels = { "✨  Spells", "🏪  Shop", "⚒  Craft (soon)" };
             Action[] handlers =
             {
                 () => { RefreshSpellBook(); ShowScreen(_pnlSpellBook); },
-                () => ShowEventMsg(pnl, "Shop coming in a future update."),
+                () => { _shopSellMode = false; RefreshShop(); ShowScreen(_pnlShop); },
                 () => ShowEventMsg(pnl, "Crafting coming in a future update."),
             };
-            Color[] colors = { UITheme.COL_GOLD, UITheme.COL_TEXT_DIM, UITheme.COL_TEXT_DIM };
+            Color[] colors = { UITheme.COL_GOLD, UITheme.COL_GOLD, UITheme.COL_TEXT_DIM };
 
             for (int i = 0; i < labels.Length; i++)
             {
@@ -823,6 +832,500 @@ namespace AdventureRogueLikeForm
             ShowScreen(_pnlMainMenu);
         }
 
+        // ── SHOP ──────────────────────────────────────────────────────────
+        private Panel BuildShopScreen()
+        {
+            DebugLogger.Log();
+            var pnl = MakeScreenPanel();
+            AddTitle(pnl, "🏪  SHOP", 20);
+
+            var sep = new Panel { BackColor = UITheme.COL_BORDER, Location = new Point(0, 120), Size = new Size(ScreenWidth, 4) };
+            pnl.Controls.Add(sep);
+
+            // Gold display
+            _lblShopGold = UITheme.MakeLabel("Gold: 0", ScreenWidth - 300, 80, 260, 30,
+                new Font("Segoe UI", 14f, FontStyle.Bold), UITheme.COL_GOLD, ContentAlignment.MiddleRight);
+            pnl.Controls.Add(_lblShopGold);
+
+            const int detailW = 500;
+            const int margin = 20;
+            int listW = ScreenWidth - detailW - margin * 3;
+
+            _pnlShopItems = new Panel
+            {
+                Location = new Point(margin, 140),
+                Size = new Size(listW, ScreenHeight - 240),
+                BackColor = Color.Transparent,
+                AutoScroll = true,
+            };
+            pnl.Controls.Add(_pnlShopItems);
+
+            _pnlShopDetail = new Panel
+            {
+                Location = new Point(ScreenWidth - detailW - margin, 140),
+                Size = new Size(detailW, 560),
+                BackColor = UITheme.COL_PANEL2,
+            };
+            var placeholder = UITheme.MakeLabel("Click an item\nto view details", 0, 20, detailW, 120,
+                new Font("Segoe UI", 14f, FontStyle.Italic), UITheme.COL_TEXT_DIM, ContentAlignment.TopCenter);
+            _pnlShopDetail.Controls.Add(placeholder);
+            pnl.Controls.Add(_pnlShopDetail);
+
+            var footer = new Panel { Dock = DockStyle.Bottom, Height = 70, BackColor = Color.Transparent };
+            pnl.Controls.Add(footer);
+
+            var btnDone = UITheme.MakeActionButton("← Done", 40, 12, 140, 40,
+                UITheme.COL_GOLD, UITheme.COL_PANEL2);
+            btnDone.Click += (s, e) => ShowScreen(_pnlRest);
+            footer.Controls.Add(btnDone);
+
+            return pnl;
+        }
+
+        private void RefreshShop()
+        {
+            DebugLogger.Log();
+            _pnlShopItems.Controls.Clear();
+            if (_run == null) return;
+
+            _lblShopGold.Text = $"Gold: {_run.Player.GoldCoins}";
+
+            int y = 0;
+
+            // ── BUY / SELL toggle ──
+            var btnToggle = UITheme.MakeActionButton("Sell Items", 0, y, 160, 36,
+                UITheme.COL_GOLD, UITheme.COL_PANEL2);
+            btnToggle.Click += (s, e) =>
+            {
+                _shopSellMode = !_shopSellMode;
+                RefreshShop();
+            };
+            _pnlShopItems.Controls.Add(btnToggle);
+            y += 44;
+
+            if (_shopSellMode)
+            {
+                RefreshShopSellMode(y);
+                return;
+            }
+
+            // ── POTIONS section ──
+            Add(_pnlShopItems, "POTIONS", 0, y, 400, 28,
+                new Font("Segoe UI", 11f, FontStyle.Bold), UITheme.COL_TEXT_DIM);
+            y += 32;
+
+            var available = ConsumableDefinitions.GetAvailablePotions(_run.Player.Level);
+            for (int i = 0; i < 6; i++)
+            {
+                var template = available[_rng.Next(available.Count)];
+                var potion = template.Clone();
+                AddShopPotionRow(_pnlShopItems, ref y, potion);
+            }
+            y += 16;
+
+            // ── GEAR section ──
+            Add(_pnlShopItems, "GEAR", 0, y, 400, 28,
+                new Font("Segoe UI", 11f, FontStyle.Bold), UITheme.COL_TEXT_DIM);
+            y += 32;
+
+            var gen = new LootGenerator(_rng);
+            for (int i = 0; i < 6; i++)
+            {
+                var gear = gen.Generate(_run.Player);
+                gear.BuyPrice = ShopPricing.GetGearBuyPrice(gear, _rng);
+                gear.SellPrice = ShopPricing.GetGearSellPrice(gear);
+                AddShopGearRow(_pnlShopItems, ref y, gear);
+            }
+
+            ResetShopDetailPanel();
+        }
+
+        private void RefreshShopSellMode(int startY)
+        {
+            int y = startY;
+
+            // Update toggle button text
+            var toggle = _pnlShopItems.Controls[0] as Button;
+            if (toggle != null) toggle.Text = "Buy Items";
+
+            Add(_pnlShopItems, "YOUR INVENTORY — Click [Sell] to sell", 0, y, 600, 28,
+                new Font("Segoe UI", 11f, FontStyle.Bold), UITheme.COL_TEXT_DIM);
+            y += 32;
+
+            // Gear in bag
+            var gearInBag = _run.Player.Bag.OfType<GearItem>()
+                .OrderBy(g => g.LevelRequired).ThenBy(g => g.Slot)
+                .ThenByDescending(g => g.RarityTier).ThenBy(g => g.ItemName).ToList();
+
+            foreach (var gear in gearInBag)
+            {
+                gear.SellPrice = ShopPricing.GetGearSellPrice(gear);
+                AddShopSellGearRow(_pnlShopItems, ref y, gear);
+            }
+
+            // Consumables in bag
+            var consumables = InventoryHelper.GetConsumablesInBag(_run.Player);
+            foreach (var c in consumables)
+            {
+                if (!c.IsSellable) continue;
+                AddShopSellConsumableRow(_pnlShopItems, ref y, c);
+            }
+
+            if (gearInBag.Count == 0 && consumables.Count == 0)
+            {
+                Add(_pnlShopItems, "Nothing to sell.", 0, y, 400, 28,
+                    new Font("Segoe UI", 11f, FontStyle.Italic), UITheme.COL_TEXT_DIM);
+            }
+
+            ResetShopDetailPanel();
+        }
+
+        private void AddShopPotionRow(Panel parent, ref int y, ConsumableItem potion)
+        {
+            int rowW = parent.Width > 0 ? parent.Width - 20 : 900;
+            var row = new Panel { Location = new Point(0, y), Size = new Size(rowW, 44), BackColor = Color.Transparent };
+
+            int nameW = (int)(rowW * 0.45);
+            int priceW = (int)(rowW * 0.20);
+            int btnW = (int)(rowW * 0.15);
+            int btnX = (int)(rowW * 0.70);
+
+            var potionColor = potion.ItemType == ConsumableType.HealthPotion ? UITheme.COL_HP_GREEN : UITheme.COL_MANA_BLUE;
+            var lblName = new Label
+            {
+                Text = potion.ItemName, Location = new Point(0, 4), Size = new Size(nameW, 36),
+                Font = new Font("Segoe UI", 13f), ForeColor = potionColor,
+                BackColor = Color.Transparent, Cursor = Cursors.Hand, TextAlign = ContentAlignment.MiddleLeft,
+            };
+            lblName.Click += (s, e) => ShowConsumableShopDetail(potion);
+            row.Controls.Add(lblName);
+
+            var lblPrice = new Label
+            {
+                Text = $"{potion.BuyPrice} gold", Location = new Point(nameW + 5, 4), Size = new Size(priceW, 36),
+                Font = new Font("Segoe UI", 12f), ForeColor = UITheme.COL_GOLD,
+                BackColor = Color.Transparent, TextAlign = ContentAlignment.MiddleLeft,
+            };
+            row.Controls.Add(lblPrice);
+
+            var btnBuy = UITheme.MakeActionButton("Buy", btnX, 4, btnW, 36,
+                UITheme.COL_HP_GREEN, UITheme.COL_PANEL2);
+            btnBuy.Click += (s, e) =>
+            {
+                if (_run.Player.GoldCoins < potion.BuyPrice)
+                {
+                    ShowShopMsg("Not enough gold!");
+                    return;
+                }
+                if (InventoryHelper.BagIsFull(_run.Player) && !HasExistingStack(potion.ItemName))
+                {
+                    ShowShopMsg("Inventory is full!");
+                    return;
+                }
+                _run.Player.GoldCoins -= potion.BuyPrice;
+                var purchased = potion.Clone();
+                InventoryHelper.TryAddConsumable(_run.Player, purchased);
+                _lblShopGold.Text = $"Gold: {_run.Player.GoldCoins}";
+                ShowShopMsg($"Purchased {potion.ItemName}!");
+            };
+            row.Controls.Add(btnBuy);
+
+            parent.Controls.Add(row);
+            y += 44;
+        }
+
+        private void AddShopGearRow(Panel parent, ref int y, GearItem gear)
+        {
+            int rowW = parent.Width > 0 ? parent.Width - 20 : 900;
+            var row = new Panel { Location = new Point(0, y), Size = new Size(rowW, 44), BackColor = Color.Transparent };
+
+            int nameW = (int)(rowW * 0.45);
+            int priceW = (int)(rowW * 0.20);
+            int btnW = (int)(rowW * 0.15);
+            int btnX = (int)(rowW * 0.70);
+
+            var lblName = new Label
+            {
+                Text = $"{gear.ItemName} (Lv{gear.LevelRequired})", Location = new Point(0, 4), Size = new Size(nameW, 36),
+                Font = new Font("Segoe UI", 13f), ForeColor = UITheme.RarityColor(gear.Rarity),
+                BackColor = Color.Transparent, Cursor = Cursors.Hand, TextAlign = ContentAlignment.MiddleLeft,
+            };
+            lblName.Click += (s, e) => ShowGearShopDetail(gear);
+            row.Controls.Add(lblName);
+
+            var lblPrice = new Label
+            {
+                Text = $"{gear.BuyPrice} gold", Location = new Point(nameW + 5, 4), Size = new Size(priceW, 36),
+                Font = new Font("Segoe UI", 12f), ForeColor = UITheme.COL_GOLD,
+                BackColor = Color.Transparent, TextAlign = ContentAlignment.MiddleLeft,
+            };
+            row.Controls.Add(lblPrice);
+
+            var btnBuy = UITheme.MakeActionButton("Buy", btnX, 4, btnW, 36,
+                UITheme.COL_HP_GREEN, UITheme.COL_PANEL2);
+            btnBuy.Click += (s, e) =>
+            {
+                if (_run.Player.GoldCoins < gear.BuyPrice)
+                {
+                    ShowShopMsg("Not enough gold!");
+                    return;
+                }
+                if (InventoryHelper.BagIsFull(_run.Player))
+                {
+                    ShowShopMsg("Inventory is full!");
+                    return;
+                }
+                _run.Player.GoldCoins -= gear.BuyPrice;
+                InventoryHelper.TryAddItem(_run.Player, gear);
+                _lblShopGold.Text = $"Gold: {_run.Player.GoldCoins}";
+                ShowShopMsg($"Purchased {gear.ItemName}!");
+                // Remove the buy button after purchase
+                btnBuy.Enabled = false;
+                btnBuy.Text = "Sold";
+            };
+            row.Controls.Add(btnBuy);
+
+            parent.Controls.Add(row);
+            y += 44;
+        }
+
+        private void AddShopSellGearRow(Panel parent, ref int y, GearItem gear)
+        {
+            int rowW = parent.Width > 0 ? parent.Width - 20 : 900;
+            var row = new Panel { Location = new Point(0, y), Size = new Size(rowW, 44), BackColor = Color.Transparent };
+
+            int nameW = (int)(rowW * 0.45);
+            int priceW = (int)(rowW * 0.20);
+            int btnW = (int)(rowW * 0.15);
+            int btnX = (int)(rowW * 0.70);
+
+            var lblName = new Label
+            {
+                Text = $"{gear.ItemName}", Location = new Point(0, 4), Size = new Size(nameW, 36),
+                Font = new Font("Segoe UI", 13f), ForeColor = UITheme.RarityColor(gear.Rarity),
+                BackColor = Color.Transparent, Cursor = Cursors.Hand, TextAlign = ContentAlignment.MiddleLeft,
+            };
+            lblName.Click += (s, e) => ShowGearShopDetail(gear);
+            row.Controls.Add(lblName);
+
+            var lblPrice = new Label
+            {
+                Text = $"Sell: {gear.SellPrice} gold", Location = new Point(nameW + 5, 4), Size = new Size(priceW, 36),
+                Font = new Font("Segoe UI", 12f), ForeColor = UITheme.COL_GOLD,
+                BackColor = Color.Transparent, TextAlign = ContentAlignment.MiddleLeft,
+            };
+            row.Controls.Add(lblPrice);
+
+            if (gear.IsSellable)
+            {
+                var btnSell = UITheme.MakeActionButton("Sell", btnX, 4, btnW, 36,
+                    UITheme.COL_GOLD, UITheme.COL_PANEL2);
+                btnSell.Click += (s, e) =>
+                {
+                    _run.Player.GoldCoins += gear.SellPrice;
+                    _run.Player.Bag.Remove(gear);
+                    _lblShopGold.Text = $"Gold: {_run.Player.GoldCoins}";
+                    _shopSellMode = true;
+                    RefreshShop();
+                };
+                row.Controls.Add(btnSell);
+            }
+
+            parent.Controls.Add(row);
+            y += 44;
+        }
+
+        private void AddShopSellConsumableRow(Panel parent, ref int y, ConsumableItem item)
+        {
+            int rowW = parent.Width > 0 ? parent.Width - 20 : 900;
+            var row = new Panel { Location = new Point(0, y), Size = new Size(rowW, 44), BackColor = Color.Transparent };
+
+            int nameW = (int)(rowW * 0.45);
+            int priceW = (int)(rowW * 0.20);
+            int btnW = (int)(rowW * 0.15);
+            int btnX = (int)(rowW * 0.70);
+
+            var potionColor = item.ItemType == ConsumableType.HealthPotion ? UITheme.COL_HP_GREEN : UITheme.COL_MANA_BLUE;
+            var lblName = new Label
+            {
+                Text = item.DisplayName, Location = new Point(0, 4), Size = new Size(nameW, 36),
+                Font = new Font("Segoe UI", 13f), ForeColor = potionColor,
+                BackColor = Color.Transparent, TextAlign = ContentAlignment.MiddleLeft,
+            };
+            row.Controls.Add(lblName);
+
+            int totalSellPrice = item.SellPrice * item.StackCount;
+            var lblPrice = new Label
+            {
+                Text = $"Sell: {item.SellPrice} gold ea ({totalSellPrice} total)", Location = new Point(nameW + 5, 4), Size = new Size(priceW + 60, 36),
+                Font = new Font("Segoe UI", 12f), ForeColor = UITheme.COL_GOLD,
+                BackColor = Color.Transparent, TextAlign = ContentAlignment.MiddleLeft,
+            };
+            row.Controls.Add(lblPrice);
+
+            var btnSell = UITheme.MakeActionButton("Sell 1", btnX, 4, btnW, 36,
+                UITheme.COL_GOLD, UITheme.COL_PANEL2);
+            btnSell.Click += (s, e) =>
+            {
+                _run.Player.GoldCoins += item.SellPrice;
+                item.StackCount--;
+                if (item.StackCount <= 0) _run.Player.Bag.Remove(item);
+                _lblShopGold.Text = $"Gold: {_run.Player.GoldCoins}";
+                _shopSellMode = true;
+                RefreshShop();
+            };
+            row.Controls.Add(btnSell);
+
+            parent.Controls.Add(row);
+            y += 44;
+        }
+
+        private bool HasExistingStack(string itemName)
+        {
+            return _run.Player.Bag.OfType<ConsumableItem>()
+                .Any(c => c.ItemName == itemName && c.StackCount < c.MaxStack);
+        }
+
+        private void ShowConsumableShopDetail(ConsumableItem item)
+        {
+            if (_pnlShopDetail == null) return;
+            _pnlShopDetail.Controls.Clear();
+            int y = 12;
+            int w = _pnlShopDetail.Width > 0 ? _pnlShopDetail.Width : 500;
+
+            var potionColor = item.ItemType == ConsumableType.HealthPotion ? UITheme.COL_HP_GREEN : UITheme.COL_MANA_BLUE;
+
+            var lblName = new Label
+            {
+                Text = item.ItemName, Location = new Point(20, y), Size = new Size(w - 40, 28),
+                Font = new Font("Segoe UI", 13f, FontStyle.Bold), ForeColor = potionColor,
+                BackColor = Color.Transparent, AutoSize = true, MaximumSize = new Size(w - 40, 0),
+            };
+            _pnlShopDetail.Controls.Add(lblName);
+            y += lblName.Height + 8;
+
+            var lblDesc = UITheme.MakeLabel(item.Description, 20, y, w - 40, 28,
+                new Font("Segoe UI", 11f, FontStyle.Italic), UITheme.COL_TEXT, ContentAlignment.TopLeft);
+            _pnlShopDetail.Controls.Add(lblDesc);
+            y += 30;
+
+            var div = new Panel { BackColor = UITheme.COL_BORDER, Location = new Point(10, y), Size = new Size(w - 20, 4) };
+            _pnlShopDetail.Controls.Add(div);
+            y += 12;
+
+            if (item.HealAmount > 0)
+            {
+                _pnlShopDetail.Controls.Add(UITheme.MakeLabel($"Heals: {item.HealAmount} HP", 20, y, w - 40, 28,
+                    new Font("Segoe UI", 12f, FontStyle.Bold), UITheme.COL_HP_GREEN, ContentAlignment.TopLeft));
+                y += 30;
+            }
+            if (item.ManaAmount > 0)
+            {
+                _pnlShopDetail.Controls.Add(UITheme.MakeLabel($"Restores: {item.ManaAmount} Mana", 20, y, w - 40, 28,
+                    new Font("Segoe UI", 12f, FontStyle.Bold), UITheme.COL_MANA_BLUE, ContentAlignment.TopLeft));
+                y += 30;
+            }
+
+            y += 8;
+            _pnlShopDetail.Controls.Add(UITheme.MakeLabel($"Buy Price: {item.BuyPrice} gold", 20, y, w - 40, 28,
+                new Font("Segoe UI", 11f), UITheme.COL_GOLD, ContentAlignment.TopLeft));
+            y += 26;
+            _pnlShopDetail.Controls.Add(UITheme.MakeLabel($"Sell Price: {item.SellPrice} gold", 20, y, w - 40, 28,
+                new Font("Segoe UI", 11f), UITheme.COL_TEXT_DIM, ContentAlignment.TopLeft));
+            y += 26;
+            _pnlShopDetail.Controls.Add(UITheme.MakeLabel($"Stacks up to: {item.MaxStack}", 20, y, w - 40, 28,
+                new Font("Segoe UI", 11f), UITheme.COL_TEXT_DIM, ContentAlignment.TopLeft));
+        }
+
+        private void ShowGearShopDetail(GearItem item)
+        {
+            // Reuse existing ShowItemDetail logic but on the shop detail panel
+            if (_pnlShopDetail == null) return;
+            _pnlShopDetail.Controls.Clear();
+
+            int y = 12;
+            int w = _pnlShopDetail.Width > 0 ? _pnlShopDetail.Width : 500;
+
+            var lblName = new Label
+            {
+                Text = item.ItemName, Location = new Point(20, y), Size = new Size(w - 40, 28),
+                Font = new Font("Segoe UI", 13f, FontStyle.Bold), ForeColor = UITheme.RarityColor(item.Rarity),
+                BackColor = Color.Transparent, AutoSize = true, MaximumSize = new Size(w - 40, 0),
+            };
+            _pnlShopDetail.Controls.Add(lblName);
+            y += lblName.Height + 8;
+
+            _pnlShopDetail.Controls.Add(UITheme.MakeLabel($"{item.Rarity}  ·  {item.Slot}", 20, y, w - 40, 28,
+                new Font("Segoe UI", 11f, FontStyle.Italic), UITheme.RarityColor(item.Rarity), ContentAlignment.TopLeft));
+            y += 26;
+
+            _pnlShopDetail.Controls.Add(UITheme.MakeLabel($"Level Required: {item.LevelRequired}", 20, y, w - 40, 28,
+                new Font("Segoe UI", 11f), UITheme.COL_TEXT_DIM, ContentAlignment.TopLeft));
+            y += 30;
+
+            var div = new Panel { BackColor = UITheme.COL_BORDER, Location = new Point(10, y), Size = new Size(w - 20, 4) };
+            _pnlShopDetail.Controls.Add(div);
+            y += 10;
+
+            if (item.Armor > 0)
+            {
+                _pnlShopDetail.Controls.Add(UITheme.MakeLabel($"Armor:  {item.Armor}", 20, y, w - 40, 30,
+                    new Font("Segoe UI", 13f, FontStyle.Bold), UITheme.COL_TEXT, ContentAlignment.TopLeft));
+                y += 34;
+            }
+
+            if (item.Stats?.Count > 0)
+            {
+                foreach (var s in item.Stats)
+                {
+                    if (string.IsNullOrWhiteSpace(s.Stat)) continue;
+                    _pnlShopDetail.Controls.Add(UITheme.MakeLabel($"{s.Stat}:  {s.Value}", 20, y, w - 40, 30,
+                        new Font("Segoe UI", 13f, FontStyle.Bold), UITheme.COL_TEXT, ContentAlignment.TopLeft));
+                    y += 34;
+                }
+            }
+
+            y += 8;
+            _pnlShopDetail.Controls.Add(UITheme.MakeLabel($"Buy Price: {item.BuyPrice} gold", 20, y, w - 40, 28,
+                new Font("Segoe UI", 11f), UITheme.COL_GOLD, ContentAlignment.TopLeft));
+            y += 26;
+            _pnlShopDetail.Controls.Add(UITheme.MakeLabel($"Sell Price: {item.SellPrice} gold", 20, y, w - 40, 28,
+                new Font("Segoe UI", 11f), UITheme.COL_TEXT_DIM, ContentAlignment.TopLeft));
+        }
+
+        private void ShowShopMsg(string msg)
+        {
+            if (_pnlShopDetail == null) return;
+            // Find or create a message label at the bottom of the detail panel
+            var existing = _pnlShopDetail.Controls.Find("lblShopMsg", false).FirstOrDefault() as Label;
+            if (existing != null)
+            {
+                existing.Text = msg;
+                return;
+            }
+            var lbl = new Label
+            {
+                Name = "lblShopMsg",
+                Text = msg,
+                Location = new Point(20, _pnlShopDetail.Height - 40),
+                Size = new Size(_pnlShopDetail.Width - 40, 30),
+                Font = new Font("Segoe UI", 11f, FontStyle.Bold),
+                ForeColor = UITheme.COL_GOLD_LIGHT,
+                BackColor = Color.Transparent,
+                TextAlign = ContentAlignment.MiddleCenter,
+            };
+            _pnlShopDetail.Controls.Add(lbl);
+        }
+
+        private void ResetShopDetailPanel()
+        {
+            if (_pnlShopDetail == null) return;
+            _pnlShopDetail.Controls.Clear();
+            var ph = UITheme.MakeLabel("Click an item\nto view details", 0, 20, _pnlShopDetail.Width, 120,
+                new Font("Segoe UI", 14f, FontStyle.Italic), UITheme.COL_TEXT_DIM, ContentAlignment.TopCenter);
+            _pnlShopDetail.Controls.Add(ph);
+        }
+
         // ── INVENTORY ─────────────────────────────────────────────────────
         private Panel BuildInventoryScreen()
         {
@@ -881,7 +1384,7 @@ namespace AdventureRogueLikeForm
             if (_run == null) return;
 
             int y = 0;
-            int bagCount = _run.Player.Bag.OfType<GearItem>().Count();
+            int bagCount = _run.Player.Bag.Count;
             int bagMax   = _run.Player.InventorySize;
 
             // Slot counter
@@ -924,11 +1427,131 @@ namespace AdventureRogueLikeForm
                 }
             }
 
+            // Consumables in bag
+            var consumablesInBag = _run.Player.Bag.OfType<ConsumableItem>()
+                .OrderBy(c => c.ItemName).ToList();
+            if (consumablesInBag.Count > 0)
+            {
+                Add(_pnlInventoryList, "CONSUMABLES", 0, y, 400, 24,
+                    new Font("Segoe UI", 10f, FontStyle.Bold), UITheme.COL_TEXT_DIM);
+                y += 28;
+                foreach (var c in consumablesInBag)
+                    AddConsumableRow(_pnlInventoryList, ref y, c);
+                y += 12;
+            }
+
             if (bagCount == 0 && (_run.Player.EquippedGear == null || _run.Player.EquippedGear.Count == 0))
             {
                 Add(_pnlInventoryList, "No items in inventory.", 0, y, 600, 30,
                     new Font("Segoe UI", 11f, FontStyle.Italic), UITheme.COL_TEXT_DIM);
             }
+        }
+
+        private void AddConsumableRow(Panel parent, ref int y, ConsumableItem item)
+        {
+            DebugLogger.Log();
+            int rowWidth = parent.Width > 0 ? parent.Width - 4 : 700;
+
+            var row = new Panel
+            {
+                Location = new Point(0, y), Size = new Size(rowWidth, 50), BackColor = Color.Transparent,
+            };
+
+            int nameWidth = (int)(rowWidth * 0.45);
+            int infoWidth = (int)(rowWidth * 0.20);
+            int btnWidth  = (int)(rowWidth * 0.15);
+            int btnUseX   = (int)(rowWidth * 0.68);
+            int btnDelX   = (int)(rowWidth * 0.84);
+
+            var potionColor = item.ItemType == ConsumableType.HealthPotion ? UITheme.COL_HP_GREEN : UITheme.COL_MANA_BLUE;
+
+            var name = new Label
+            {
+                Text = item.DisplayName, Location = new Point(0, 6), Size = new Size(nameWidth, 40),
+                Font = new Font("Segoe UI", 14f), ForeColor = potionColor,
+                BackColor = Color.Transparent, Cursor = Cursors.Hand, TextAlign = ContentAlignment.MiddleLeft,
+            };
+            name.Click += (s, e) => ShowConsumableDetail(item);
+            row.Controls.Add(name);
+
+            string info = item.HealAmount > 0 ? $"+{item.HealAmount} HP" : $"+{item.ManaAmount} Mana";
+            var lblInfo = new Label
+            {
+                Text = info, Location = new Point(nameWidth + 5, 8), Size = new Size(infoWidth, 40),
+                Font = new Font("Segoe UI", 12f), ForeColor = UITheme.COL_TEXT_DIM,
+                BackColor = Color.Transparent, TextAlign = ContentAlignment.MiddleLeft,
+            };
+            row.Controls.Add(lblInfo);
+
+            var btnUse = UITheme.MakeActionButton("Use", btnUseX, 4, btnWidth, 40,
+                UITheme.COL_HP_GREEN, UITheme.COL_PANEL2);
+            btnUse.Click += (s, e) =>
+            {
+                InventoryHelper.UseConsumable(_run.Player, item);
+                RefreshInventory();
+            };
+            row.Controls.Add(btnUse);
+
+            var btnDel = UITheme.MakeActionButton("Delete", btnDelX, 4, btnWidth, 40,
+                Color.FromArgb(180, 60, 60), UITheme.COL_PANEL2);
+            btnDel.Click += (s, e) =>
+            {
+                var confirm = MessageBox.Show(
+                    $"Delete \"{item.DisplayName}\"?\nThis cannot be undone.",
+                    "Confirm Delete", MessageBoxButtons.YesNo, MessageBoxIcon.Warning);
+                if (confirm == DialogResult.Yes)
+                {
+                    _run.Player.Bag.Remove(item);
+                    RefreshInventory();
+                }
+            };
+            row.Controls.Add(btnDel);
+
+            parent.Controls.Add(row);
+            y += 36;
+        }
+
+        private void ShowConsumableDetail(ConsumableItem item)
+        {
+            if (_pnlItemDetail == null) return;
+            _pnlItemDetail.Controls.Clear();
+            int y = 12;
+            int w = _pnlItemDetail.Width > 0 ? _pnlItemDetail.Width : 340;
+
+            var potionColor = item.ItemType == ConsumableType.HealthPotion ? UITheme.COL_HP_GREEN : UITheme.COL_MANA_BLUE;
+
+            var lblName = new Label
+            {
+                Text = item.DisplayName, Location = new Point(20, y), Size = new Size(w - 40, 28),
+                Font = new Font("Segoe UI", 13f, FontStyle.Bold), ForeColor = potionColor,
+                BackColor = Color.Transparent, AutoSize = true, MaximumSize = new Size(w - 40, 0),
+            };
+            _pnlItemDetail.Controls.Add(lblName);
+            y += lblName.Height + 8;
+
+            _pnlItemDetail.Controls.Add(UITheme.MakeLabel(item.Description, 20, y, w - 40, 28,
+                new Font("Segoe UI", 11f, FontStyle.Italic), UITheme.COL_TEXT, ContentAlignment.TopLeft));
+            y += 30;
+
+            var div = new Panel { BackColor = UITheme.COL_BORDER, Location = new Point(10, y), Size = new Size(w - 20, 4) };
+            _pnlItemDetail.Controls.Add(div);
+            y += 12;
+
+            if (item.HealAmount > 0)
+            {
+                _pnlItemDetail.Controls.Add(UITheme.MakeLabel($"Heals: {item.HealAmount} HP", 20, y, w - 40, 30,
+                    new Font("Segoe UI", 13f, FontStyle.Bold), UITheme.COL_HP_GREEN, ContentAlignment.TopLeft));
+                y += 34;
+            }
+            if (item.ManaAmount > 0)
+            {
+                _pnlItemDetail.Controls.Add(UITheme.MakeLabel($"Restores: {item.ManaAmount} Mana", 20, y, w - 40, 30,
+                    new Font("Segoe UI", 13f, FontStyle.Bold), UITheme.COL_MANA_BLUE, ContentAlignment.TopLeft));
+                y += 34;
+            }
+
+            _pnlItemDetail.Controls.Add(UITheme.MakeLabel($"Stack: {item.StackCount} / {item.MaxStack}", 20, y, w - 40, 28,
+                new Font("Segoe UI", 11f), UITheme.COL_TEXT_DIM, ContentAlignment.TopLeft));
         }
 
         private void AddItemRow(Panel parent, ref int y, GearItem item, bool equipped)

@@ -248,6 +248,20 @@ namespace AdventureRogueLikeForm.Logic
             return result;
         }
 
+        /// <summary>
+        /// Handles turn-sequencing when the player uses a consumable item.
+        /// The item effect is applied externally; this method handles post-action
+        /// checks (DoT/HoT ticks, death checks, passive regen, turn advancement).
+        /// </summary>
+        public CombatActionResult ExecutePlayerConsumable(string itemName, string effectDescription)
+        {
+            var result = new CombatActionResult();
+            result.Log.Add(new LogEntry($"\n  T{TurnCount + 1} ─── Your turn ───", LogLevel.Dim));
+            result.Log.Add(new LogEntry($"  🧪 You used {itemName}! {effectDescription}", LogLevel.Heal));
+            ApplyPostActionChecks(result, PlayerEffects, isPlayerEffects: true);
+            return result;
+        }
+
         /// <summary>Player attempts to flee. If Fled is true, combat is over.</summary>
         public CombatActionResult ExecutePlayerFlee()
         {

@@ -66,5 +66,53 @@ namespace AdventureRogueLikeForm.Logic
             c.EquippedGear.Remove(item);
             c.Bag.Add(item);
         }
+
+        /// <summary>
+        /// Adds a consumable to the bag, stacking onto an existing partial stack if possible.
+        /// Returns false if the bag is full and no existing stack has room.
+        /// </summary>
+        public static bool TryAddConsumable(Character c, ConsumableItem newItem)
+        {
+            DebugLogger.Log();
+            // Look for an existing stack with the same name that has room
+            foreach (var obj in c.Bag)
+            {
+                if (obj is ConsumableItem existing
+                    && existing.ItemName == newItem.ItemName
+                    && existing.StackCount < existing.MaxStack)
+                {
+                    int space = existing.MaxStack - existing.StackCount;
+                    int toAdd = System.Math.Min(space, newItem.StackCount);
+                    existing.StackCount += toAdd;
+                    newItem.StackCount -= toAdd;
+                    if (newItem.StackCount <= 0) return true;
+                }
+            }
+
+            // Remaining quantity needs a new bag slot
+            if (BagIsFull(c)) return false;
+            c.Bag.Add(newItem);
+            return true;
+        }
+
+        /// <summary>
+        /// Uses a consumable item on the character. Removes from bag when stack is depleted.
+        /// Returns the effect description string.
+        /// </summary>
+        public static string UseConsumable(Character c, ConsumableItem item)
+        {
+            DebugLogger.Log();
+            string result = item.Use(c);
+            if (item.StackCount <= 0)
+                c.Bag.Remove(item);
+            return result;
+        }
+
+        /// <summary>Returns all consumable items in the character's bag.</summary>
+        public static System.Collections.Generic.List<ConsumableItem> GetConsumablesInBag(Character c)
+        {
+            DebugLogger.Log();
+            return c.Bag.OfType<ConsumableItem>().ToList();
+        }
     }
 }
