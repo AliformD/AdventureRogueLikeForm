@@ -107,6 +107,34 @@ namespace AdventureRogueLikeForm.Logic
             };
         }
 
+        /// <summary>
+        /// Creates a run instance from already-deserialized save data.
+        /// Keeps construction centralized so save loaders don't need private setters.
+        /// </summary>
+        public static GameRun HydrateFromSave(
+            Character player,
+            Biome[] activeBiomes,
+            int currentBiomeIndex,
+            int killCounter,
+            int totalKills,
+            int worldBossesDefeated,
+            bool finalBossDefeated,
+            bool runActive)
+        {
+            DebugLogger.Log();
+            return new GameRun
+            {
+                Player = player,
+                ActiveBiomes = activeBiomes,
+                CurrentBiomeIndex = currentBiomeIndex,
+                KillCounter = killCounter,
+                TotalKills = totalKills,
+                WorldBossesDefeated = worldBossesDefeated,
+                FinalBossDefeated = finalBossDefeated,
+                RunActive = runActive,
+            };
+        }
+
         // ── Class Defaults ─────────────────────────────────────────────────
         public static Character CreatePlayerForClass(string className)
         {

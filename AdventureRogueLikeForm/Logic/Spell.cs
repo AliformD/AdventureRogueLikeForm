@@ -24,6 +24,10 @@ namespace AdventureRogueLikeForm.Logic
 
     public class Spell
     {
+        // Stable identifier for save/load.
+        // If missing in JSON we fall back to Class:SpellName key.
+        public string SpellId { get; set; } = string.Empty;
+
         // General spell properties
         public string SpellName { get; set; } = default!;
         [JsonProperty("ClassType")]
@@ -103,6 +107,13 @@ namespace AdventureRogueLikeForm.Logic
                     */
 
 
+        }
+
+        public string GetStableKey()
+        {
+            DebugLogger.Log();
+            if (!string.IsNullOrWhiteSpace(SpellId)) return SpellId;
+            return $"{SpellClass}:{SpellName}";
         }
 
         // Override ToString to display spell details
