@@ -66,17 +66,18 @@ namespace AdventureRogueLikeForm.Logic
         public int ManaRegen { get; set; }
         public int HpRegen { get; set; }
         public int Spirit { get; set; }
-        public int Armor { get; set; }
-        public float Dodge { get; set; }
-        public float Parry { get; set; }
-        public int Block { get; set; }
-        public float Mastery { get; set; }
-        public float Crit { get; set; }
-        public float CritEffect { get; set; }
-        public int Haste { get; set; }
-        public float Versatility { get; set; }
-        public float Speed { get; set; }
-        public int Leech { get; set; }
+        public int Armor            { get; set; }
+        public int DodgeRating      { get; set; }
+        public int ParryRating      { get; set; }
+        public int Block            { get; set; }
+        public int MasteryRating    { get; set; }
+        public int CritRating       { get; set; }
+        public int CritEffectRating { get; set; }
+        public int HitRating        { get; set; }
+        public int Haste            { get; set; }
+        public int Versatility      { get; set; }
+        public float Speed          { get; set; }
+        public int Leech            { get; set; }
         public int Intellect { get; set; }
         public int Strength { get; set; }
         public int Dexterity { get; set; }
@@ -276,16 +277,17 @@ namespace AdventureRogueLikeForm.Logic
                 ManaRegen = c.ManaRegen,
                 HpRegen = c.HpRegen,
                 Spirit = c.Spirit,
-                Armor = c.Armor,
-                Dodge = c.Dodge,
-                Parry = c.Parry,
-                Block = c.Block,
-                Mastery = c.Mastery,
-                Crit = c.Crit,
-                CritEffect = c.CritEffect,
-                Haste = c.Haste,
-                Versatility = c.Versatility,
-                Speed = c.Speed,
+                Armor            = c.Armor,
+                DodgeRating      = c.DodgeRating,
+                ParryRating      = c.ParryRating,
+                Block            = c.Block,
+                MasteryRating    = c.MasteryRating,
+                CritRating       = c.CritRating,
+                CritEffectRating = c.CritEffectRating,
+                HitRating        = c.HitRating,
+                Haste            = c.Haste,
+                Versatility      = c.Versatility,
+                Speed            = c.Speed,
                 Leech = c.Leech,
                 Intellect = c.Intellect,
                 Strength = c.Strength,
@@ -346,16 +348,17 @@ namespace AdventureRogueLikeForm.Logic
                 ManaRegen = dto.ManaRegen,
                 HpRegen = dto.HpRegen,
                 Spirit = dto.Spirit,
-                Armor = dto.Armor,
-                Dodge = dto.Dodge,
-                Parry = dto.Parry,
-                Block = dto.Block,
-                Mastery = dto.Mastery,
-                Crit = dto.Crit,
-                CritEffect = dto.CritEffect,
-                Haste = dto.Haste,
-                Versatility = dto.Versatility,
-                Speed = dto.Speed,
+                Armor            = dto.Armor,
+                DodgeRating      = dto.DodgeRating,
+                ParryRating      = dto.ParryRating,
+                Block            = dto.Block,
+                MasteryRating    = dto.MasteryRating,
+                CritRating       = dto.CritRating,
+                CritEffectRating = dto.CritEffectRating,
+                HitRating        = dto.HitRating,
+                Haste            = dto.Haste,
+                Versatility      = dto.Versatility,
+                Speed            = dto.Speed,
                 Leech = dto.Leech,
                 Intellect = dto.Intellect,
                 Strength = dto.Strength,

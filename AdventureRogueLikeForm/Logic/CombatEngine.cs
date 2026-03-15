@@ -53,8 +53,6 @@ namespace AdventureRogueLikeForm.Logic
     public class CombatEngine
     {
         // ── Balance constants ────────────────────────────────────────────
-        private const int   SpellMissThreshold        = 90;    // 10% miss chance
-        private const float CritEffectCap             = 2.5f;
         private const float EnemyCritMultiplier        = 1.5f;
         private const int   EnemyCritChance            = 12;   // 12%
         private const int   EnemyAtkVarianceMin        = -5;
@@ -62,9 +60,9 @@ namespace AdventureRogueLikeForm.Logic
         private const int   EnemyArmorDivisor          = 4;
         private const int   EnemyResourceRegenPerTurn  = 20;
         private const int   PlayerManaRegenOnWait      = 30;
-        private const float PhysicalMitigationCap      = 0.5f;
-        private const float SpellMitigationCap         = 0.35f;
-        private const float ArmorMitigationDivisor     = 300f;
+
+        // ── Stat scaler (shared default instance) ────────────────────────
+        private static readonly CombatStatScaler _scaler = CombatStatScaler.Default;
 
         // ── Public read-only state (form reads these to update UI) ───────
         public Character         Player               { get; private set; } = null!;
@@ -140,8 +138,9 @@ namespace AdventureRogueLikeForm.Logic
             result.Log.Add(new LogEntry($"\n  T{TurnCount + 1} ─── Your turn ───", LogLevel.Dim));
             result.Log.Add(new LogEntry($"  ⚡ You cast {spell.SpellName}!  [-{spell.ManaCost} mana]", LogLevel.Damage));
 
-            // Hit check (10% miss chance)
-            if (_rng.Next(100) > SpellMissThreshold)
+            // Hit check — scaled from HitRating (floor 70%, cap 100%)
+            double hitChance = _scaler.GetHitChance(Player.Level, Player.HitRating);
+            if (_rng.NextDouble() >= hitChance)
             {
                 result.Log.Add(new LogEntry("     → Missed!", LogLevel.Miss));
             }
@@ -153,11 +152,16 @@ namespace AdventureRogueLikeForm.Logic
                     bool isPhysical = spell.SpellRange == "Melee";
                     int  scalingStat = isPhysical ? Player.AttackPower : Player.SpellPower;
                     int  baseDamage  = spell.Damage.Value + (int)(spell.ScalingModifier * scalingStat);
-                    int  dmg         = CalculateDamage(baseDamage, Enemy.Def, isPhysical, Player.Block);
+                    int  dmg         = CalculateDamage(baseDamage, isPhysical);
 
-                    bool isCrit = _rng.NextDouble() < Player.Crit;
+                    // Crit roll — scaled from CritRating
+                    double critChance = _scaler.GetCritChance(Player.Level, Player.CritRating);
+                    bool   isCrit     = _rng.NextDouble() < critChance;
                     if (isCrit)
-                        dmg = (int)(dmg * Math.Min(CritEffectCap, Player.CritEffect));
+                    {
+                        double critMult = _scaler.GetCritEffectMultiplier(Player.Level, Player.CritEffectRating);
+                        dmg = (int)(dmg * critMult);
+                    }
 
                     int hpBefore   = EnemyCurrentHP;
                     EnemyCurrentHP = Math.Max(0, EnemyCurrentHP - dmg);
@@ -167,16 +171,30 @@ namespace AdventureRogueLikeForm.Logic
                         $"     → {dmg} damage dealt to {Enemy.Name}.{critStr}",
                         isCrit ? LogLevel.DamageCrit : LogLevel.Damage));
 
-                    // Leech — every 15 Leech grants 2% on-hit healing (hard cap: 35%)
+                    // Leech — scaled from LeechRating
                     if (Player.Leech > 0)
                     {
-                        int leechPct = Math.Min(35, (Player.Leech / 15) * 2);
-                        int healing  = Math.Max(0, (int)(dmg * leechPct / 100f));
+                        double leechPct = _scaler.GetLeechPercent(Player.Level, Player.Leech);
+                        int    healing  = Math.Max(0, (int)(dmg * leechPct));
                         if (healing > 0)
                         {
                             Player.Hp = Math.Min(Player.MaxHp, Player.Hp + healing);
                             result.Log.Add(new LogEntry(
                                 $"     → Leech: +{healing} HP restored.", LogLevel.Heal));
+                        }
+                    }
+
+                    // Mastery — only for spells that have a secondary effect
+                    if (spell.HasSecondaryEffect && Player.MasteryRating > 0)
+                    {
+                        double finalProcChance = _scaler.GetFinalMasteryProcChance(
+                            Player.Level, Player.MasteryRating, spell.BaseSecondaryProcChance);
+                        if (_rng.NextDouble() < finalProcChance)
+                        {
+                            // Secondary effect triggered — placeholder log until effect handling is implemented
+                            result.Log.Add(new LogEntry(
+                                $"     → Mastery: secondary effect triggered! ({finalProcChance:P0} chance)",
+                                LogLevel.Damage));
                         }
                     }
                 }
@@ -306,26 +324,33 @@ namespace AdventureRogueLikeForm.Logic
             }
             else
             {
-                if (_rng.NextDouble() < Player.Dodge)
+                // Dodge applies to all attack types
+                double dodgeChance = _scaler.GetDodgeChance(Player.Level, Player.DodgeRating);
+                if (_rng.NextDouble() < dodgeChance)
                 {
                     result.Log.Add(new LogEntry($"  You dodge {Enemy.Name}'s attack!", LogLevel.Heal));
                 }
-                else if (_rng.NextDouble() < Player.Parry)
-                {
-                    int dmg    = ComputeEnemyDamage(out bool isCrit);
-                    dmg        = Math.Max(1, dmg / 2);  // parry halves damage
-                    Player.Hp  = Math.Max(0, Player.Hp - dmg);
-                    string crit = isCrit ? " ★ CRITICAL!" : "";
-                    result.Log.Add(new LogEntry(
-                        $"  You parry {Enemy.Name}'s attack! ({dmg} damage){crit}", LogLevel.Gold));
-                }
                 else
                 {
-                    int dmg    = ComputeEnemyDamage(out bool isCrit);
-                    Player.Hp  = Math.Max(0, Player.Hp - dmg);
-                    string crit = isCrit ? " ★ CRITICAL!" : "";
-                    result.Log.Add(new LogEntry(
-                        $"  ⚡ {Enemy.Name} attacks for {dmg} damage!{crit}", LogLevel.EnemyAttack));
+                    // Parry applies to physical attacks only (all enemy basic attacks are physical)
+                    double parryChance = _scaler.GetParryChance(Player.Level, Player.ParryRating);
+                    if (_rng.NextDouble() < parryChance)
+                    {
+                        int dmg    = ComputeEnemyDamage(out bool isCrit);
+                        dmg        = Math.Max(1, dmg / 2);  // parry halves damage
+                        Player.Hp  = Math.Max(0, Player.Hp - dmg);
+                        string crit = isCrit ? " ★ CRITICAL!" : "";
+                        result.Log.Add(new LogEntry(
+                            $"  You parry {Enemy.Name}'s attack! ({dmg} damage){crit}", LogLevel.Gold));
+                    }
+                    else
+                    {
+                        int dmg    = ComputeEnemyDamage(out bool isCrit);
+                        Player.Hp  = Math.Max(0, Player.Hp - dmg);
+                        string crit = isCrit ? " ★ CRITICAL!" : "";
+                        result.Log.Add(new LogEntry(
+                            $"  ⚡ {Enemy.Name} attacks for {dmg} damage!{crit}", LogLevel.EnemyAttack));
+                    }
                 }
 
                 EnemyCurrentResource = Math.Min(100, EnemyCurrentResource + EnemyResourceRegenPerTurn);
@@ -452,30 +477,37 @@ namespace AdventureRogueLikeForm.Logic
         private int ComputeEnemyDamage(out bool isCrit)
         {
             int baseDmg = Enemy.Atk + _rng.Next(EnemyAtkVarianceMin, EnemyAtkVarianceMax);
-            int dmg     = Math.Max(1, baseDmg - (int)(Player.Armor / (float)EnemyArmorDivisor));
-            isCrit      = _rng.Next(100) < EnemyCritChance;
+            // Enemy attacks are physical — player Armor mitigates them
+            double armorMit = _scaler.GetArmorMitigation(Player.Level, Player.Armor);
+            int dmg = Math.Max(1, (int)(baseDmg * (1.0 - armorMit)));
+            isCrit  = _rng.Next(100) < EnemyCritChance;
             if (isCrit) dmg = (int)(dmg * EnemyCritMultiplier);
             return dmg;
         }
 
-        private int CalculateDamage(int baseMin, int armor, bool isPhysical, int block = 0)
+        /// <summary>
+        /// Calculates final spell or melee damage after mitigation.
+        ///   isPhysical = true  → Armor mitigation (cap 60%)
+        ///   isPhysical = false → Block mitigation for spells (cap 60%)
+        /// </summary>
+        private int CalculateDamage(int baseDamage, bool isPhysical)
         {
-            int   variance  = (int)(baseMin * 0.25f);
-            int   raw       = baseMin + _rng.Next(-variance, variance + 1);
-            float reduction;
+            int    variance  = (int)(baseDamage * 0.25f);
+            int    raw       = baseDamage + _rng.Next(-variance, variance + 1);
+            double reduction;
 
             if (isPhysical)
             {
-                reduction = Math.Min(PhysicalMitigationCap, armor / ArmorMitigationDivisor);
+                // Physical → mitigated by Armor rating
+                reduction = _scaler.GetArmorMitigation(Player.Level, Player.Armor);
             }
             else
             {
-                float blockReduction = block / ArmorMitigationDivisor;
-                reduction = Math.Min(SpellMitigationCap,
-                    (armor / ArmorMitigationDivisor) + blockReduction);
+                // Non-physical spells → mitigated by Block rating
+                reduction = _scaler.GetBlockMitigation(Player.Level, Player.Block);
             }
 
-            return Math.Max(1, (int)(raw * (1f - reduction)));
+            return Math.Max(1, (int)(raw * (1.0 - reduction)));
         }
     }
 }

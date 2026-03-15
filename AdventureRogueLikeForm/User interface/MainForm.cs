@@ -758,10 +758,10 @@ namespace AdventureRogueLikeForm
                     if (gt.Dexterity > 0)   statGains.Add($"+{gt.Dexterity * levelsGained} Dexterity");
                     if (gt.Block > 0)       statGains.Add($"+{gt.Block * levelsGained} Block");
                     if (gt.Haste > 0)       statGains.Add($"+{gt.Haste * levelsGained} Haste");
-                    if (gt.Dodge > 0)       statGains.Add($"+{(gt.Dodge * levelsGained * 0.1f):0.#}% Dodge");
-                    if (gt.Crit > 0)        statGains.Add($"+{(gt.Crit * levelsGained * 0.1f):0.#}% Crit");
-                    if (gt.Versatility > 0) statGains.Add($"+{(gt.Versatility * levelsGained * 0.1f):0.#}% Versatility");
-                    if (gt.Mastery > 0)     statGains.Add($"+{(gt.Mastery * levelsGained * 0.1f):0.#}% Mastery");
+                    if (gt.Dodge > 0)       statGains.Add($"+{gt.Dodge * levelsGained} Dodge Rating");
+                    if (gt.Crit > 0)        statGains.Add($"+{gt.Crit * levelsGained} Crit Rating");
+                    if (gt.Versatility > 0) statGains.Add($"+{gt.Versatility * levelsGained} Versatility");
+                    if (gt.Mastery > 0)     statGains.Add($"+{gt.Mastery * levelsGained} Mastery Rating");
 
                     string statsLine = string.Join("   ", statGains);
                     Add(_pnlPostCombatContent, statsLine, 40, y, panelWidth - 40, 32,
@@ -2148,14 +2148,15 @@ namespace AdventureRogueLikeForm
                 ("Mana",          $"{p.Mana} / {p.MaxMana}"),
                 ("Armor",         p.Armor.ToString()),
                 ("Block",         p.Block.ToString()),
-                ("Crit Chance",   $"{(int)Math.Round(p.Crit * 100)}%"),
-                ("Crit Effect",   $"{p.CritEffect:F2}x"),
+                ("Crit Chance",   $"{(int)Math.Round(p.CritChance * 100)}%  [{p.CritRating} rating]"),
+                ("Crit Effect",   $"{p.CritMultiplier:F2}x  [{p.CritEffectRating} rating]"),
                 ("Haste",         p.Haste.ToString()),
-                ("Versatility",   $"{p.Versatility * 100:F1}%"),
-                ("Dodge",         $"{p.Dodge * 100:F1}%"),
-                ("Parry",         $"{p.Parry * 100:F1}%"),
-                ("Mastery",       $"{p.Mastery * 100:F1}%"),
-                ("Leech",         $"{p.Leech} ({Math.Min(35, (p.Leech / 15) * 2)}% on-hit)"),
+                ("Versatility",   $"{p.Versatility}  (linear stat)"),
+                ("Dodge",         $"{p.DodgeChance * 100:F1}%  [{p.DodgeRating} rating]"),
+                ("Parry",         $"{p.ParryChance * 100:F1}%  [{p.ParryRating} rating]"),
+                ("Mastery",       $"{p.MasteryRating} rating"),
+                ("Hit",           $"{p.HitChance * 100:F1}%  [{p.HitRating} rating]"),
+                ("Leech",         $"{p.LeechPercent * 100:F1}%  [{p.Leech} rating]"),
                 ("Strength",      p.Strength.ToString()),
                 ("Intellect",     p.Intellect.ToString()),
                 ("Dexterity",     p.Dexterity.ToString()),
