@@ -18,6 +18,7 @@ namespace AdventureRogueLikeForm
         // ── Active run state ───────────────────────────────────────────────
         private GameRun _run = null!;
         private List<Spell> _allSpells = new();
+        private ProfileStateDto _profile = new ProfileStateDto();
         private readonly Random _rng = new();
 
         // ── Screen panels ──────────────────────────────────────────────────
@@ -99,6 +100,7 @@ namespace AdventureRogueLikeForm
         private bool _debugModeEnabled;
 
         private int ScreenWidth = 1920; private int ScreenHeight = 1080;
+        private string SaveFilePath => Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Saves", "savegame.arlsave.json");
 
         // ──────────────────────────────────────────────────────────────────
         public MainForm()
@@ -118,8 +120,13 @@ namespace AdventureRogueLikeForm
 
             LoadGameData();
             BuildAllScreens();
-            InitClassSelectScreen();
-            ShowScreen(_pnlClassSelect);
+
+            // Attempt to auto-load a saved profile/run at boot.
+            if (!TryAutoLoadGame())
+            {
+                InitClassSelectScreen();
+                ShowScreen(_pnlClassSelect);
+            }
 
             Resize += (s, e) =>
             {
@@ -385,6 +392,16 @@ namespace AdventureRogueLikeForm
             btnInventory.Click += (s, e) => { _inventoryReturnScreen = _pnlMainMenu; RefreshInventory(); ShowScreen(_pnlInventory); };
             pnl.Controls.Add(btnInventory);
 
+            var btnSave = UITheme.MakeActionButton("💾 Save Run", 40, 80, 180, 40,
+                UITheme.COL_GOLD, UITheme.COL_PANEL2);
+            btnSave.Click += (s, e) => SaveCurrentGame();
+            pnl.Controls.Add(btnSave);
+
+            var btnLoad = UITheme.MakeActionButton("📂 Load Run", 230, 80, 180, 40,
+                UITheme.COL_GOLD, UITheme.COL_PANEL2);
+            btnLoad.Click += (s, e) => LoadGameFromDisk(showMessageWhenMissing: true);
+            pnl.Controls.Add(btnLoad);
+
             // Inline message label (for non-combat adventure results)
             int eventY = btn2Y + btn2H + gap;
             int eventW = ScreenWidth - 200;
@@ -440,6 +457,73 @@ namespace AdventureRogueLikeForm
             {
                 _btnDevModeToggle.Text = _debugModeEnabled ? "Dev Mode: ON" : "Dev Mode: OFF";
                 _btnDevModeToggle.ForeColor = _debugModeEnabled ? UITheme.COL_HP_GREEN : UITheme.COL_TEXT_DIM;
+            }
+        }
+
+        private bool TryAutoLoadGame()
+        {
+            DebugLogger.Log();
+            try
+            {
+                var loaded = SaveSystem.LoadFromFile(SaveFilePath, _allSpells);
+                _profile = loaded.Profile;
+
+                if (loaded.Run == null)
+                    return false;
+
+                _run = loaded.Run;
+                RefreshMainMenu();
+                ShowScreen(_pnlMainMenu);
+                return true;
+            }
+            catch
+            {
+                return false;
+            }
+        }
+
+        private void SaveCurrentGame()
+        {
+            DebugLogger.Log();
+            try
+            {
+                SaveSystem.SaveToFile(SaveFilePath, _run, _allSpells, _profile);
+                ShowEventMessage($"💾 Game saved to: {SaveFilePath}");
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show($"Failed to save game.\n\n{ex.Message}", "Save Error",
+                    MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+        }
+
+        private void LoadGameFromDisk(bool showMessageWhenMissing)
+        {
+            DebugLogger.Log();
+            try
+            {
+                var loaded = SaveSystem.LoadFromFile(SaveFilePath, _allSpells);
+                _profile = loaded.Profile;
+
+                if (loaded.Run == null)
+                {
+                    if (showMessageWhenMissing)
+                    {
+                        MessageBox.Show("No active run found in the save file.", "Load Game",
+                            MessageBoxButtons.OK, MessageBoxIcon.Information);
+                    }
+                    return;
+                }
+
+                _run = loaded.Run;
+                RefreshMainMenu();
+                ShowScreen(_pnlMainMenu);
+                ShowEventMessage("📂 Save loaded successfully.");
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show($"Failed to load game.\n\n{ex.Message}", "Load Error",
+                    MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
         }
 
