@@ -18,10 +18,14 @@ namespace AdventureRogueLikeForm
         // ── Active run state ───────────────────────────────────────────────
         private GameRun _run = null!;
         private List<Spell> _allSpells = new();
+        private ProfileStateDto _profile = new ProfileStateDto();
         private readonly Random _rng = new();
 
         // ── Screen panels ──────────────────────────────────────────────────
         private Panel _pnlClassSelect = null!;
+        private Panel _pnlTitleMenu = null!;
+        private Panel _pnlLoadSaves = null!;
+        private Panel _pnlSettings = null!;
         private Panel _pnlMainMenu = null!;
         private Panel _pnlPostCombat = null!;
         private Panel _pnlRest = null!;
@@ -91,6 +95,8 @@ namespace AdventureRogueLikeForm
         private bool _debugModeEnabled;
 
         private int ScreenWidth = 1920; private int ScreenHeight = 1080;
+        private int _activeSaveSlot = 1;
+        private string SaveFilePath => GetSavePath(_activeSaveSlot);
 
         // ──────────────────────────────────────────────────────────────────
         public MainForm()
@@ -110,8 +116,7 @@ namespace AdventureRogueLikeForm
 
             LoadGameData();
             BuildAllScreens();
-            InitClassSelectScreen();
-            ShowScreen(_pnlClassSelect);
+            ShowScreen(_pnlTitleMenu);
 
             Resize += (s, e) =>
             {
@@ -155,6 +160,182 @@ namespace AdventureRogueLikeForm
                     }
                 }
             };
+        }
+
+        private string GetSavePath(int slot)
+        {
+            DebugLogger.Log();
+            slot = Math.Clamp(slot, 1, 3);
+            return Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Saves", $"save_slot_{slot}.arlsave.json");
+        }
+
+        private bool HasAnySaveFile()
+        {
+            DebugLogger.Log();
+            for (int i = 1; i <= 3; i++)
+                if (File.Exists(GetSavePath(i))) return true;
+            return false;
+        }
+
+        private int FirstEmptySaveSlotOrDefault()
+        {
+            DebugLogger.Log();
+            for (int i = 1; i <= 3; i++)
+                if (!File.Exists(GetSavePath(i))) return i;
+            return 1;
+        }
+
+        private Panel BuildTitleMenuScreen()
+        {
+            DebugLogger.Log();
+            var pnl = MakeScreenPanel();
+
+            AddTitle(pnl, "⚔  ADVENTURE ROGUE-LIKE", 70);
+
+            var lblSub = UITheme.MakeLabel(
+                "Choose an option to begin.",
+                0, 170, ScreenWidth, 40,
+                new Font("Segoe UI", 16f, FontStyle.Italic),
+                UITheme.COL_TEXT_DIM, ContentAlignment.MiddleCenter);
+            pnl.Controls.Add(lblSub);
+
+            var btnPlay = UITheme.MakeActionButton("▶  Play", 760, 280, 400, 70,
+                UITheme.COL_GOLD, UITheme.COL_PANEL2);
+            btnPlay.Click += (s, e) =>
+            {
+                _activeSaveSlot = FirstEmptySaveSlotOrDefault();
+                _profile = SaveSystem.LoadFromFile(GetSavePath(_activeSaveSlot), _allSpells).Profile;
+                InitClassSelectScreen();
+                ShowScreen(_pnlClassSelect);
+            };
+            pnl.Controls.Add(btnPlay);
+
+            var btnLoad = UITheme.MakeActionButton("📂  Load Save", 760, 380, 400, 70,
+                UITheme.COL_GOLD, UITheme.COL_PANEL2);
+            btnLoad.Click += (s, e) =>
+            {
+                if (!HasAnySaveFile())
+                {
+                    MessageBox.Show("No save files found. Start a new run with Play.", "Load Save",
+                        MessageBoxButtons.OK, MessageBoxIcon.Information);
+                    return;
+                }
+                RefreshLoadSaveButtons();
+                ShowScreen(_pnlLoadSaves);
+            };
+            pnl.Controls.Add(btnLoad);
+
+            var btnSettings = UITheme.MakeActionButton("⚙  Settings", 760, 480, 400, 70,
+                UITheme.COL_GOLD, UITheme.COL_PANEL2);
+            btnSettings.Click += (s, e) => ShowScreen(_pnlSettings);
+            pnl.Controls.Add(btnSettings);
+
+            var btnExit = UITheme.MakeActionButton("✖  Exit", 760, 580, 400, 70,
+                UITheme.COL_RED_LIGHT, UITheme.COL_PANEL2);
+            btnExit.Click += (s, e) => Close();
+            pnl.Controls.Add(btnExit);
+
+            return pnl;
+        }
+
+        private readonly List<Button> _btnLoadSlots = new List<Button>();
+
+        private Panel BuildLoadSavesScreen()
+        {
+            DebugLogger.Log();
+            var pnl = MakeScreenPanel();
+            AddTitle(pnl, "📂  LOAD SAVE", 50);
+
+            _btnLoadSlots.Clear();
+            for (int i = 1; i <= 3; i++)
+            {
+                int slot = i;
+                var btn = UITheme.MakeActionButton($"Slot {slot}", 660, 210 + ((i - 1) * 110), 600, 80,
+                    UITheme.COL_GOLD, UITheme.COL_PANEL2);
+                btn.Click += (s, e) => LoadFromSlot(slot);
+                _btnLoadSlots.Add(btn);
+                pnl.Controls.Add(btn);
+            }
+
+            var btnBack = UITheme.MakeActionButton("← Back", 40, 30, 140, 40,
+                UITheme.COL_GOLD, UITheme.COL_PANEL2);
+            btnBack.Click += (s, e) => ShowScreen(_pnlTitleMenu);
+            pnl.Controls.Add(btnBack);
+
+            return pnl;
+        }
+
+        private Panel BuildSettingsScreen()
+        {
+            DebugLogger.Log();
+            var pnl = MakeScreenPanel();
+            AddTitle(pnl, "⚙  SETTINGS", 50);
+
+            var lbl = UITheme.MakeLabel(
+                "Settings are coming soon.",
+                0, 250, ScreenWidth, 50,
+                new Font("Segoe UI", 18f, FontStyle.Italic),
+                UITheme.COL_TEXT_DIM, ContentAlignment.MiddleCenter);
+            pnl.Controls.Add(lbl);
+
+            var btnBack = UITheme.MakeActionButton("← Back", 40, 30, 140, 40,
+                UITheme.COL_GOLD, UITheme.COL_PANEL2);
+            btnBack.Click += (s, e) => ShowScreen(_pnlTitleMenu);
+            pnl.Controls.Add(btnBack);
+
+            return pnl;
+        }
+
+        private void RefreshLoadSaveButtons()
+        {
+            DebugLogger.Log();
+            for (int i = 1; i <= 3; i++)
+            {
+                if (i - 1 >= _btnLoadSlots.Count) break;
+                string path = GetSavePath(i);
+                bool exists = File.Exists(path);
+                string stamp = exists ? File.GetLastWriteTime(path).ToString("yyyy-MM-dd HH:mm") : "Empty";
+                _btnLoadSlots[i - 1].Text = exists
+                    ? $"Slot {i}  •  {stamp}"
+                    : $"Slot {i}  •  Empty";
+                _btnLoadSlots[i - 1].ForeColor = exists ? UITheme.COL_GOLD : UITheme.COL_TEXT_DIM;
+            }
+        }
+
+        private void LoadFromSlot(int slot)
+        {
+            DebugLogger.Log();
+            string path = GetSavePath(slot);
+            if (!File.Exists(path))
+            {
+                MessageBox.Show($"Save slot {slot} is empty.", "Load Save",
+                    MessageBoxButtons.OK, MessageBoxIcon.Information);
+                return;
+            }
+
+            try
+            {
+                _activeSaveSlot = slot;
+                var loaded = SaveSystem.LoadFromFile(path, _allSpells);
+                _profile = loaded.Profile;
+
+                if (loaded.Run == null)
+                {
+                    MessageBox.Show($"Slot {slot} does not contain an active run.", "Load Save",
+                        MessageBoxButtons.OK, MessageBoxIcon.Information);
+                    return;
+                }
+
+                _run = loaded.Run;
+                RefreshMainMenu();
+                ShowScreen(_pnlMainMenu);
+                ShowEventMessage($"📂 Loaded Save Slot {slot}.");
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show($"Failed to load slot {slot}.\n\n{ex.Message}", "Load Error",
+                    MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
         }
 
         // ══════════════════════════════════════════════════════════════════
@@ -204,6 +385,9 @@ namespace AdventureRogueLikeForm
         private void BuildAllScreens()
         {
             DebugLogger.Log();
+            _pnlTitleMenu = BuildTitleMenuScreen();
+            _pnlLoadSaves = BuildLoadSavesScreen();
+            _pnlSettings = BuildSettingsScreen();
             _pnlClassSelect = BuildClassSelectScreen();
             _pnlMainMenu = BuildMainMenuScreen();
             _pnlPostCombat = BuildPostCombatScreen();
@@ -215,6 +399,7 @@ namespace AdventureRogueLikeForm
             _pnlRunEnd = BuildRunEndScreen();
 
             foreach (var p in new[] {
+                _pnlTitleMenu, _pnlLoadSaves, _pnlSettings,
                 _pnlClassSelect, _pnlMainMenu, _pnlPostCombat, _pnlRest,
                 _pnlInventory, _pnlSpellBook, _pnlStats, _pnlBossIntro, _pnlRunEnd })
             {
@@ -376,6 +561,20 @@ namespace AdventureRogueLikeForm
             btnInventory.Click += (s, e) => { _inventoryReturnScreen = _pnlMainMenu; RefreshInventory(); ShowScreen(_pnlInventory); };
             pnl.Controls.Add(btnInventory);
 
+            var btnSave = UITheme.MakeActionButton("💾 Save Run", 40, 80, 180, 40,
+                UITheme.COL_GOLD, UITheme.COL_PANEL2);
+            btnSave.Click += (s, e) => SaveCurrentGame();
+            pnl.Controls.Add(btnSave);
+
+            var btnLoad = UITheme.MakeActionButton("📂 Load Slot", 230, 80, 180, 40,
+                UITheme.COL_GOLD, UITheme.COL_PANEL2);
+            btnLoad.Click += (s, e) =>
+            {
+                RefreshLoadSaveButtons();
+                ShowScreen(_pnlLoadSaves);
+            };
+            pnl.Controls.Add(btnLoad);
+
             // Inline message label (for non-combat adventure results)
             int eventY = btn2Y + btn2H + gap;
             int eventW = ScreenWidth - 200;
@@ -431,6 +630,28 @@ namespace AdventureRogueLikeForm
             {
                 _btnDevModeToggle.Text = _debugModeEnabled ? "Dev Mode: ON" : "Dev Mode: OFF";
                 _btnDevModeToggle.ForeColor = _debugModeEnabled ? UITheme.COL_HP_GREEN : UITheme.COL_TEXT_DIM;
+            }
+        }
+
+        private void SaveCurrentGame()
+        {
+            DebugLogger.Log();
+            if (_run == null)
+            {
+                MessageBox.Show("No active run to save.", "Save Game",
+                    MessageBoxButtons.OK, MessageBoxIcon.Information);
+                return;
+            }
+
+            try
+            {
+                SaveSystem.SaveToFile(SaveFilePath, _run, _allSpells, _profile);
+                ShowEventMessage($"💾 Saved to Slot {_activeSaveSlot}: {SaveFilePath}");
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show($"Failed to save game.\n\n{ex.Message}", "Save Error",
+                    MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
         }
 
@@ -1557,8 +1778,7 @@ namespace AdventureRogueLikeForm
             {
                 _run = null!;
                 _lastUnlockedClass = null;
-                InitClassSelectScreen(); // re-roll the class choices
-                ShowScreen(_pnlClassSelect);
+                ShowScreen(_pnlTitleMenu);
             };
             pnl.Controls.Add(btnNewRun);
             // Footer bar at the bottom (always visible)
@@ -1576,11 +1796,10 @@ namespace AdventureRogueLikeForm
 
             btnDone.Click += (s, e) =>
             {
-                // Go back to class select (new run flow)
+                // Go back to title menu
                 _run = null!;
                 _lastUnlockedClass = null;
-                InitClassSelectScreen();
-                ShowScreen(_pnlClassSelect);
+                ShowScreen(_pnlTitleMenu);
             };
 
             footer.Controls.Add(btnDone);
