@@ -52,9 +52,9 @@ namespace AdventureRogueLikeForm.Logic
                                 continue;
                             }
                             int armor = int.Parse(itemData[4].Trim());
-                            float crit = float.Parse(itemData[5].Trim());
+                            int crit = int.Parse(itemData[5].Trim());
                             int haste = int.Parse(itemData[6].Trim());
-                            float versatility = float.Parse(itemData[7].Trim());
+                            int versatility = int.Parse(itemData[7].Trim());
                             items.Add(new Gear(itemName, description, value, armor, crit, haste, versatility));
                             break;
                         case "Potion":

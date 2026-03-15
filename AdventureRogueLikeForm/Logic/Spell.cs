@@ -69,6 +69,21 @@ namespace AdventureRogueLikeForm.Logic
         public string CrowdControlEffect { get; set; } = default!;  // Example: "Stun", "Fear", etc.
         public int? CrowdControlDuration { get; set; }  // Duration in turns for CC
 
+        // ── Secondary effect / mastery ────────────────────────────────────
+        /// <summary>
+        /// True if this spell has a secondary proc effect that mastery can enhance.
+        /// Mastery logic (CombatStatScaler.GetFinalMasteryProcChance) must ONLY be
+        /// called for spells where this is true.
+        /// </summary>
+        public bool HasSecondaryEffect { get; set; }
+
+        /// <summary>
+        /// The spell's base chance to trigger its secondary effect (0.0–1.0 decimal),
+        /// before mastery bonus is applied.
+        /// Only meaningful when HasSecondaryEffect == true.
+        /// </summary>
+        public double BaseSecondaryProcChance { get; set; }
+
         // Data-driven hooks for future flexible spell effects/requirements.
         // Current combat logic does not evaluate these yet.
         public List<SpellEffectData> Effects { get; set; } = new List<SpellEffectData>();

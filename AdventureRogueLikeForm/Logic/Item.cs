@@ -44,20 +44,20 @@ namespace AdventureRogueLikeForm.Logic
     public class Gear : Item
     {
         public int Armor { get; set; }
-        public float Crit { get; set; }
+        public int CritRating { get; set; }
         public int Haste { get; set; }
-        public float Versatility { get; set; }
+        public int Versatility { get; set; }
         public string? WeaponClass { get; set; }  // null = not a weapon; otherwise class restriction
         public string Material { get; set; } = default!;     // "Cloth","Leather","Mail","Plate"
         // Add other stat modifiers like Mastery, Block, Dodge, etc.
 
         // Constructor for Gear
-        public Gear(string itemName, string description, int value, int armor, float crit, int haste, float versatility)
+        public Gear(string itemName, string description, int value, int armor, int critRating, int haste, int versatility)
             : base(itemName, description, value)
         {
             DebugLogger.Log();
             Armor = armor;
-            Crit = crit;
+            CritRating = critRating;
             Haste = haste;
             Versatility = versatility;
         }
@@ -66,10 +66,10 @@ namespace AdventureRogueLikeForm.Logic
         public override void EquipItem(Character character)
         {
             DebugLogger.Log();
-            character.Armor += Armor;
-            character.Crit += Crit;
-            character.Haste += Haste;
-            character.Versatility += Versatility;
+            character.Armor      += Armor;
+            character.CritRating += CritRating;
+            character.Haste      += Haste;
+            character.Versatility+= Versatility;
             IsEquipped = true;
             Console.WriteLine($"{ItemName} equipped, player stats updated.");
         }
@@ -80,10 +80,10 @@ namespace AdventureRogueLikeForm.Logic
             DebugLogger.Log();
             if (IsEquipped)
             {
-                character.Armor -= Armor;
-                character.Crit -= Crit;
-                character.Haste -= Haste;
-                character.Versatility -= Versatility;
+                character.Armor      -= Armor;
+                character.CritRating -= CritRating;
+                character.Haste      -= Haste;
+                character.Versatility-= Versatility;
                 IsEquipped = false;
                 Console.WriteLine($"{ItemName} unequipped, player stats reverted.");
             }
@@ -131,13 +131,13 @@ namespace AdventureRogueLikeForm.Logic
                 switch (buff.Key)
                 {
                     case "Crit":
-                        character.Crit += buff.Value;
+                        character.CritRating += (int)buff.Value;
                         break;
                     case "Haste":
                         character.Haste += (int)buff.Value;
                         break;
                     case "Versatility":
-                        character.Versatility += buff.Value;
+                        character.Versatility += (int)buff.Value;
                         break;
                     // Add more buffs as needed
                 }

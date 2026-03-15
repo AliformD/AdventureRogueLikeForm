@@ -145,26 +145,27 @@ namespace AdventureRogueLikeForm.Logic
             if (def?.BaseStats != null)
             {
                 var b = def.BaseStats;
-                c.MaxHp      = b.MaxHp;      c.Hp      = b.MaxHp;
-                c.MaxMana    = b.MaxMana;     c.Mana    = b.MaxMana;
-                c.Armor      = b.Armor;
-                c.Speed      = b.Speed;
-                c.Crit       = b.Crit;
-                c.CritEffect = b.CritEffect;
-                c.Dodge      = b.Dodge;
-                c.Parry      = b.Parry;
-                c.Block      = b.Block;
-                c.Mastery    = b.Mastery;
-                c.Haste      = b.Haste;
-                c.Versatility= b.Versatility;
-                c.Leech      = b.Leech;
-                c.ManaRegen  = b.ManaRegen;
-                c.HpRegen    = b.HpRegen;
-                c.Spirit     = b.Spirit;
-                c.Intellect  = b.Intellect;
-                c.Strength   = b.Strength;
-                c.Dexterity  = b.Dexterity;
-                c.GrowthTemplate = def.LevelUpGrowth;
+                c.MaxHp           = b.MaxHp;      c.Hp      = b.MaxHp;
+                c.MaxMana         = b.MaxMana;     c.Mana    = b.MaxMana;
+                c.Armor           = b.Armor;
+                c.Speed           = b.Speed;
+                c.CritRating      = b.Crit;
+                c.CritEffectRating= b.CritEffect;
+                c.DodgeRating     = b.Dodge;
+                c.ParryRating     = b.Parry;
+                c.Block           = b.Block;
+                c.MasteryRating   = b.Mastery;
+                c.Haste           = b.Haste;
+                c.Versatility     = b.Versatility;
+                c.Leech           = b.Leech;
+                c.ManaRegen       = b.ManaRegen;
+                c.HpRegen         = b.HpRegen;
+                c.Spirit          = b.Spirit;
+                c.Intellect       = b.Intellect;
+                c.Strength        = b.Strength;
+                c.Dexterity       = b.Dexterity;
+                c.HitRating       = b.HitRating;
+                c.GrowthTemplate  = def.LevelUpGrowth;
                 c.UpdateCombatStats();
                 Console.WriteLine($"[GameRun] {className} stats loaded from ClassDefinitions.json");
             }
@@ -174,41 +175,42 @@ namespace AdventureRogueLikeForm.Logic
                 Console.WriteLine($"[GameRun] WARNING: No JSON definition found for '{className}'. Using hardcoded fallback.");
                 switch (className)
                 {
+                    // Fallback uses 0 for all rating stats — scaler floors handle the baseline.
                     case "Warrior":
                         c.MaxHp = 175; c.Hp = 175; c.MaxMana = 40;  c.Mana = 40;
-                        c.Armor = 8;   c.Speed = 8f;  c.Crit = 0.05f; c.CritEffect = 1.25f;
+                        c.Armor = 8;   c.Speed = 8f;
                         break;
                     case "Mage":
                         c.MaxHp = 110; c.Hp = 110; c.MaxMana = 200; c.Mana = 200;
-                        c.Armor = 1;   c.Speed = 9f;  c.Crit = 0.10f; c.CritEffect = 1.25f;
+                        c.Armor = 1;   c.Speed = 9f;
                         break;
                     case "Rogue":
                         c.MaxHp = 135; c.Hp = 135; c.MaxMana = 100; c.Mana = 100;
-                        c.Armor = 3;   c.Speed = 14f; c.Crit = 0.08f; c.CritEffect = 1.25f;
+                        c.Armor = 3;   c.Speed = 14f;
                         break;
                     case "Shaman":
                         c.MaxHp = 160; c.Hp = 160; c.MaxMana = 140; c.Mana = 140;
-                        c.Armor = 6;   c.Speed = 14f; c.Crit = 0.08f; c.CritEffect = 1.25f;
+                        c.Armor = 6;   c.Speed = 14f;
                         break;
                     case "Hunter":
                         c.MaxHp = 140; c.Hp = 140; c.MaxMana = 100; c.Mana = 100;
-                        c.Armor = 5;   c.Speed = 14f; c.Crit = 0.08f; c.CritEffect = 1.25f;
+                        c.Armor = 5;   c.Speed = 14f;
                         break;
                     case "Warlock":
                         c.MaxHp = 120; c.Hp = 120; c.MaxMana = 100; c.Mana = 100;
-                        c.Armor = 4;   c.Speed = 14f; c.Crit = 0.08f; c.CritEffect = 1.25f;
+                        c.Armor = 4;   c.Speed = 14f;
                         break;
                     case "Priest":
                         c.MaxHp = 150; c.Hp = 150; c.MaxMana = 150; c.Mana = 150;
-                        c.Armor = 7;   c.Speed = 14f; c.Crit = 0.08f; c.CritEffect = 1.25f;
+                        c.Armor = 7;   c.Speed = 14f;
                         break;
                     case "Paladin":
                         c.MaxHp = 160; c.Hp = 160; c.MaxMana = 100; c.Mana = 100;
-                        c.Armor = 10;  c.Speed = 14f; c.Crit = 0.08f; c.CritEffect = 1.25f;
+                        c.Armor = 10;  c.Speed = 14f;
                         break;
                     default: // Monk
                         c.MaxHp = 140; c.Hp = 140; c.MaxMana = 115; c.Mana = 115;
-                        c.Armor = 5;   c.Speed = 10f; c.Crit = 0.03f; c.CritEffect = 1.25f;
+                        c.Armor = 5;   c.Speed = 10f;
                         break;
                 }
             }

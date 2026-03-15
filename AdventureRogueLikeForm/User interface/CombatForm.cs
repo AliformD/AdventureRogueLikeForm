@@ -824,7 +824,7 @@ namespace AdventureRogueLikeForm
             }
 
             // Stats strip
-            lblStats.Text = $"SPD: {player.EffectiveSpeed:F0}  |  CRIT: {(int)(player.Crit * 100)}%  |  ARMOR: {player.Armor}  |  Enemy SPD: {enemy.Spd}";
+            lblStats.Text = $"SPD: {player.EffectiveSpeed:F0}  |  CRIT: {(int)(player.CritChance * 100)}%  |  ARMOR: {player.Armor}  |  Enemy SPD: {enemy.Spd}";
 
             // Player panel border glow
             pnlPlayer.BackColor = _playerInputEnabled && _engine.CombatActive
