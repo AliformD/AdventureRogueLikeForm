@@ -23,6 +23,7 @@ namespace AdventureRogueLikeForm
 
         // ── Screen panels ──────────────────────────────────────────────────
         private Panel _pnlClassSelect = null!;
+        private Panel _pnlStartup = null!;
         private Panel _pnlMainMenu = null!;
         private Panel _pnlPostCombat = null!;
         private Panel _pnlRest = null!;
@@ -48,6 +49,7 @@ namespace AdventureRogueLikeForm
         private Button _btnBossFight = null!;
         private Label _lblRunEndSummary = null!;
         private Button _btnDevModeToggle = null!;
+        private Button _btnStartupContinue = null!;
         private string? _lastUnlockedClass;
 
         // Shop UI fields
@@ -122,11 +124,9 @@ namespace AdventureRogueLikeForm
             BuildAllScreens();
 
             // Attempt to auto-load a saved profile/run at boot.
-            if (!TryAutoLoadGame())
-            {
-                InitClassSelectScreen();
-                ShowScreen(_pnlClassSelect);
-            }
+            TryAutoLoadGame();
+            RefreshStartupScreen();
+            ShowScreen(_pnlStartup);
 
             Resize += (s, e) =>
             {
@@ -220,6 +220,7 @@ namespace AdventureRogueLikeForm
         {
             DebugLogger.Log();
             _pnlClassSelect = BuildClassSelectScreen();
+            _pnlStartup = BuildStartupScreen();
             _pnlMainMenu = BuildMainMenuScreen();
             _pnlPostCombat = BuildPostCombatScreen();
             _pnlRest = BuildRestScreen();
@@ -231,7 +232,7 @@ namespace AdventureRogueLikeForm
             _pnlShop = BuildShopScreen();
 
             foreach (var p in new[] {
-                _pnlClassSelect, _pnlMainMenu, _pnlPostCombat, _pnlRest,
+                _pnlClassSelect, _pnlStartup, _pnlMainMenu, _pnlPostCombat, _pnlRest,
                 _pnlInventory, _pnlSpellBook, _pnlStats, _pnlBossIntro, _pnlRunEnd, _pnlShop })
             {
                 p.Dock = DockStyle.Fill;
@@ -324,6 +325,64 @@ namespace AdventureRogueLikeForm
             ShowScreen(_pnlMainMenu);
         }
 
+        private Panel BuildStartupScreen()
+        {
+            DebugLogger.Log();
+            var pnl = MakeScreenPanel();
+
+            AddTitle(pnl, "⚔  ADVENTURE ROGUE-LIKE", 20);
+
+            var sep = new Panel { BackColor = UITheme.COL_BORDER, Location = new Point(0, 120), Size = new Size(ScreenWidth, 4) };
+            pnl.Controls.Add(sep);
+
+            var lblSub = UITheme.MakeLabel(
+                "Start a new run, load a save, or continue your current in-memory run.",
+                160, 160, ScreenWidth - 320, 45, new Font("Segoe UI", 14f, FontStyle.Italic),
+                UITheme.COL_TEXT_DIM, ContentAlignment.MiddleCenter);
+            pnl.Controls.Add(lblSub);
+
+            _btnStartupContinue = MakeBigButton("▶  Continue Run",
+                "Return to your active run.", 220, 250, 700, 220,
+                UITheme.COL_HP_GREEN, UITheme.COL_PANEL2);
+            _btnStartupContinue.Click += (s, e) =>
+            {
+                if (_run == null) return;
+                RefreshMainMenu();
+                ShowScreen(_pnlMainMenu);
+            };
+            pnl.Controls.Add(_btnStartupContinue);
+
+            var btnNewGame = MakeBigButton("✨  New Game",
+                "Start a brand-new run (replaces current in-memory run once class is chosen).", 1000, 250, 700, 220,
+                UITheme.COL_GOLD, UITheme.COL_PANEL2);
+            btnNewGame.Click += (s, e) =>
+            {
+                InitClassSelectScreen();
+                ShowScreen(_pnlClassSelect);
+            };
+            pnl.Controls.Add(btnNewGame);
+
+            var btnLoad = UITheme.MakeActionButton("📂 Load Run", 40, 80, 180, 40,
+                UITheme.COL_GOLD, UITheme.COL_PANEL2);
+            btnLoad.Click += (s, e) => LoadRunFromStartup(showMessageWhenMissing: true);
+            pnl.Controls.Add(btnLoad);
+
+            return pnl;
+        }
+
+        private void RefreshStartupScreen()
+        {
+            DebugLogger.Log();
+            if (_btnStartupContinue == null) return;
+
+            bool hasRun = _run != null;
+            _btnStartupContinue.Enabled = hasRun;
+            _btnStartupContinue.ForeColor = hasRun ? UITheme.COL_HP_GREEN : UITheme.COL_TEXT_DIM;
+            _btnStartupContinue.Text = hasRun
+                ? "▶  Continue Run\nReturn to your active run."
+                : "▶  Continue Run\nNo active run loaded.";
+        }
+
         // ── MAIN MENU ─────────────────────────────────────────────────────
         private Panel BuildMainMenuScreen()
         {
@@ -397,10 +456,14 @@ namespace AdventureRogueLikeForm
             btnSave.Click += (s, e) => SaveCurrentGame();
             pnl.Controls.Add(btnSave);
 
-            var btnLoad = UITheme.MakeActionButton("📂 Load Run", 230, 80, 180, 40,
+            var btnReturnToStartup = UITheme.MakeActionButton("↩ Return to Main Menu", 230, 80, 250, 40,
                 UITheme.COL_GOLD, UITheme.COL_PANEL2);
-            btnLoad.Click += (s, e) => LoadGameFromDisk(showMessageWhenMissing: true);
-            pnl.Controls.Add(btnLoad);
+            btnReturnToStartup.Click += (s, e) =>
+            {
+                RefreshStartupScreen();
+                ShowScreen(_pnlStartup);
+            };
+            pnl.Controls.Add(btnReturnToStartup);
 
             // Inline message label (for non-combat adventure results)
             int eventY = btn2Y + btn2H + gap;
@@ -472,8 +535,6 @@ namespace AdventureRogueLikeForm
                     return false;
 
                 _run = loaded.Run;
-                RefreshMainMenu();
-                ShowScreen(_pnlMainMenu);
                 return true;
             }
             catch
@@ -497,7 +558,7 @@ namespace AdventureRogueLikeForm
             }
         }
 
-        private void LoadGameFromDisk(bool showMessageWhenMissing)
+        private void LoadRunFromStartup(bool showMessageWhenMissing)
         {
             DebugLogger.Log();
             try
@@ -517,6 +578,7 @@ namespace AdventureRogueLikeForm
 
                 _run = loaded.Run;
                 RefreshMainMenu();
+                RefreshStartupScreen();
                 ShowScreen(_pnlMainMenu);
                 ShowEventMessage("📂 Save loaded successfully.");
             }
