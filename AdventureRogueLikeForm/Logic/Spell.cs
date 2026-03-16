@@ -22,6 +22,17 @@ namespace AdventureRogueLikeForm.Logic
         public string Description { get; set; } = "";
     }
 
+    public class SpellPassiveModifierData
+    {
+        public string Name { get; set; } = "";
+        public string TriggerEventType { get; set; } = "";
+        public float ProcChance { get; set; } = 1.0f;
+        public bool ConsumeStack { get; set; }
+        public int RefreshDurationTurns { get; set; }
+        public int ReduceCooldownTurns { get; set; }
+        public string TargetSpellId { get; set; } = "";
+    }
+
     public class Spell
     {
         // Stable identifier for save/load.
@@ -85,9 +96,10 @@ namespace AdventureRogueLikeForm.Logic
         public double BaseSecondaryProcChance { get; set; }
 
         // Data-driven hooks for future flexible spell effects/requirements.
-        // Current combat logic does not evaluate these yet.
+        // Combat logic now evaluates Conditions, and passive modifiers can react to combat events.
         public List<SpellEffectData> Effects { get; set; } = new List<SpellEffectData>();
         public List<SpellConditionData> Conditions { get; set; } = new List<SpellConditionData>();
+        public List<SpellPassiveModifierData> PassiveModifiers { get; set; } = new List<SpellPassiveModifierData>();
 
         // Minimum character level required to unlock / display this spell
         public int UnlockLevel { get; set; } = 1;
