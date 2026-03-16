@@ -86,7 +86,16 @@ namespace AdventureRogueLikeForm.Logic
         public List<ActiveEffect> EnemyEffects        { get; private set; } = new();
 
         // Internal RNG shared across the engine.
-        private readonly Random _rng = new Random();
+        private readonly Random _rng;
+
+        public CombatEngine() : this(new Random()) { }
+
+        internal CombatEngine(int rngSeed) : this(new Random(rngSeed)) { }
+
+        internal CombatEngine(Random rng)
+        {
+            _rng = rng;
+        }
 
         // ── Initialization ───────────────────────────────────────────────
         /// <summary>
@@ -152,7 +161,15 @@ namespace AdventureRogueLikeForm.Logic
                     bool isPhysical = spell.SpellRange == "Melee";
                     int  scalingStat = isPhysical ? Player.AttackPower : Player.SpellPower;
                     int  baseDamage  = spell.Damage.Value + (int)(spell.ScalingModifier * scalingStat);
-                    int  dmg         = CalculateDamage(baseDamage, isPhysical);
+                    int  enemyDefensiveLevel = GetEnemyDefensiveLevel();
+                    int  enemyArmorRating    = GetEnemyArmorRating();
+                    int  enemyBlockRating    = GetEnemyBlockRating();
+                    int  dmg                 = CalculateDamage(
+                        baseDamage,
+                        isPhysical,
+                        enemyDefensiveLevel,
+                        enemyArmorRating,
+                        enemyBlockRating);
 
                     // Crit roll — scaled from CritRating
                     double critChance = _scaler.GetCritChance(Player.Level, Player.CritRating);
@@ -474,12 +491,33 @@ namespace AdventureRogueLikeForm.Logic
             return log;
         }
 
+
+        private int GetEnemyDefensiveLevel()
+        {
+            // Enemy does not currently expose a level; use player level as encounter-level proxy.
+            return Math.Max(1, Player.Level);
+        }
+
+        private int GetEnemyArmorRating()
+        {
+            // Enemy.Def is a broad defensive stat; map it to armor/block buckets used by the scaler.
+            return Math.Max(0, Enemy.Def * EnemyArmorDivisor);
+        }
+
+        private int GetEnemyBlockRating()
+        {
+            return GetEnemyArmorRating();
+        }
+
         private int ComputeEnemyDamage(out bool isCrit)
         {
             int baseDmg = Enemy.Atk + _rng.Next(EnemyAtkVarianceMin, EnemyAtkVarianceMax);
-            // Enemy attacks are physical — player Armor mitigates them
-            double armorMit = _scaler.GetArmorMitigation(Player.Level, Player.Armor);
-            int dmg = Math.Max(1, (int)(baseDmg * (1.0 - armorMit)));
+            int dmg = CalculateDamage(
+                baseDmg,
+                isPhysical: true,
+                defenderLevel: Player.Level,
+                defenderArmor: Player.Armor,
+                defenderBlock: Player.Block);
             isCrit  = _rng.Next(100) < EnemyCritChance;
             if (isCrit) dmg = (int)(dmg * EnemyCritMultiplier);
             return dmg;
@@ -490,7 +528,12 @@ namespace AdventureRogueLikeForm.Logic
         ///   isPhysical = true  → Armor mitigation (cap 60%)
         ///   isPhysical = false → Block mitigation for spells (cap 60%)
         /// </summary>
-        private int CalculateDamage(int baseDamage, bool isPhysical)
+        private int CalculateDamage(
+            int baseDamage,
+            bool isPhysical,
+            int defenderLevel,
+            int defenderArmor,
+            int defenderBlock)
         {
             int    variance  = (int)(baseDamage * 0.25f);
             int    raw       = baseDamage + _rng.Next(-variance, variance + 1);
@@ -499,15 +542,25 @@ namespace AdventureRogueLikeForm.Logic
             if (isPhysical)
             {
                 // Physical → mitigated by Armor rating
-                reduction = _scaler.GetArmorMitigation(Player.Level, Player.Armor);
+                reduction = _scaler.GetArmorMitigation(defenderLevel, defenderArmor);
             }
             else
             {
                 // Non-physical spells → mitigated by Block rating
-                reduction = _scaler.GetBlockMitigation(Player.Level, Player.Block);
+                reduction = _scaler.GetBlockMitigation(defenderLevel, defenderBlock);
             }
 
             return Math.Max(1, (int)(raw * (1.0 - reduction)));
+        }
+
+        internal int CalculateDamageForTesting(
+            int baseDamage,
+            bool isPhysical,
+            int defenderLevel,
+            int defenderArmor,
+            int defenderBlock)
+        {
+            return CalculateDamage(baseDamage, isPhysical, defenderLevel, defenderArmor, defenderBlock);
         }
     }
 }
