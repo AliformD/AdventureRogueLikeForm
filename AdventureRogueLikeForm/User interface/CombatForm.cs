@@ -875,7 +875,7 @@ namespace AdventureRogueLikeForm
             fill.BackColor = pct > 0.5f ? COL_HP_GREEN : pct > 0.25f ? COL_HP_ORANGE : COL_HP_RED_BAR;
         }
 
-        private void UpdateEffectBadges(FlowLayoutPanel container, List<ActiveEffect> effects)
+        private void UpdateEffectBadges(FlowLayoutPanel container, List<EffectInstance> effects)
         {
             DebugLogger.Log();
             container.Controls.Clear();
@@ -883,7 +883,7 @@ namespace AdventureRogueLikeForm
             {
                 var badge = new Label
                 {
-                    Text = $"{fx.Name} ({fx.TurnsLeft}t)",
+                    Text = $"{fx.Name} ({fx.RemainingTurns}t)",
                     AutoSize = true,
                     Padding = new Padding(4, 2, 4, 2),
                     Font = new Font("Segoe UI", 7.5f),

@@ -28,23 +28,84 @@ namespace AdventureRogueLikeForm.Logic
         public bool           NotEnoughMana { get; set; }   // cast blocked; player keeps their turn
     }
 
-    // ── Active effect (DoT / HoT / CC) ────────────────────────────────────
-    public class ActiveEffect
+    public enum EffectType
     {
-        public string Name;
-        public string Type;      // "dot", "hot", "cc"
-        public int    Magnitude;
-        public int    TurnsLeft;
-        public bool   IsBuff;
+        DamageOverTime,
+        HealOverTime,
+        CrowdControl,
+        Status
+    }
 
-        public ActiveEffect(string name, string type, int magnitude, int turns, bool isBuff)
+    public enum EffectStackingRule
+    {
+        Independent,
+        RefreshDuration,
+        Replace
+    }
+
+    public enum EffectHook
+    {
+        OnApply,
+        OnTickStart,
+        OnTickEnd,
+        OnExpire,
+        OnEvent
+    }
+
+    public enum CombatEventType
+    {
+        PlayerSpellCast,
+        EnemyAttack,
+        DamageApplied,
+        HealingApplied
+    }
+
+    // ── Effect instance (DoT / HoT / CC / tagged statuses) ────────────────
+    public class EffectInstance
+    {
+        public int                 InstanceId;
+        public string              Name;
+        public EffectType          Type;
+        public string              SourceEntityId;
+        public string              TargetEntityId;
+        public int                 RemainingTurns;
+        public int                 StackCount;
+        public int                 MaxStacks;
+        public EffectStackingRule  StackingRule;
+        public string?             Stat;
+        public int                 Magnitude;
+        public bool                IsBuff;
+        public HashSet<string>     Tags;
+
+        public EffectInstance(
+            string name,
+            EffectType type,
+            string sourceEntityId,
+            string targetEntityId,
+            int remainingTurns,
+            int stackCount,
+            int maxStacks,
+            EffectStackingRule stackingRule,
+            string? stat,
+            int magnitude,
+            bool isBuff,
+            IEnumerable<string>? tags = null)
         {
-            Name      = name;
-            Type      = type;
-            Magnitude = magnitude;
-            TurnsLeft = turns;
-            IsBuff    = isBuff;
+            Name           = name;
+            Type           = type;
+            SourceEntityId = sourceEntityId;
+            TargetEntityId = targetEntityId;
+            RemainingTurns = remainingTurns;
+            StackCount     = stackCount;
+            MaxStacks      = Math.Max(1, maxStacks);
+            StackingRule   = stackingRule;
+            Stat           = stat;
+            Magnitude      = magnitude;
+            IsBuff         = isBuff;
+            Tags           = new HashSet<string>(tags ?? Enumerable.Empty<string>(), StringComparer.OrdinalIgnoreCase);
         }
+
+        public bool HasTag(string tag) => Tags.Contains(tag);
     }
 
     // ══════════════════════════════════════════════════════════════════════
@@ -82,11 +143,18 @@ namespace AdventureRogueLikeForm.Logic
         /// <summary>Per-slot cooldown remaining (0 = ready, >0 = turns left).</summary>
         public int[]             SpellCooldowns       { get; private set; } = new int[6];
 
-        public List<ActiveEffect> PlayerEffects       { get; private set; } = new();
-        public List<ActiveEffect> EnemyEffects        { get; private set; } = new();
+        public const string PlayerEntityId = "player";
+        public const string EnemyEntityId  = "enemy";
+
+        public List<EffectInstance> ActiveEffects      { get; private set; } = new();
+        public List<EffectInstance> PlayerEffects =>
+            ActiveEffects.Where(e => e.TargetEntityId == PlayerEntityId).ToList();
+        public List<EffectInstance> EnemyEffects  =>
+            ActiveEffects.Where(e => e.TargetEntityId == EnemyEntityId).ToList();
 
         // Internal RNG shared across the engine.
         private readonly Random _rng = new Random();
+        private int _nextEffectInstanceId = 1;
 
         // ── Initialization ───────────────────────────────────────────────
         /// <summary>
@@ -104,8 +172,8 @@ namespace AdventureRogueLikeForm.Logic
             CombatActive         = true;
             TurnCount            = 0;
             SpellCooldowns       = new int[6];
-            PlayerEffects        = new List<ActiveEffect>();
-            EnemyEffects         = new List<ActiveEffect>();
+            ActiveEffects        = new List<EffectInstance>();
+            _nextEffectInstanceId = 1;
         }
 
         // ── Player actions ───────────────────────────────────────────────
@@ -211,35 +279,56 @@ namespace AdventureRogueLikeForm.Logic
                 if (spell.IsDamageOverTime && spell.DotDamageDuration.HasValue)
                 {
                     int dotDmg = (spell.Damage ?? 10) / spell.DotDamageDuration.Value;
-                    EnemyEffects.Add(new ActiveEffect(
-                        $"{spell.SpellName} DoT", "dot", dotDmg,
-                        spell.DotDamageDuration.Value, false));
-                    result.Log.Add(new LogEntry(
-                        $"     → {Enemy.Name} is afflicted with {spell.SpellName}! ({dotDmg}/turn × {spell.DotDamageDuration}t)",
-                        LogLevel.CC));
+                    ApplyEffect(result, new EffectInstance(
+                        name: $"{spell.SpellName} DoT",
+                        type: EffectType.DamageOverTime,
+                        sourceEntityId: PlayerEntityId,
+                        targetEntityId: EnemyEntityId,
+                        remainingTurns: spell.DotDamageDuration.Value,
+                        stackCount: 1,
+                        maxStacks: 5,
+                        stackingRule: EffectStackingRule.RefreshDuration,
+                        stat: "Health",
+                        magnitude: dotDmg,
+                        isBuff: false,
+                        tags: new[] { "DoT", spell.SpellName, "Rend" }));
                 }
 
                 // ── Heal over time ───────────────────────────────────────
                 if (spell.IsHealOverTime && spell.HotHealDuration.HasValue && spell.HealAmount.HasValue)
                 {
                     int hotHeal = spell.HealAmount.Value / spell.HotHealDuration.Value;
-                    PlayerEffects.Add(new ActiveEffect(
-                        $"{spell.SpellName} HoT", "hot", hotHeal,
-                        spell.HotHealDuration.Value, true));
-                    result.Log.Add(new LogEntry(
-                        $"     → Healing over time: +{hotHeal}/turn × {spell.HotHealDuration}t",
-                        LogLevel.Heal));
+                    ApplyEffect(result, new EffectInstance(
+                        name: $"{spell.SpellName} HoT",
+                        type: EffectType.HealOverTime,
+                        sourceEntityId: PlayerEntityId,
+                        targetEntityId: PlayerEntityId,
+                        remainingTurns: spell.HotHealDuration.Value,
+                        stackCount: 1,
+                        maxStacks: 3,
+                        stackingRule: EffectStackingRule.RefreshDuration,
+                        stat: "Health",
+                        magnitude: hotHeal,
+                        isBuff: true,
+                        tags: new[] { "HoT", spell.SpellName, "ChanneledLock" }));
                 }
 
                 // ── Crowd control ────────────────────────────────────────
                 if (!string.IsNullOrEmpty(spell.CrowdControlEffect) && spell.CrowdControlDuration.HasValue)
                 {
-                    EnemyEffects.Add(new ActiveEffect(
-                        spell.CrowdControlEffect, "cc", 0,
-                        spell.CrowdControlDuration.Value, false));
-                    result.Log.Add(new LogEntry(
-                        $"     → {Enemy.Name} is {spell.CrowdControlEffect} for {spell.CrowdControlDuration}t!",
-                        LogLevel.CC));
+                    ApplyEffect(result, new EffectInstance(
+                        name: spell.CrowdControlEffect,
+                        type: EffectType.CrowdControl,
+                        sourceEntityId: PlayerEntityId,
+                        targetEntityId: EnemyEntityId,
+                        remainingTurns: spell.CrowdControlDuration.Value,
+                        stackCount: 1,
+                        maxStacks: 1,
+                        stackingRule: EffectStackingRule.Replace,
+                        stat: null,
+                        magnitude: 0,
+                        isBuff: false,
+                        tags: new[] { spell.CrowdControlEffect, "Frozen" }));
                 }
             }
 
@@ -247,8 +336,10 @@ namespace AdventureRogueLikeForm.Logic
             if (spell.Cooldown > 0)
                 SpellCooldowns[slotIndex] = spell.Cooldown;
 
+            TriggerEventHooks(result, CombatEventType.PlayerSpellCast, PlayerEntityId, EnemyEntityId);
+
             // Post-action checks
-            ApplyPostActionChecks(result, PlayerEffects, isPlayerEffects: true);
+            ApplyPostActionChecks(result, PlayerEntityId);
             return result;
         }
 
@@ -262,7 +353,7 @@ namespace AdventureRogueLikeForm.Logic
             result.Log.Add(new LogEntry(
                 $"  ⏸  You wait and regenerate {PlayerManaRegenOnWait} mana.", LogLevel.Mana));
 
-            ApplyPostActionChecks(result, PlayerEffects, isPlayerEffects: true);
+            ApplyPostActionChecks(result, PlayerEntityId);
             return result;
         }
 
@@ -276,7 +367,7 @@ namespace AdventureRogueLikeForm.Logic
             var result = new CombatActionResult();
             result.Log.Add(new LogEntry($"\n  T{TurnCount + 1} ─── Your turn ───", LogLevel.Dim));
             result.Log.Add(new LogEntry($"  🧪 You used {itemName}! {effectDescription}", LogLevel.Heal));
-            ApplyPostActionChecks(result, PlayerEffects, isPlayerEffects: true);
+            ApplyPostActionChecks(result, PlayerEntityId);
             return result;
         }
 
@@ -314,8 +405,10 @@ namespace AdventureRogueLikeForm.Logic
             result.Log.Add(new LogEntry(
                 $"\n  T{TurnCount + 1} ─── {Enemy.Name}'s turn ───", LogLevel.EnemyAttack));
 
-            bool stunned = EnemyEffects.Any(e => e.Type == "cc" &&
-                (e.Name == "Stun" || e.Name == "Incapacitate" || e.Name == "Knockdown"));
+            bool stunned = HasTag(EnemyEntityId, "Stun")
+                || HasTag(EnemyEntityId, "Incapacitate")
+                || HasTag(EnemyEntityId, "Knockdown")
+                || HasTag(EnemyEntityId, "Frozen");
 
             if (stunned)
             {
@@ -354,9 +447,10 @@ namespace AdventureRogueLikeForm.Logic
                 }
 
                 EnemyCurrentResource = Math.Min(100, EnemyCurrentResource + EnemyResourceRegenPerTurn);
+                TriggerEventHooks(result, CombatEventType.EnemyAttack, EnemyEntityId, PlayerEntityId);
             }
 
-            ApplyPostActionChecks(result, EnemyEffects, isPlayerEffects: false);
+            ApplyPostActionChecks(result, EnemyEntityId);
             return result;
         }
 
@@ -367,15 +461,11 @@ namespace AdventureRogueLikeForm.Logic
         /// and advance the round counter if both actors have now acted.
         /// This is the ONLY place TurnCount is incremented.
         /// </summary>
-        private void ApplyPostActionChecks(
-            CombatActionResult result,
-            List<ActiveEffect> effects,
-            bool isPlayerEffects)
+        private void ApplyPostActionChecks(CombatActionResult result, string actingEntityId)
         {
-            // 1. Tick the acting entity's effects
-            result.Log.AddRange(TickEffects(effects, isPlayerEffects));
+            result.Log.AddRange(TickEffects(result, actingEntityId, EffectHook.OnTickStart));
+            result.Log.AddRange(TickEffects(result, actingEntityId, EffectHook.OnTickEnd));
 
-            // 2. Check for a death
             if (EnemyCurrentHP <= 0 || Player.Hp <= 0)
             {
                 CombatActive       = false;
@@ -384,11 +474,10 @@ namespace AdventureRogueLikeForm.Logic
                 return;
             }
 
-            // 3. Advance the round if this was Phase 2
-            //    Phase 2 = enemy when player goes first, OR player when enemy goes first.
+            bool isPlayerEffects = actingEntityId == PlayerEntityId;
             bool isPhase2 =
-                (isPlayerEffects  && !PlayerGoesFirst) ||   // player acted second
-                (!isPlayerEffects &&  PlayerGoesFirst);     // enemy acted second
+                (isPlayerEffects  && !PlayerGoesFirst) ||
+                (!isPlayerEffects &&  PlayerGoesFirst);
 
             if (isPhase2)
                 EndOfRound(result);
@@ -404,8 +493,6 @@ namespace AdventureRogueLikeForm.Logic
                     SpellCooldowns[i]--;
             }
 
-            // Passive regen — recomputed each round from current stats so mid-combat
-            // changes to Spirit (gear swaps, buffs/debuffs) are always reflected.
             int spiritBonus        = (Player.Spirit / 6) * 3;
             int effectiveManaRegen = Player.ManaRegen + spiritBonus;
             int effectiveHpRegen   = Player.HpRegen   + spiritBonus;
@@ -427,52 +514,176 @@ namespace AdventureRogueLikeForm.Logic
             }
         }
 
-        private List<LogEntry> TickEffects(List<ActiveEffect> effects, bool affectsPlayer)
+        private List<LogEntry> TickEffects(CombatActionResult result, string targetEntityId, EffectHook hook)
         {
-            var log      = new List<LogEntry>();
-            var toRemove = new List<ActiveEffect>();
+            var log = new List<LogEntry>();
+            var toExpire = new List<EffectInstance>();
+            var ordered = ActiveEffects
+                .Where(e => e.TargetEntityId == targetEntityId)
+                .OrderBy(e => e.Type)
+                .ThenBy(e => e.Name, StringComparer.Ordinal)
+                .ThenBy(e => e.InstanceId)
+                .ToList();
 
-            foreach (var fx in effects)
+            foreach (var fx in ordered)
             {
-                if (fx.Type == "dot")
+                log.AddRange(RunEffectHook(result, fx, hook));
+                if (hook == EffectHook.OnTickEnd)
                 {
-                    int dot = Math.Max(1, fx.Magnitude + _rng.Next(-2, 4));
-                    if (affectsPlayer)
-                    {
-                        Player.Hp = Math.Max(0, Player.Hp - dot);
-                        log.Add(new LogEntry(
-                            $"  🔥 {fx.Name}: you take {dot} damage. ({Player.Hp}/{Player.MaxHp} HP)",
-                            LogLevel.DoT));
-                    }
-                    else
-                    {
-                        EnemyCurrentHP = Math.Max(0, EnemyCurrentHP - dot);
-                        log.Add(new LogEntry(
-                            $"  🔥 {fx.Name}: {Enemy.Name} takes {dot} damage. ({EnemyCurrentHP}/{EnemyMaxHP} HP)",
-                            LogLevel.DoT));
-                    }
+                    fx.RemainingTurns--;
+                    if (fx.RemainingTurns <= 0)
+                        toExpire.Add(fx);
                 }
-                else if (fx.Type == "hot")
-                {
-                    Player.Hp = Math.Min(Player.MaxHp, Player.Hp + fx.Magnitude);
-                    log.Add(new LogEntry(
-                        $"  💚 {fx.Name}: +{fx.Magnitude} HP healed. ({Player.Hp}/{Player.MaxHp} HP)",
-                        LogLevel.Heal));
-                }
-
-                fx.TurnsLeft--;
-                if (fx.TurnsLeft <= 0)
-                    toRemove.Add(fx);
             }
 
-            foreach (var fx in toRemove)
+            foreach (var fx in toExpire.OrderBy(e => e.InstanceId))
             {
-                effects.Remove(fx);
-                log.Add(new LogEntry($"  {fx.Name} fades.", LogLevel.Dim));
+                log.AddRange(RunEffectHook(result, fx, EffectHook.OnExpire));
+                ActiveEffects.Remove(fx);
             }
 
             return log;
         }
+
+        private List<LogEntry> RunEffectHook(CombatActionResult result, EffectInstance fx, EffectHook hook)
+        {
+            var log = new List<LogEntry>();
+
+            switch (hook)
+            {
+                case EffectHook.OnApply:
+                    log.Add(new LogEntry(
+                        $"     → {GetEntityDisplayName(fx.TargetEntityId)} gains {fx.Name} ({fx.RemainingTurns}t).",
+                        fx.IsBuff ? LogLevel.Heal : LogLevel.CC));
+                    break;
+
+                case EffectHook.OnTickStart:
+                    if (fx.Type == EffectType.DamageOverTime)
+                    {
+                        int dotBase = Math.Max(1, fx.Magnitude * Math.Max(1, fx.StackCount));
+                        int dot     = Math.Max(1, dotBase + _rng.Next(-2, 4));
+                        ApplyDeltaHp(fx.TargetEntityId, -dot);
+                        TriggerEventHooks(result, CombatEventType.DamageApplied, fx.SourceEntityId, fx.TargetEntityId);
+                        log.Add(new LogEntry(
+                            $"  🔥 {fx.Name}: {GetDamageText(fx.TargetEntityId, dot)} ({GetEntityCurrentHp(fx.TargetEntityId)}/{GetEntityMaxHp(fx.TargetEntityId)} HP)",
+                            LogLevel.DoT));
+                    }
+                    else if (fx.Type == EffectType.HealOverTime)
+                    {
+                        int heal = Math.Max(1, fx.Magnitude * Math.Max(1, fx.StackCount));
+                        ApplyDeltaHp(fx.TargetEntityId, heal);
+                        TriggerEventHooks(result, CombatEventType.HealingApplied, fx.SourceEntityId, fx.TargetEntityId);
+                        log.Add(new LogEntry(
+                            $"  💚 {fx.Name}: +{heal} HP healed. ({GetEntityCurrentHp(fx.TargetEntityId)}/{GetEntityMaxHp(fx.TargetEntityId)} HP)",
+                            LogLevel.Heal));
+                    }
+                    break;
+
+                case EffectHook.OnTickEnd:
+                    if (HasTag(fx.TargetEntityId, "Rend") && GetStackCount(fx.TargetEntityId, "Rend") >= 3)
+                    {
+                        log.Add(new LogEntry(
+                            $"  ✦ {GetEntityDisplayName(fx.TargetEntityId)} suffers deep wounds from Rend stacks ({GetStackCount(fx.TargetEntityId, "Rend")}).",
+                            LogLevel.CC));
+                    }
+                    break;
+
+                case EffectHook.OnExpire:
+                    log.Add(new LogEntry($"  {fx.Name} fades.", LogLevel.Dim));
+                    break;
+
+                case EffectHook.OnEvent:
+                    if (fx.HasTag("Trauma"))
+                    {
+                        log.Add(new LogEntry($"  ✦ {fx.Name} reacts to combat flow.", LogLevel.System));
+                    }
+                    break;
+            }
+
+            return log;
+        }
+
+        private void ApplyEffect(CombatActionResult result, EffectInstance incoming)
+        {
+            incoming.InstanceId = _nextEffectInstanceId++;
+
+            var existing = ActiveEffects
+                .Where(e => e.TargetEntityId == incoming.TargetEntityId && e.Name == incoming.Name)
+                .OrderBy(e => e.InstanceId)
+                .FirstOrDefault();
+
+            if (existing == null || incoming.StackingRule == EffectStackingRule.Independent)
+            {
+                ActiveEffects.Add(incoming);
+                result.Log.AddRange(RunEffectHook(result, incoming, EffectHook.OnApply));
+                return;
+            }
+
+            if (incoming.StackingRule == EffectStackingRule.Replace)
+            {
+                ActiveEffects.Remove(existing);
+                ActiveEffects.Add(incoming);
+                result.Log.AddRange(RunEffectHook(result, incoming, EffectHook.OnApply));
+                return;
+            }
+
+            existing.StackCount = Math.Min(existing.MaxStacks, existing.StackCount + incoming.StackCount);
+            existing.RemainingTurns = Math.Max(existing.RemainingTurns, incoming.RemainingTurns);
+            existing.Magnitude = Math.Max(existing.Magnitude, incoming.Magnitude);
+            foreach (var tag in incoming.Tags)
+                existing.Tags.Add(tag);
+            result.Log.Add(new LogEntry(
+                $"     → {existing.Name} refreshed ({existing.StackCount}/{existing.MaxStacks} stacks, {existing.RemainingTurns}t).",
+                existing.IsBuff ? LogLevel.Heal : LogLevel.CC));
+        }
+
+        private void TriggerEventHooks(CombatActionResult result, CombatEventType eventType, string sourceEntityId, string targetEntityId)
+        {
+            var ordered = ActiveEffects
+                .OrderBy(e => e.Type)
+                .ThenBy(e => e.Name, StringComparer.Ordinal)
+                .ThenBy(e => e.InstanceId)
+                .ToList();
+
+            foreach (var fx in ordered)
+            {
+                if (fx.TargetEntityId != sourceEntityId && fx.TargetEntityId != targetEntityId)
+                    continue;
+                result.Log.AddRange(RunEffectHook(result, fx, EffectHook.OnEvent));
+            }
+        }
+
+        public bool HasTag(string targetEntityId, string tag) =>
+            ActiveEffects.Any(e => e.TargetEntityId == targetEntityId && e.HasTag(tag));
+
+        public bool HasTag(string tag) => HasTag(EnemyEntityId, tag);
+
+        public int StackCount(string tag) => GetStackCount(EnemyEntityId, tag);
+
+        public int GetStackCount(string targetEntityId, string tag) =>
+            ActiveEffects
+                .Where(e => e.TargetEntityId == targetEntityId && e.HasTag(tag))
+                .Sum(e => Math.Max(1, e.StackCount));
+
+        private string GetEntityDisplayName(string entityId) =>
+            entityId == PlayerEntityId ? "You" : Enemy.Name;
+
+        private int GetEntityCurrentHp(string entityId) =>
+            entityId == PlayerEntityId ? Player.Hp : EnemyCurrentHP;
+
+        private int GetEntityMaxHp(string entityId) =>
+            entityId == PlayerEntityId ? Player.MaxHp : EnemyMaxHP;
+
+        private void ApplyDeltaHp(string entityId, int delta)
+        {
+            if (entityId == PlayerEntityId)
+                Player.Hp = Math.Clamp(Player.Hp + delta, 0, Player.MaxHp);
+            else
+                EnemyCurrentHP = Math.Clamp(EnemyCurrentHP + delta, 0, EnemyMaxHP);
+        }
+
+        private string GetDamageText(string entityId, int amount) =>
+            entityId == PlayerEntityId ? $"you take {amount} damage." : $"{Enemy.Name} takes {amount} damage.";
 
         private int ComputeEnemyDamage(out bool isCrit)
         {
