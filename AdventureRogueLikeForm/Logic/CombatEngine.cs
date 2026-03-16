@@ -236,7 +236,13 @@ namespace AdventureRogueLikeForm.Logic
                     bool isPhysical = spell.SpellRange == "Melee";
                     int scalingStat = isPhysical ? Player.AttackPower : Player.SpellPower;
                     int baseDamage = spell.Damage.Value + (int)(spell.ScalingModifier * scalingStat);
-                    int dmg = CalculateDamage(baseDamage, isPhysical);
+                    int enemyBlockRating = Enemy.Def; // Enemy currently exposes Def only; map it to spell mitigation for now.
+                    int dmg = CalculateDamage(
+                        baseDamage,
+                        isPhysical,
+                        defenderLevel: Player.Level,
+                        defenderArmorRating: Enemy.Def,
+                        defenderBlockRating: enemyBlockRating);
 
                     double critChance = _scaler.GetCritChance(Player.Level, Player.CritRating);
                     bool isCrit = _rng.NextDouble() < critChance;
@@ -720,26 +726,56 @@ namespace AdventureRogueLikeForm.Logic
         private int ComputeEnemyDamage(out bool isCrit)
         {
             int baseDmg = Enemy.Atk + _rng.Next(EnemyAtkVarianceMin, EnemyAtkVarianceMax);
-            double armorMit = _scaler.GetArmorMitigation(Player.Level, Player.Armor);
-            int dmg = Math.Max(1, (int)(baseDmg * (1.0 - armorMit)));
+            int dmg = CalculateDamage(
+                baseDmg,
+                isPhysical: true,
+                defenderLevel: Player.Level,
+                defenderArmorRating: Player.Armor,
+                defenderBlockRating: Player.Block,
+                includeVariance: false);
             isCrit = _rng.Next(100) < EnemyCritChance;
             if (isCrit) dmg = (int)(dmg * EnemyCritMultiplier);
             return dmg;
         }
 
-        private int CalculateDamage(int baseDamage, bool isPhysical)
+        private int CalculateDamage(
+            int baseDamage,
+            bool isPhysical,
+            int defenderLevel,
+            int defenderArmorRating,
+            int defenderBlockRating,
+            bool includeVariance = true)
+            => CalculateDamage(
+                baseDamage,
+                isPhysical,
+                defenderLevel,
+                defenderArmorRating,
+                defenderBlockRating,
+                _rng,
+                includeVariance);
+
+        internal static int CalculateDamage(
+            int baseDamage,
+            bool isPhysical,
+            int defenderLevel,
+            int defenderArmorRating,
+            int defenderBlockRating,
+            Random rng,
+            bool includeVariance = true)
         {
             int variance = (int)(baseDamage * 0.25f);
-            int raw = baseDamage + _rng.Next(-variance, variance + 1);
+            int raw = includeVariance
+                ? baseDamage + rng.Next(-variance, variance + 1)
+                : baseDamage;
             double reduction;
 
             if (isPhysical)
             {
-                reduction = _scaler.GetArmorMitigation(Player.Level, Player.Armor);
+                reduction = _scaler.GetArmorMitigation(defenderLevel, defenderArmorRating);
             }
             else
             {
-                reduction = _scaler.GetBlockMitigation(Player.Level, Player.Block);
+                reduction = _scaler.GetBlockMitigation(defenderLevel, defenderBlockRating);
             }
 
             return Math.Max(1, (int)(raw * (1.0 - reduction)));
