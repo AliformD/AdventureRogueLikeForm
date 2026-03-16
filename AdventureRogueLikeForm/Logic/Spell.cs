@@ -22,6 +22,17 @@ namespace AdventureRogueLikeForm.Logic
         public string Description { get; set; } = "";
     }
 
+    public class SpellPassiveModifierData
+    {
+        public string Name { get; set; } = "";
+        public string TriggerEventType { get; set; } = "";
+        public float ProcChance { get; set; } = 1.0f;
+        public bool ConsumeStack { get; set; }
+        public int RefreshDurationTurns { get; set; }
+        public int ReduceCooldownTurns { get; set; }
+        public string TargetSpellId { get; set; } = "";
+    }
+
     public class Spell
     {
         // Stable identifier for save/load.
@@ -69,10 +80,26 @@ namespace AdventureRogueLikeForm.Logic
         public string CrowdControlEffect { get; set; } = default!;  // Example: "Stun", "Fear", etc.
         public int? CrowdControlDuration { get; set; }  // Duration in turns for CC
 
+        // ── Secondary effect / mastery ────────────────────────────────────
+        /// <summary>
+        /// True if this spell has a secondary proc effect that mastery can enhance.
+        /// Mastery logic (CombatStatScaler.GetFinalMasteryProcChance) must ONLY be
+        /// called for spells where this is true.
+        /// </summary>
+        public bool HasSecondaryEffect { get; set; }
+
+        /// <summary>
+        /// The spell's base chance to trigger its secondary effect (0.0–1.0 decimal),
+        /// before mastery bonus is applied.
+        /// Only meaningful when HasSecondaryEffect == true.
+        /// </summary>
+        public double BaseSecondaryProcChance { get; set; }
+
         // Data-driven hooks for future flexible spell effects/requirements.
-        // Current combat logic does not evaluate these yet.
+        // Combat logic now evaluates Conditions, and passive modifiers can react to combat events.
         public List<SpellEffectData> Effects { get; set; } = new List<SpellEffectData>();
         public List<SpellConditionData> Conditions { get; set; } = new List<SpellConditionData>();
+        public List<SpellPassiveModifierData> PassiveModifiers { get; set; } = new List<SpellPassiveModifierData>();
 
         // Minimum character level required to unlock / display this spell
         public int UnlockLevel { get; set; } = 1;

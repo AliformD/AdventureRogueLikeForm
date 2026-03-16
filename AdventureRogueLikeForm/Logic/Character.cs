@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 
 namespace AdventureRogueLikeForm.Logic
@@ -26,7 +26,8 @@ namespace AdventureRogueLikeForm.Logic
         public int InventorySize { get; set; } = 54;
         public List<object> Bag { get; set; } = new List<object>();
 
-        // ::  Combat stats  :: 
+        // ::  Combat stats  ::
+
         public int Hp { get; set; }
         public int MaxHp { get; set; }
         //              Mana
@@ -35,18 +36,33 @@ namespace AdventureRogueLikeForm.Logic
         public int ManaRegen { get; set; }
         public int HpRegen   { get; set; }
         public int Spirit    { get; set; }
-        //         Combat Stats
-        public int Armor { get; set; } // mitigates physical damage
-        public float Dodge { get; set; } // chance to dodge an attack completely
-        public float Parry { get; set; } // chance to parry a physical attack, negating it. 
-        public int Block { get; set; }// chance to completely block a non physical attack
-        public float Mastery { get; set; } // chance 
-        public float Crit { get; set; }
-        public float CritEffect { get; set; }
-        public int Haste { get; set; }
-        public float Versatility { get; set; }
+
+        // ── Raw rating stats (passed to CombatStatScaler to produce final percentages) ──
+        //
+        // These store raw integer ratings, NOT final percentages.
+        // Use CombatStatScaler.Default.Get*() to convert a rating to its final value.
+        //
+        // Example:
+        //   double dodgeChance = CombatStatScaler.Default.GetDodgeChance(Level, DodgeRating);
+        //   // dodgeChance is now 0.0–0.35 decimal, safe to compare with _rng.NextDouble()
+
+        public int Armor       { get; set; } // raw armor rating → physical mitigation via scaler
+        public int DodgeRating { get; set; } // raw dodge rating → dodge chance via scaler
+        public int ParryRating { get; set; } // raw parry rating → parry chance via scaler (physical only)
+        public int Block       { get; set; } // raw block rating → spell mitigation via scaler
+        public int MasteryRating    { get; set; } // raw mastery rating → proc chance bonus via scaler
+        public int CritRating       { get; set; } // raw crit rating → crit chance via scaler
+        public int CritEffectRating { get; set; } // raw crit effect rating → crit multiplier via scaler (1.50–2.75)
+        public int HitRating        { get; set; } // raw hit rating → hit chance via scaler (floor 70%)
+        public int Haste            { get; set; } // raw integer stat for turn-order (not a conversion stat)
+
+        // Versatility: linear primary stat — NOT routed through the DR framework.
+        // Every 6 Versatility → +1 AttackPower, +1 SpellPower, +4 HealingPower.
+        // Applied in UpdateCombatStats().
+        public int Versatility { get; set; }
+
         public float Speed { get; set; }
-        public int Leech { get; set; }
+        public int Leech { get; set; } // raw leech rating → leech % via scaler
 
         // Primary stats (from gear; all classes start at 0)
         public int Intellect { get; set; }
@@ -62,6 +78,16 @@ namespace AdventureRogueLikeForm.Logic
         // Effective speed used internally by the combat engine for turn order.
         // Derived from base Speed (class base) plus Haste (integer stat from gear/levels).
         public float EffectiveSpeed => Speed + Haste;
+
+        // ── Derived final percentages (read-only, calculated via scaler) ────
+        // These expose final combat values for UI, tooltips, or non-combat reads.
+        // Raw rating is the source of truth; these are computed on demand.
+        public double CritChance      => CombatStatScaler.Default.GetCritChance(Level, CritRating);
+        public double CritMultiplier  => CombatStatScaler.Default.GetCritEffectMultiplier(Level, CritEffectRating);
+        public double DodgeChance     => CombatStatScaler.Default.GetDodgeChance(Level, DodgeRating);
+        public double ParryChance     => CombatStatScaler.Default.GetParryChance(Level, ParryRating);
+        public double HitChance       => CombatStatScaler.Default.GetHitChance(Level, HitRating);
+        public double LeechPercent    => CombatStatScaler.Default.GetLeechPercent(Level, Leech);
 
         // Status flags
         public bool IsInCombat { get; set; }
@@ -142,7 +168,7 @@ namespace AdventureRogueLikeForm.Logic
             Console.WriteLine($"Character class set to {ClassType}");
         }
 
-        // ── Progression ────────────────────────────────────────────
+        // ── Progression ────────────────────────────────────────────────────────
         public void GainXP(int amount)
         {
             DebugLogger.Log();
@@ -170,23 +196,25 @@ namespace AdventureRogueLikeForm.Logic
             if (GrowthTemplate != null)
             {
                 // Integer stats — added directly each level
-                MaxHp        += GrowthTemplate.Hp;
-                MaxMana      += GrowthTemplate.Mana;
-                Armor        += GrowthTemplate.Armor;
-                Intellect    += GrowthTemplate.Intellect;
-                Strength     += GrowthTemplate.Strength;
-                Dexterity    += GrowthTemplate.Dexterity;
-                Block        += GrowthTemplate.Block;
+                MaxHp            += GrowthTemplate.Hp;
+                MaxMana          += GrowthTemplate.Mana;
+                Armor            += GrowthTemplate.Armor;
+                Intellect        += GrowthTemplate.Intellect;
+                Strength         += GrowthTemplate.Strength;
+                Dexterity        += GrowthTemplate.Dexterity;
+                Block            += GrowthTemplate.Block;
 
-                // Percent-based float stats — each unit in the JSON equals 0.001f
-                // (e.g. 5 in JSON = +0.005 per level, so Rogue reaches ~25% extra crit by level 50)
-                Dodge        += GrowthTemplate.Dodge        * 0.001f;
-                Crit         += GrowthTemplate.Crit         * 0.001f;
-                Versatility  += GrowthTemplate.Versatility  * 0.001f;
-                Mastery      += GrowthTemplate.Mastery      * 0.001f;
+                // Rating stats — added directly as raw rating increments per level.
+                // These values are in the JSON as direct rating gains, not ×0.001f fractions.
+                DodgeRating      += GrowthTemplate.Dodge;
+                CritRating       += GrowthTemplate.Crit;
+                ParryRating      += GrowthTemplate.Parry;
+                CritEffectRating += GrowthTemplate.CritEffect;
+                Versatility      += GrowthTemplate.Versatility;
+                MasteryRating    += GrowthTemplate.Mastery;
 
                 // Haste is a raw integer stat (like Strength/Dexterity), not a percent fraction.
-                Haste        += GrowthTemplate.Haste;
+                Haste            += GrowthTemplate.Haste;
             }
             else
             {
@@ -202,14 +230,18 @@ namespace AdventureRogueLikeForm.Logic
         }
 
         /// <summary>
-        /// Recalculates derived combat power stats from primary stats and gear bonuses.
-        /// Call after any change to Strength, Intellect, BonusAttackPower, or BonusSpellPower
-        /// (i.e. on level-up, equip, unequip, or character creation).
+        /// Recalculates derived combat power stats from primary stats, gear bonuses,
+        /// and the Versatility linear contribution.
+        /// Call after any change to Strength, Intellect, BonusAttackPower, BonusSpellPower,
+        /// or Versatility (i.e. on level-up, equip, unequip, or character creation).
         /// </summary>
         public void UpdateCombatStats()
         {
-            AttackPower = Strength + BonusAttackPower;
-            SpellPower  = Intellect + BonusSpellPower;
+            // Versatility contributes linearly: every 6 Versatility adds +1 AP, +1 SP, +4 HP healing.
+            // (HealingPower is not currently a stat but the AP/SP contributions are applied here.)
+            int versatilityBonus = Versatility / 6;
+            AttackPower = Strength + BonusAttackPower + versatilityBonus;
+            SpellPower  = Intellect + BonusSpellPower + versatilityBonus;
         }
     }
 }

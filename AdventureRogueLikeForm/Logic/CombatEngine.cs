@@ -11,9 +11,74 @@ namespace AdventureRogueLikeForm.Logic
         EnemyAttack, Gold, Mana, System
     }
 
+    public enum CombatEventType
+    {
+        SpellCastStarted,
+        SpellHit,
+        CriticalHit,
+        TurnStart,
+        TurnEnd,
+        StatusApplied,
+        StatusConsumed,
+        Dodge,
+        Parry,
+        SpellMiss,
+        DamageTaken,
+        HealApplied
+    }
+
+    public class CombatEvent
+    {
+        public CombatEventType Type { get; set; }
+        public bool ActorIsPlayer { get; set; }
+        public bool? TargetIsPlayer { get; set; }
+        public Spell? Spell { get; set; }
+        public ActiveEffect? Status { get; set; }
+        public int Amount { get; set; }
+        public bool IsCritical { get; set; }
+        public bool IsSuccessful { get; set; } = true;
+    }
+
+    public class CombatMemory
+    {
+        public string LastSpellCastId { get; set; } = string.Empty;
+        public int ConsecutiveCastsOfLastSpell { get; set; }
+        public bool DodgedThisTurn { get; set; }
+        public bool ParriedThisTurn { get; set; }
+        public Dictionary<string, int> PerSpellCastStreaks { get; } = new();
+
+        public void StartTurn()
+        {
+            DodgedThisTurn = false;
+            ParriedThisTurn = false;
+        }
+
+        public void RecordSpellCast(string spellId)
+        {
+            if (string.Equals(LastSpellCastId, spellId, StringComparison.Ordinal))
+                ConsecutiveCastsOfLastSpell++;
+            else
+                ConsecutiveCastsOfLastSpell = 1;
+
+            LastSpellCastId = spellId;
+            if (!PerSpellCastStreaks.ContainsKey(spellId))
+                PerSpellCastStreaks[spellId] = 0;
+            PerSpellCastStreaks[spellId]++;
+
+            foreach (var key in PerSpellCastStreaks.Keys.ToList())
+            {
+                if (!string.Equals(key, spellId, StringComparison.Ordinal))
+                    PerSpellCastStreaks[key] = 0;
+            }
+        }
+
+        public int GetSpellStreak(string spellId)
+            => PerSpellCastStreaks.TryGetValue(spellId, out var streak) ? streak : 0;
+    }
+
     public class LogEntry
     {
-        public string   Text  { get; }
+        public string Text { get; }
         public LogLevel Level { get; }
         public LogEntry(string text, LogLevel level) { Text = text; Level = level; }
     }
@@ -21,11 +86,11 @@ namespace AdventureRogueLikeForm.Logic
     // ── Result returned from every engine action call ──────────────────────
     public class CombatActionResult
     {
-        public List<LogEntry> Log           { get; } = new();
-        public bool           CombatEnded   { get; set; }
-        public bool           Victory       { get; set; }   // valid only if CombatEnded
-        public bool           Fled          { get; set; }   // player fled successfully
-        public bool           NotEnoughMana { get; set; }   // cast blocked; player keeps their turn
+        public List<LogEntry> Log { get; } = new();
+        public bool CombatEnded { get; set; }
+        public bool Victory { get; set; }   // valid only if CombatEnded
+        public bool Fled { get; set; }   // player fled successfully
+        public bool NotEnoughMana { get; set; }   // cast blocked; player keeps their turn
     }
 
     // ── Active effect (DoT / HoT / CC) ────────────────────────────────────
@@ -33,18 +98,29 @@ namespace AdventureRogueLikeForm.Logic
     {
         public string Name;
         public string Type;      // "dot", "hot", "cc"
-        public int    Magnitude;
-        public int    TurnsLeft;
-        public bool   IsBuff;
+        public int Magnitude;
+        public int TurnsLeft;
+        public bool IsBuff;
+
+        // Event reaction hooks
+        public string TriggerEventType = string.Empty;
+        public float ProcChance = 1.0f;
+        public bool ConsumeOnTrigger;
+        public int RefreshDurationOnTrigger;
+        public int ReduceCooldownTurnsOnTrigger;
 
         public ActiveEffect(string name, string type, int magnitude, int turns, bool isBuff)
         {
-            Name      = name;
-            Type      = type;
+            Name = name;
+            Type = type;
             Magnitude = magnitude;
             TurnsLeft = turns;
-            IsBuff    = isBuff;
+            IsBuff = isBuff;
         }
+
+        public bool MatchesEvent(CombatEventType eventType)
+            => !string.IsNullOrWhiteSpace(TriggerEventType) &&
+               string.Equals(TriggerEventType, eventType.ToString(), StringComparison.OrdinalIgnoreCase);
     }
 
     // ══════════════════════════════════════════════════════════════════════
@@ -53,78 +129,84 @@ namespace AdventureRogueLikeForm.Logic
     public class CombatEngine
     {
         // ── Balance constants ────────────────────────────────────────────
-        private const int   SpellMissThreshold        = 90;    // 10% miss chance
-        private const float CritEffectCap             = 2.5f;
-        private const float EnemyCritMultiplier        = 1.5f;
-        private const int   EnemyCritChance            = 12;   // 12%
-        private const int   EnemyAtkVarianceMin        = -5;
-        private const int   EnemyAtkVarianceMax        = 10;
-        private const int   EnemyArmorDivisor          = 4;
-        private const int   EnemyResourceRegenPerTurn  = 20;
-        private const int   PlayerManaRegenOnWait      = 30;
-        private const float PhysicalMitigationCap      = 0.5f;
-        private const float SpellMitigationCap         = 0.35f;
-        private const float ArmorMitigationDivisor     = 300f;
+        private const float EnemyCritMultiplier = 1.5f;
+        private const int EnemyCritChance = 12;   // 12%
+        private const int EnemyAtkVarianceMin = -5;
+        private const int EnemyAtkVarianceMax = 10;
+        private const int EnemyResourceRegenPerTurn = 20;
+        private const int PlayerManaRegenOnWait = 30;
+
+        // ── Stat scaler (shared default instance) ────────────────────────
+        private static readonly CombatStatScaler _scaler = CombatStatScaler.Default;
 
         // ── Public read-only state (form reads these to update UI) ───────
-        public Character         Player               { get; private set; } = null!;
-        public Enemy             Enemy                { get; private set; } = null!;
-        public List<Spell>       PlayerLoadout        { get; private set; } = new();
-        public int               EnemyCurrentHP       { get; private set; }
-        public int               EnemyMaxHP           { get; private set; }
-        public int               EnemyCurrentResource { get; private set; }
+        public Character Player { get; private set; } = null!;
+        public Enemy Enemy { get; private set; } = null!;
+        public List<Spell> PlayerLoadout { get; private set; } = new();
+        public int EnemyCurrentHP { get; private set; }
+        public int EnemyMaxHP { get; private set; }
+        public int EnemyCurrentResource { get; private set; }
 
         /// <summary>True if the player is the Phase-1 actor this combat.
         /// Set once from speed at StartCombat and never changed.</summary>
-        public bool              PlayerGoesFirst      { get; private set; }
+        public bool PlayerGoesFirst { get; private set; }
 
-        public bool              CombatActive         { get; private set; }
-        public int               TurnCount            { get; private set; }
+        public bool CombatActive { get; private set; }
+        public int TurnCount { get; private set; }
+
+        public CombatMemory PlayerMemory { get; private set; } = new();
+        public CombatMemory EnemyMemory { get; private set; } = new();
 
         /// <summary>Per-slot cooldown remaining (0 = ready, >0 = turns left).</summary>
-        public int[]             SpellCooldowns       { get; private set; } = new int[6];
+        public int[] SpellCooldowns { get; private set; } = new int[6];
 
-        public List<ActiveEffect> PlayerEffects       { get; private set; } = new();
-        public List<ActiveEffect> EnemyEffects        { get; private set; } = new();
+        public List<ActiveEffect> PlayerEffects { get; private set; } = new();
+        public List<ActiveEffect> EnemyEffects { get; private set; } = new();
 
         // Internal RNG shared across the engine.
         private readonly Random _rng = new Random();
 
         // ── Initialization ───────────────────────────────────────────────
-        /// <summary>
-        /// Resets and starts a new combat encounter.
-        /// </summary>
         public void StartCombat(Character player, Enemy enemy, List<Spell> loadout)
         {
-            Player               = player;
-            Enemy                = enemy;
-            PlayerLoadout        = loadout;
-            EnemyMaxHP           = enemy.HP;
-            EnemyCurrentHP       = enemy.HP;
+            Player = player;
+            Enemy = enemy;
+            PlayerLoadout = loadout;
+            EnemyMaxHP = enemy.HP;
+            EnemyCurrentHP = enemy.HP;
             EnemyCurrentResource = 100;
-            PlayerGoesFirst      = player.EffectiveSpeed >= enemy.Spd;
-            CombatActive         = true;
-            TurnCount            = 0;
-            SpellCooldowns       = new int[6];
-            PlayerEffects        = new List<ActiveEffect>();
-            EnemyEffects         = new List<ActiveEffect>();
+            PlayerGoesFirst = player.EffectiveSpeed >= enemy.Spd;
+            CombatActive = true;
+            TurnCount = 0;
+            SpellCooldowns = new int[6];
+            PlayerEffects = new List<ActiveEffect>();
+            EnemyEffects = new List<ActiveEffect>();
+            PlayerMemory = new CombatMemory();
+            EnemyMemory = new CombatMemory();
         }
 
         // ── Player actions ───────────────────────────────────────────────
-
-        /// <summary>Player casts the spell in the given loadout slot.</summary>
         public CombatActionResult ExecutePlayerSpell(int slotIndex)
         {
             var result = new CombatActionResult();
+            EmitCombatEvent(result, new CombatEvent { Type = CombatEventType.TurnStart, ActorIsPlayer = true });
+            PlayerMemory.StartTurn();
+
             if (slotIndex < 0 || slotIndex >= PlayerLoadout.Count)
             {
                 result.Log.Add(new LogEntry("  ✗ Invalid spell slot!", LogLevel.System));
                 result.NotEnoughMana = true;
                 return result;
             }
-            var spell  = PlayerLoadout[slotIndex];
 
-            // Mana check — block the cast and return the turn to the player
+            var spell = PlayerLoadout[slotIndex];
+            if (!AreConditionsMet(spell, true))
+            {
+                result.Log.Add(new LogEntry($"  ✗ Conditions not met for {spell.SpellName}.", LogLevel.System));
+                result.NotEnoughMana = true;
+                return result;
+            }
+
             if (Player.Mana < spell.ManaCost)
             {
                 result.Log.Add(new LogEntry(
@@ -134,32 +216,42 @@ namespace AdventureRogueLikeForm.Logic
                 return result;
             }
 
-            // Deduct mana cost
             Player.Mana -= spell.ManaCost;
+            PlayerMemory.RecordSpellCast(spell.GetStableKey());
 
             result.Log.Add(new LogEntry($"\n  T{TurnCount + 1} ─── Your turn ───", LogLevel.Dim));
             result.Log.Add(new LogEntry($"  ⚡ You cast {spell.SpellName}!  [-{spell.ManaCost} mana]", LogLevel.Damage));
+            EmitCombatEvent(result, new CombatEvent { Type = CombatEventType.SpellCastStarted, ActorIsPlayer = true, TargetIsPlayer = false, Spell = spell });
 
-            // Hit check (10% miss chance)
-            if (_rng.Next(100) > SpellMissThreshold)
+            double hitChance = _scaler.GetHitChance(Player.Level, Player.HitRating);
+            if (_rng.NextDouble() >= hitChance)
             {
                 result.Log.Add(new LogEntry("     → Missed!", LogLevel.Miss));
+                EmitCombatEvent(result, new CombatEvent { Type = CombatEventType.SpellMiss, ActorIsPlayer = true, TargetIsPlayer = false, Spell = spell, IsSuccessful = false });
             }
             else
             {
-                // ── Direct damage ────────────────────────────────────────
                 if (spell.Damage.HasValue && spell.Damage > 0)
                 {
                     bool isPhysical = spell.SpellRange == "Melee";
-                    int  scalingStat = isPhysical ? Player.AttackPower : Player.SpellPower;
-                    int  baseDamage  = spell.Damage.Value + (int)(spell.ScalingModifier * scalingStat);
-                    int  dmg         = CalculateDamage(baseDamage, Enemy.Def, isPhysical, Player.Block);
+                    int scalingStat = isPhysical ? Player.AttackPower : Player.SpellPower;
+                    int baseDamage = spell.Damage.Value + (int)(spell.ScalingModifier * scalingStat);
+                    int enemyBlockRating = Enemy.Def; // Enemy currently exposes Def only; map it to spell mitigation for now.
+                    int dmg = CalculateDamage(
+                        baseDamage,
+                        isPhysical,
+                        defenderLevel: Player.Level,
+                        defenderArmorRating: Enemy.Def,
+                        defenderBlockRating: enemyBlockRating);
 
-                    bool isCrit = _rng.NextDouble() < Player.Crit;
+                    double critChance = _scaler.GetCritChance(Player.Level, Player.CritRating);
+                    bool isCrit = _rng.NextDouble() < critChance;
                     if (isCrit)
-                        dmg = (int)(dmg * Math.Min(CritEffectCap, Player.CritEffect));
+                    {
+                        double critMult = _scaler.GetCritEffectMultiplier(Player.Level, Player.CritEffectRating);
+                        dmg = (int)(dmg * critMult);
+                    }
 
-                    int hpBefore   = EnemyCurrentHP;
                     EnemyCurrentHP = Math.Max(0, EnemyCurrentHP - dmg);
 
                     string critStr = isCrit ? " ★ CRITICAL!" : "";
@@ -167,114 +259,130 @@ namespace AdventureRogueLikeForm.Logic
                         $"     → {dmg} damage dealt to {Enemy.Name}.{critStr}",
                         isCrit ? LogLevel.DamageCrit : LogLevel.Damage));
 
-                    // Leech — every 15 Leech grants 2% on-hit healing (hard cap: 35%)
+                    EmitCombatEvent(result, new CombatEvent { Type = CombatEventType.SpellHit, ActorIsPlayer = true, TargetIsPlayer = false, Spell = spell, Amount = dmg, IsCritical = isCrit });
+                    if (isCrit)
+                    {
+                        EmitCombatEvent(result, new CombatEvent { Type = CombatEventType.CriticalHit, ActorIsPlayer = true, TargetIsPlayer = false, Spell = spell, Amount = dmg, IsCritical = true });
+                    }
+
                     if (Player.Leech > 0)
                     {
-                        int leechPct = Math.Min(35, (Player.Leech / 15) * 2);
-                        int healing  = Math.Max(0, (int)(dmg * leechPct / 100f));
+                        double leechPct = _scaler.GetLeechPercent(Player.Level, Player.Leech);
+                        int healing = Math.Max(0, (int)(dmg * leechPct));
                         if (healing > 0)
                         {
                             Player.Hp = Math.Min(Player.MaxHp, Player.Hp + healing);
+                            result.Log.Add(new LogEntry($"     → Leech: +{healing} HP restored.", LogLevel.Heal));
+                            EmitCombatEvent(result, new CombatEvent { Type = CombatEventType.HealApplied, ActorIsPlayer = true, TargetIsPlayer = true, Amount = healing, Spell = spell });
+                        }
+                    }
+
+                    if (spell.HasSecondaryEffect && Player.MasteryRating > 0)
+                    {
+                        double finalProcChance = _scaler.GetFinalMasteryProcChance(
+                            Player.Level, Player.MasteryRating, spell.BaseSecondaryProcChance);
+                        if (_rng.NextDouble() < finalProcChance)
+                        {
                             result.Log.Add(new LogEntry(
-                                $"     → Leech: +{healing} HP restored.", LogLevel.Heal));
+                                $"     → Mastery: secondary effect triggered! ({finalProcChance:P0} chance)",
+                                LogLevel.Damage));
                         }
                     }
                 }
 
-                // ── Direct heal ──────────────────────────────────────────
                 if (spell.HealAmount.HasValue && spell.HealAmount > 0)
                 {
-                    int heal  = spell.HealAmount.Value;
+                    int heal = spell.HealAmount.Value;
                     Player.Hp = Math.Min(Player.MaxHp, Player.Hp + heal);
                     result.Log.Add(new LogEntry($"     → You restore {heal} HP.", LogLevel.Heal));
+                    EmitCombatEvent(result, new CombatEvent { Type = CombatEventType.HealApplied, ActorIsPlayer = true, TargetIsPlayer = true, Amount = heal, Spell = spell });
                 }
 
-                // ── Damage over time ─────────────────────────────────────
                 if (spell.IsDamageOverTime && spell.DotDamageDuration.HasValue)
                 {
                     int dotDmg = (spell.Damage ?? 10) / spell.DotDamageDuration.Value;
-                    EnemyEffects.Add(new ActiveEffect(
-                        $"{spell.SpellName} DoT", "dot", dotDmg,
-                        spell.DotDamageDuration.Value, false));
+                    var effect = new ActiveEffect($"{spell.SpellName} DoT", "dot", dotDmg, spell.DotDamageDuration.Value, false);
+                    EnemyEffects.Add(effect);
                     result.Log.Add(new LogEntry(
                         $"     → {Enemy.Name} is afflicted with {spell.SpellName}! ({dotDmg}/turn × {spell.DotDamageDuration}t)",
                         LogLevel.CC));
+                    EmitCombatEvent(result, new CombatEvent { Type = CombatEventType.StatusApplied, ActorIsPlayer = true, TargetIsPlayer = false, Spell = spell, Status = effect });
                 }
 
-                // ── Heal over time ───────────────────────────────────────
                 if (spell.IsHealOverTime && spell.HotHealDuration.HasValue && spell.HealAmount.HasValue)
                 {
                     int hotHeal = spell.HealAmount.Value / spell.HotHealDuration.Value;
-                    PlayerEffects.Add(new ActiveEffect(
-                        $"{spell.SpellName} HoT", "hot", hotHeal,
-                        spell.HotHealDuration.Value, true));
+                    var effect = new ActiveEffect($"{spell.SpellName} HoT", "hot", hotHeal, spell.HotHealDuration.Value, true);
+                    PlayerEffects.Add(effect);
                     result.Log.Add(new LogEntry(
                         $"     → Healing over time: +{hotHeal}/turn × {spell.HotHealDuration}t",
                         LogLevel.Heal));
+                    EmitCombatEvent(result, new CombatEvent { Type = CombatEventType.StatusApplied, ActorIsPlayer = true, TargetIsPlayer = true, Spell = spell, Status = effect });
                 }
 
-                // ── Crowd control ────────────────────────────────────────
                 if (!string.IsNullOrEmpty(spell.CrowdControlEffect) && spell.CrowdControlDuration.HasValue)
                 {
-                    EnemyEffects.Add(new ActiveEffect(
-                        spell.CrowdControlEffect, "cc", 0,
-                        spell.CrowdControlDuration.Value, false));
+                    var effect = new ActiveEffect(spell.CrowdControlEffect, "cc", 0, spell.CrowdControlDuration.Value, false);
+                    EnemyEffects.Add(effect);
                     result.Log.Add(new LogEntry(
                         $"     → {Enemy.Name} is {spell.CrowdControlEffect} for {spell.CrowdControlDuration}t!",
                         LogLevel.CC));
+                    EmitCombatEvent(result, new CombatEvent { Type = CombatEventType.StatusApplied, ActorIsPlayer = true, TargetIsPlayer = false, Spell = spell, Status = effect });
                 }
             }
 
-            // Start cooldown for this spell slot
             if (spell.Cooldown > 0)
                 SpellCooldowns[slotIndex] = spell.Cooldown;
 
-            // Post-action checks
+            EmitCombatEvent(result, new CombatEvent { Type = CombatEventType.TurnEnd, ActorIsPlayer = true });
             ApplyPostActionChecks(result, PlayerEffects, isPlayerEffects: true);
             return result;
         }
 
-        /// <summary>Player waits, regenerating mana.</summary>
         public CombatActionResult ExecutePlayerWait()
         {
             var result = new CombatActionResult();
+            EmitCombatEvent(result, new CombatEvent { Type = CombatEventType.TurnStart, ActorIsPlayer = true });
+            PlayerMemory.StartTurn();
 
             Player.Mana = Math.Min(Player.MaxMana, Player.Mana + PlayerManaRegenOnWait);
             result.Log.Add(new LogEntry($"\n  T{TurnCount + 1} ─── Your turn ───", LogLevel.Dim));
             result.Log.Add(new LogEntry(
                 $"  ⏸  You wait and regenerate {PlayerManaRegenOnWait} mana.", LogLevel.Mana));
 
+            EmitCombatEvent(result, new CombatEvent { Type = CombatEventType.TurnEnd, ActorIsPlayer = true });
             ApplyPostActionChecks(result, PlayerEffects, isPlayerEffects: true);
             return result;
         }
 
-        /// <summary>
-        /// Handles turn-sequencing when the player uses a consumable item.
-        /// The item effect is applied externally; this method handles post-action
-        /// checks (DoT/HoT ticks, death checks, passive regen, turn advancement).
-        /// </summary>
         public CombatActionResult ExecutePlayerConsumable(string itemName, string effectDescription)
         {
             var result = new CombatActionResult();
+            EmitCombatEvent(result, new CombatEvent { Type = CombatEventType.TurnStart, ActorIsPlayer = true });
+            PlayerMemory.StartTurn();
+
             result.Log.Add(new LogEntry($"\n  T{TurnCount + 1} ─── Your turn ───", LogLevel.Dim));
             result.Log.Add(new LogEntry($"  🧪 You used {itemName}! {effectDescription}", LogLevel.Heal));
+
+            EmitCombatEvent(result, new CombatEvent { Type = CombatEventType.TurnEnd, ActorIsPlayer = true });
             ApplyPostActionChecks(result, PlayerEffects, isPlayerEffects: true);
             return result;
         }
 
-        /// <summary>Player attempts to flee. If Fled is true, combat is over.</summary>
         public CombatActionResult ExecutePlayerFlee()
         {
             var result = new CombatActionResult();
+            EmitCombatEvent(result, new CombatEvent { Type = CombatEventType.TurnStart, ActorIsPlayer = true });
+            PlayerMemory.StartTurn();
 
             float fleeChance = Math.Clamp(
                 0.4f + (Player.EffectiveSpeed - Enemy.Spd) * 0.01f, 0.15f, 0.75f);
 
             if (_rng.NextDouble() < fleeChance)
             {
-                CombatActive         = false;
-                result.Fled          = true;
-                result.CombatEnded   = true;
+                CombatActive = false;
+                result.Fled = true;
+                result.CombatEnded = true;
                 result.Log.Add(new LogEntry("\n  ↩  You successfully fled from battle!", LogLevel.Heal));
             }
             else
@@ -282,16 +390,18 @@ namespace AdventureRogueLikeForm.Logic
                 result.Log.Add(new LogEntry("\n  ↩  You failed to flee!", LogLevel.EnemyAttack));
             }
 
+            EmitCombatEvent(result, new CombatEvent { Type = CombatEventType.TurnEnd, ActorIsPlayer = true });
             return result;
         }
 
         // ── Enemy turn ───────────────────────────────────────────────────
-
-        /// <summary>Execute the enemy's action phase. Called from the form's timer callback.</summary>
         public CombatActionResult ExecuteEnemyTurn()
         {
             var result = new CombatActionResult();
             if (!CombatActive) return result;
+
+            EmitCombatEvent(result, new CombatEvent { Type = CombatEventType.TurnStart, ActorIsPlayer = false });
+            EnemyMemory.StartTurn();
 
             result.Log.Add(new LogEntry(
                 $"\n  T{TurnCount + 1} ─── {Enemy.Name}'s turn ───", LogLevel.EnemyAttack));
@@ -306,70 +416,70 @@ namespace AdventureRogueLikeForm.Logic
             }
             else
             {
-                if (_rng.NextDouble() < Player.Dodge)
+                double dodgeChance = _scaler.GetDodgeChance(Player.Level, Player.DodgeRating);
+                if (_rng.NextDouble() < dodgeChance)
                 {
+                    PlayerMemory.DodgedThisTurn = true;
                     result.Log.Add(new LogEntry($"  You dodge {Enemy.Name}'s attack!", LogLevel.Heal));
-                }
-                else if (_rng.NextDouble() < Player.Parry)
-                {
-                    int dmg    = ComputeEnemyDamage(out bool isCrit);
-                    dmg        = Math.Max(1, dmg / 2);  // parry halves damage
-                    Player.Hp  = Math.Max(0, Player.Hp - dmg);
-                    string crit = isCrit ? " ★ CRITICAL!" : "";
-                    result.Log.Add(new LogEntry(
-                        $"  You parry {Enemy.Name}'s attack! ({dmg} damage){crit}", LogLevel.Gold));
+                    EmitCombatEvent(result, new CombatEvent { Type = CombatEventType.Dodge, ActorIsPlayer = true, TargetIsPlayer = true });
                 }
                 else
                 {
-                    int dmg    = ComputeEnemyDamage(out bool isCrit);
-                    Player.Hp  = Math.Max(0, Player.Hp - dmg);
-                    string crit = isCrit ? " ★ CRITICAL!" : "";
-                    result.Log.Add(new LogEntry(
-                        $"  ⚡ {Enemy.Name} attacks for {dmg} damage!{crit}", LogLevel.EnemyAttack));
+                    double parryChance = _scaler.GetParryChance(Player.Level, Player.ParryRating);
+                    if (_rng.NextDouble() < parryChance)
+                    {
+                        PlayerMemory.ParriedThisTurn = true;
+                        int dmg = ComputeEnemyDamage(out bool isCrit);
+                        dmg = Math.Max(1, dmg / 2);
+                        Player.Hp = Math.Max(0, Player.Hp - dmg);
+                        string crit = isCrit ? " ★ CRITICAL!" : "";
+                        result.Log.Add(new LogEntry(
+                            $"  You parry {Enemy.Name}'s attack! ({dmg} damage){crit}", LogLevel.Gold));
+                        EmitCombatEvent(result, new CombatEvent { Type = CombatEventType.Parry, ActorIsPlayer = true, TargetIsPlayer = true, Amount = dmg, IsCritical = isCrit });
+                    }
+                    else
+                    {
+                        int dmg = ComputeEnemyDamage(out bool isCrit);
+                        Player.Hp = Math.Max(0, Player.Hp - dmg);
+                        string crit = isCrit ? " ★ CRITICAL!" : "";
+                        result.Log.Add(new LogEntry(
+                            $"  ⚡ {Enemy.Name} attacks for {dmg} damage!{crit}", LogLevel.EnemyAttack));
+                        EmitCombatEvent(result, new CombatEvent { Type = CombatEventType.DamageTaken, ActorIsPlayer = false, TargetIsPlayer = true, Amount = dmg, IsCritical = isCrit });
+                    }
                 }
 
                 EnemyCurrentResource = Math.Min(100, EnemyCurrentResource + EnemyResourceRegenPerTurn);
             }
 
+            EmitCombatEvent(result, new CombatEvent { Type = CombatEventType.TurnEnd, ActorIsPlayer = false });
             ApplyPostActionChecks(result, EnemyEffects, isPlayerEffects: false);
             return result;
         }
 
         // ── Private helpers ──────────────────────────────────────────────
-
-        /// <summary>
-        /// After any actor's action: tick that actor's effects, check for deaths,
-        /// and advance the round counter if both actors have now acted.
-        /// This is the ONLY place TurnCount is incremented.
-        /// </summary>
         private void ApplyPostActionChecks(
             CombatActionResult result,
             List<ActiveEffect> effects,
             bool isPlayerEffects)
         {
-            // 1. Tick the acting entity's effects
-            result.Log.AddRange(TickEffects(effects, isPlayerEffects));
+            result.Log.AddRange(TickEffects(result, effects, isPlayerEffects));
 
-            // 2. Check for a death
             if (EnemyCurrentHP <= 0 || Player.Hp <= 0)
             {
-                CombatActive       = false;
+                CombatActive = false;
                 result.CombatEnded = true;
-                result.Victory     = EnemyCurrentHP <= 0;
+                result.Victory = EnemyCurrentHP <= 0;
                 return;
             }
 
-            // 3. Advance the round if this was Phase 2
-            //    Phase 2 = enemy when player goes first, OR player when enemy goes first.
             bool isPhase2 =
-                (isPlayerEffects  && !PlayerGoesFirst) ||   // player acted second
-                (!isPlayerEffects &&  PlayerGoesFirst);     // enemy acted second
+                (isPlayerEffects && !PlayerGoesFirst) ||
+                (!isPlayerEffects && PlayerGoesFirst);
 
             if (isPhase2)
                 EndOfRound(result);
         }
 
-        /// <summary>Increment turn counter, tick spell cooldowns, and apply passive HP/mana regen. Called once per full round.</summary>
         private void EndOfRound(CombatActionResult result)
         {
             TurnCount++;
@@ -379,11 +489,9 @@ namespace AdventureRogueLikeForm.Logic
                     SpellCooldowns[i]--;
             }
 
-            // Passive regen — recomputed each round from current stats so mid-combat
-            // changes to Spirit (gear swaps, buffs/debuffs) are always reflected.
-            int spiritBonus        = (Player.Spirit / 6) * 3;
+            int spiritBonus = (Player.Spirit / 6) * 3;
             int effectiveManaRegen = Player.ManaRegen + spiritBonus;
-            int effectiveHpRegen   = Player.HpRegen   + spiritBonus;
+            int effectiveHpRegen = Player.HpRegen + spiritBonus;
 
             if (effectiveManaRegen > 0 && Player.Mana < Player.MaxMana)
             {
@@ -402,9 +510,9 @@ namespace AdventureRogueLikeForm.Logic
             }
         }
 
-        private List<LogEntry> TickEffects(List<ActiveEffect> effects, bool affectsPlayer)
+        private List<LogEntry> TickEffects(CombatActionResult result, List<ActiveEffect> effects, bool affectsPlayer)
         {
-            var log      = new List<LogEntry>();
+            var log = new List<LogEntry>();
             var toRemove = new List<ActiveEffect>();
 
             foreach (var fx in effects)
@@ -444,38 +552,233 @@ namespace AdventureRogueLikeForm.Logic
             {
                 effects.Remove(fx);
                 log.Add(new LogEntry($"  {fx.Name} fades.", LogLevel.Dim));
+                EmitCombatEvent(result, new CombatEvent { Type = CombatEventType.StatusConsumed, ActorIsPlayer = affectsPlayer, TargetIsPlayer = affectsPlayer, Status = fx });
             }
 
             return log;
         }
 
+        private void EmitCombatEvent(CombatActionResult result, CombatEvent evt)
+        {
+            HandleActiveEffectReactions(result, evt, PlayerEffects, ownerIsPlayer: true);
+            HandleActiveEffectReactions(result, evt, EnemyEffects, ownerIsPlayer: false);
+            HandlePassiveModifierReactions(result, evt);
+        }
+
+        private void HandleActiveEffectReactions(CombatActionResult result, CombatEvent evt, List<ActiveEffect> effects, bool ownerIsPlayer)
+        {
+            var consumed = new List<ActiveEffect>();
+            foreach (var fx in effects)
+            {
+                if (!fx.MatchesEvent(evt.Type))
+                    continue;
+
+                if (_rng.NextDouble() > fx.ProcChance)
+                    continue;
+
+                if (fx.RefreshDurationOnTrigger > 0)
+                {
+                    fx.TurnsLeft = Math.Max(fx.TurnsLeft, fx.RefreshDurationOnTrigger);
+                    result.Log.Add(new LogEntry($"  ↻ {fx.Name} duration refreshed to {fx.TurnsLeft}.", LogLevel.System));
+                }
+
+                if (fx.ReduceCooldownTurnsOnTrigger > 0)
+                {
+                    ReduceFirstActiveCooldown(fx.ReduceCooldownTurnsOnTrigger);
+                    result.Log.Add(new LogEntry($"  ⏱ {fx.Name} reduces cooldown by {fx.ReduceCooldownTurnsOnTrigger}.", LogLevel.System));
+                }
+
+                if (fx.ConsumeOnTrigger)
+                    consumed.Add(fx);
+            }
+
+            foreach (var fx in consumed)
+            {
+                effects.Remove(fx);
+                result.Log.Add(new LogEntry($"  ✧ {fx.Name} is consumed.", LogLevel.System));
+                EmitCombatEvent(result, new CombatEvent { Type = CombatEventType.StatusConsumed, ActorIsPlayer = ownerIsPlayer, TargetIsPlayer = ownerIsPlayer, Status = fx });
+            }
+        }
+
+        private void HandlePassiveModifierReactions(CombatActionResult result, CombatEvent evt)
+        {
+            foreach (var spell in PlayerLoadout)
+            {
+                if (spell.PassiveModifiers == null || spell.PassiveModifiers.Count == 0)
+                    continue;
+
+                foreach (var modifier in spell.PassiveModifiers)
+                {
+                    if (!string.Equals(modifier.TriggerEventType, evt.Type.ToString(), StringComparison.OrdinalIgnoreCase))
+                        continue;
+
+                    if (_rng.NextDouble() > modifier.ProcChance)
+                        continue;
+
+                    if (modifier.RefreshDurationTurns > 0)
+                    {
+                        var target = FindStatusByName(modifier.TargetSpellId);
+                        if (target != null)
+                        {
+                            target.TurnsLeft = Math.Max(target.TurnsLeft, modifier.RefreshDurationTurns);
+                            result.Log.Add(new LogEntry($"  ✧ {modifier.Name}: refreshed {target.Name}.", LogLevel.System));
+                        }
+                    }
+
+                    if (modifier.ReduceCooldownTurns > 0)
+                    {
+                        ReduceCooldownForSpell(modifier.TargetSpellId, modifier.ReduceCooldownTurns);
+                        result.Log.Add(new LogEntry($"  ✧ {modifier.Name}: reduced cooldown by {modifier.ReduceCooldownTurns}.", LogLevel.System));
+                    }
+
+                    if (modifier.ConsumeStack)
+                    {
+                        var consume = FindStatusByName(modifier.TargetSpellId);
+                        if (consume != null)
+                        {
+                            PlayerEffects.Remove(consume);
+                            EnemyEffects.Remove(consume);
+                            result.Log.Add(new LogEntry($"  ✧ {modifier.Name}: consumed {consume.Name}.", LogLevel.System));
+                            EmitCombatEvent(result, new CombatEvent { Type = CombatEventType.StatusConsumed, ActorIsPlayer = true, TargetIsPlayer = false, Status = consume, Spell = spell });
+                        }
+                    }
+                }
+            }
+        }
+
+        private void ReduceFirstActiveCooldown(int amount)
+        {
+            for (int i = 0; i < SpellCooldowns.Length; i++)
+            {
+                if (SpellCooldowns[i] > 0)
+                {
+                    SpellCooldowns[i] = Math.Max(0, SpellCooldowns[i] - amount);
+                    return;
+                }
+            }
+        }
+
+        private void ReduceCooldownForSpell(string targetSpellId, int amount)
+        {
+            if (string.IsNullOrWhiteSpace(targetSpellId))
+            {
+                ReduceFirstActiveCooldown(amount);
+                return;
+            }
+
+            for (int i = 0; i < PlayerLoadout.Count && i < SpellCooldowns.Length; i++)
+            {
+                if (string.Equals(PlayerLoadout[i].GetStableKey(), targetSpellId, StringComparison.OrdinalIgnoreCase) ||
+                    string.Equals(PlayerLoadout[i].SpellName, targetSpellId, StringComparison.OrdinalIgnoreCase))
+                {
+                    SpellCooldowns[i] = Math.Max(0, SpellCooldowns[i] - amount);
+                    return;
+                }
+            }
+        }
+
+        private ActiveEffect? FindStatusByName(string statusKey)
+        {
+            if (string.IsNullOrWhiteSpace(statusKey)) return null;
+
+            return PlayerEffects.Concat(EnemyEffects).FirstOrDefault(e =>
+                string.Equals(e.Name, statusKey, StringComparison.OrdinalIgnoreCase) ||
+                e.Name.Contains(statusKey, StringComparison.OrdinalIgnoreCase));
+        }
+
+        private bool AreConditionsMet(Spell spell, bool casterIsPlayer)
+        {
+            if (spell.Conditions == null || spell.Conditions.Count == 0)
+                return true;
+
+            return spell.Conditions.All(c => EvaluateCondition(c, spell, casterIsPlayer));
+        }
+
+        private bool EvaluateCondition(SpellConditionData condition, Spell spell, bool casterIsPlayer)
+        {
+            var casterMemory = casterIsPlayer ? PlayerMemory : EnemyMemory;
+            var targetEffects = casterIsPlayer ? EnemyEffects : PlayerEffects;
+
+            switch (condition.ConditionType)
+            {
+                case "ConsecutiveCastsOfSpell":
+                    if (!string.Equals(casterMemory.LastSpellCastId, spell.GetStableKey(), StringComparison.OrdinalIgnoreCase))
+                        return false;
+                    return casterMemory.ConsecutiveCastsOfLastSpell >= (int)condition.Value;
+
+                case "AfterSuccessfulParry":
+                    return casterMemory.ParriedThisTurn;
+
+                case "AfterSuccessfulDodge":
+                    return casterMemory.DodgedThisTurn;
+
+                case "TargetHasStatus":
+                    return targetEffects.Any(e => e.Name.Contains(condition.Description, StringComparison.OrdinalIgnoreCase));
+
+                case "PerSpellCastStreakAtLeast":
+                    return casterMemory.GetSpellStreak(condition.Description) >= (int)condition.Value;
+
+                default:
+                    return true;
+            }
+        }
+
         private int ComputeEnemyDamage(out bool isCrit)
         {
             int baseDmg = Enemy.Atk + _rng.Next(EnemyAtkVarianceMin, EnemyAtkVarianceMax);
-            int dmg     = Math.Max(1, baseDmg - (int)(Player.Armor / (float)EnemyArmorDivisor));
-            isCrit      = _rng.Next(100) < EnemyCritChance;
+            int dmg = CalculateDamage(
+                baseDmg,
+                isPhysical: true,
+                defenderLevel: Player.Level,
+                defenderArmorRating: Player.Armor,
+                defenderBlockRating: Player.Block,
+                includeVariance: false);
+            isCrit = _rng.Next(100) < EnemyCritChance;
             if (isCrit) dmg = (int)(dmg * EnemyCritMultiplier);
             return dmg;
         }
 
-        private int CalculateDamage(int baseMin, int armor, bool isPhysical, int block = 0)
+        private int CalculateDamage(
+            int baseDamage,
+            bool isPhysical,
+            int defenderLevel,
+            int defenderArmorRating,
+            int defenderBlockRating,
+            bool includeVariance = true)
+            => CalculateDamage(
+                baseDamage,
+                isPhysical,
+                defenderLevel,
+                defenderArmorRating,
+                defenderBlockRating,
+                _rng,
+                includeVariance);
+
+        internal static int CalculateDamage(
+            int baseDamage,
+            bool isPhysical,
+            int defenderLevel,
+            int defenderArmorRating,
+            int defenderBlockRating,
+            Random rng,
+            bool includeVariance = true)
         {
-            int   variance  = (int)(baseMin * 0.25f);
-            int   raw       = baseMin + _rng.Next(-variance, variance + 1);
-            float reduction;
+            int variance = (int)(baseDamage * 0.25f);
+            int raw = includeVariance
+                ? baseDamage + rng.Next(-variance, variance + 1)
+                : baseDamage;
+            double reduction;
 
             if (isPhysical)
             {
-                reduction = Math.Min(PhysicalMitigationCap, armor / ArmorMitigationDivisor);
+                reduction = _scaler.GetArmorMitigation(defenderLevel, defenderArmorRating);
             }
             else
             {
-                float blockReduction = block / ArmorMitigationDivisor;
-                reduction = Math.Min(SpellMitigationCap,
-                    (armor / ArmorMitigationDivisor) + blockReduction);
+                reduction = _scaler.GetBlockMitigation(defenderLevel, defenderBlockRating);
             }
 
-            return Math.Max(1, (int)(raw * (1f - reduction)));
+            return Math.Max(1, (int)(raw * (1.0 - reduction)));
         }
     }
 }
