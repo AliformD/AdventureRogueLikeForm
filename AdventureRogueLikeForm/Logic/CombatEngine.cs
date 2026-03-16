@@ -32,18 +32,20 @@ namespace AdventureRogueLikeForm.Logic
     public class ActiveEffect
     {
         public string Name;
-        public string Type;      // "dot", "hot", "cc"
+        public string Type;      // "dot", "hot", "cc", "buff", "debuff"
         public int    Magnitude;
         public int    TurnsLeft;
         public bool   IsBuff;
+        public string Stat;
 
-        public ActiveEffect(string name, string type, int magnitude, int turns, bool isBuff)
+        public ActiveEffect(string name, string type, int magnitude, int turns, bool isBuff, string stat = "")
         {
             Name      = name;
             Type      = type;
             Magnitude = magnitude;
             TurnsLeft = turns;
             IsBuff    = isBuff;
+            Stat      = stat;
         }
     }
 
@@ -85,6 +87,12 @@ namespace AdventureRogueLikeForm.Logic
         public List<ActiveEffect> PlayerEffects       { get; private set; } = new();
         public List<ActiveEffect> EnemyEffects        { get; private set; } = new();
 
+        /// <summary>
+        /// Migration flag: when true, spell resolution uses the previous hardcoded logic.
+        /// Set false to execute the data-driven pipeline (Spell.Conditions + Spell.Effects).
+        /// </summary>
+        public bool UseLegacySpellResolution { get; set; } = true;
+
         // Internal RNG shared across the engine.
         private readonly Random _rng = new Random();
 
@@ -122,6 +130,111 @@ namespace AdventureRogueLikeForm.Logic
             }
             var spell  = PlayerLoadout[slotIndex];
 
+            if (UseLegacySpellResolution)
+                return ExecutePlayerSpellLegacy(slotIndex, spell, result);
+
+            return ExecutePlayerSpellPipeline(slotIndex, spell, result);
+        }
+
+        /// <summary>
+        /// Evaluates whether the spell can currently be cast based on data-driven conditions.
+        /// Returns false with a human-readable reason when any condition fails.
+        /// </summary>
+        public bool CanCastSpell(Spell spell, CombatContext ctx, out string reason)
+        {
+            reason = string.Empty;
+            if (spell.Conditions == null || spell.Conditions.Count == 0)
+                return true;
+
+            foreach (var condition in spell.Conditions)
+            {
+                bool passes = condition.ConditionType switch
+                {
+                    "TargetHpBelowPercent" => ctx.TargetHpPercent < condition.Value,
+                    "TargetHpAbovePercent" => ctx.TargetHpPercent > condition.Value,
+                    "CasterHpBelowPercent" => ctx.CasterHpPercent < condition.Value,
+                    "CasterHpAbovePercent" => ctx.CasterHpPercent > condition.Value,
+                    "CasterManaBelowPercent" => ctx.CasterManaPercent < condition.Value,
+                    "CasterManaAbovePercent" => ctx.CasterManaPercent > condition.Value,
+                    "TurnAtLeast" => TurnCount + 1 >= condition.Value,
+                    _ => false
+                };
+
+                if (!passes)
+                {
+                    reason = !string.IsNullOrWhiteSpace(condition.Description)
+                        ? condition.Description
+                        : $"Condition failed: {condition.ConditionType}.";
+                    return false;
+                }
+            }
+
+            return true;
+        }
+
+        private CombatActionResult ExecutePlayerSpellPipeline(int slotIndex, Spell spell, CombatActionResult result)
+        {
+            var ctx = new CombatContext(this, Player, Enemy);
+
+            if (!CanCastSpell(spell, ctx, out string reason))
+            {
+                result.Log.Add(new LogEntry(
+                    $"  ✗ Cannot cast {spell.SpellName}: {reason}",
+                    LogLevel.System));
+                result.NotEnoughMana = true; // Keep player's turn in current UI flow.
+                return result;
+            }
+
+            // Mana check — block the cast and return the turn to the player
+            if (Player.Mana < spell.ManaCost)
+            {
+                result.Log.Add(new LogEntry(
+                    $"  ✗ Not enough mana to cast {spell.SpellName}! ({Player.Mana}/{spell.ManaCost} mana needed)",
+                    LogLevel.Mana));
+                result.NotEnoughMana = true;
+                return result;
+            }
+
+            // Deduct mana cost
+            Player.Mana -= spell.ManaCost;
+
+            result.Log.Add(new LogEntry($"\n  T{TurnCount + 1} ─── Your turn ───", LogLevel.Dim));
+            result.Log.Add(new LogEntry($"  ⚡ You cast {spell.SpellName}!  [-{spell.ManaCost} mana]", LogLevel.Damage));
+
+            bool requiresHitRoll = SpellRequiresHitRoll(spell);
+            bool hitSucceeded = true;
+
+            if (requiresHitRoll)
+            {
+                // Single shared hit roll for all hostile target-side effects.
+                double hitChance = _scaler.GetHitChance(Player.Level, Player.HitRating);
+                hitSucceeded = _rng.NextDouble() < hitChance;
+                if (!hitSucceeded)
+                    result.Log.Add(new LogEntry("     → Missed!", LogLevel.Miss));
+            }
+
+            var resolutionContext = new EffectResolutionContext(
+                engine: this,
+                spell: spell,
+                source: Player,
+                target: Enemy,
+                hitSucceeded: hitSucceeded,
+                rng: _rng,
+                scaler: _scaler,
+                log: result.Log);
+
+            foreach (var effect in spell.Effects)
+                EffectProcessor.ApplyEffect(effect, resolutionContext);
+
+            if (spell.Cooldown > 0)
+                SpellCooldowns[slotIndex] = spell.Cooldown;
+
+            ApplyPostActionChecks(result, PlayerEffects, isPlayerEffects: true);
+            return result;
+        }
+
+        private CombatActionResult ExecutePlayerSpellLegacy(int slotIndex, Spell spell, CombatActionResult result)
+        {
             // Mana check — block the cast and return the turn to the player
             if (Player.Mana < spell.ManaCost)
             {
@@ -250,6 +363,24 @@ namespace AdventureRogueLikeForm.Logic
             // Post-action checks
             ApplyPostActionChecks(result, PlayerEffects, isPlayerEffects: true);
             return result;
+        }
+
+        private bool SpellRequiresHitRoll(Spell spell)
+        {
+            if (spell.Effects == null || spell.Effects.Count == 0)
+                return false;
+
+            return spell.Effects.Any(e =>
+                string.Equals(e.Target, "Target", StringComparison.OrdinalIgnoreCase) &&
+                IsHostileEffectType(e.EffectType));
+        }
+
+        private static bool IsHostileEffectType(string effectType)
+        {
+            return effectType.Equals("Damage", StringComparison.OrdinalIgnoreCase)
+                || effectType.Equals("DoT", StringComparison.OrdinalIgnoreCase)
+                || effectType.Equals("Debuff", StringComparison.OrdinalIgnoreCase)
+                || effectType.Equals("CC", StringComparison.OrdinalIgnoreCase);
         }
 
         /// <summary>Player waits, regenerating mana.</summary>
@@ -468,10 +599,40 @@ namespace AdventureRogueLikeForm.Logic
             foreach (var fx in toRemove)
             {
                 effects.Remove(fx);
+
+                if ((fx.Type == "buff" || fx.Type == "debuff") && !string.IsNullOrWhiteSpace(fx.Stat))
+                    RevertExpiredStatEffect(fx, affectsPlayer);
+
                 log.Add(new LogEntry($"  {fx.Name} fades.", LogLevel.Dim));
             }
 
             return log;
+        }
+
+
+        private void RevertExpiredStatEffect(ActiveEffect fx, bool affectsPlayer)
+        {
+            int revert = -fx.Magnitude;
+
+            if (!affectsPlayer)
+            {
+                if (fx.Stat.Equals("Atk", StringComparison.OrdinalIgnoreCase) || fx.Stat.Equals("Attack", StringComparison.OrdinalIgnoreCase))
+                    Enemy.Atk += revert;
+                else if (fx.Stat.Equals("Def", StringComparison.OrdinalIgnoreCase) || fx.Stat.Equals("Armor", StringComparison.OrdinalIgnoreCase))
+                    Enemy.Def += revert;
+                else if (fx.Stat.Equals("Spd", StringComparison.OrdinalIgnoreCase) || fx.Stat.Equals("Speed", StringComparison.OrdinalIgnoreCase))
+                    Enemy.Spd += revert;
+                return;
+            }
+
+            if (fx.Stat.Equals("AttackPower", StringComparison.OrdinalIgnoreCase)) Player.AttackPower += revert;
+            else if (fx.Stat.Equals("SpellPower", StringComparison.OrdinalIgnoreCase)) Player.SpellPower += revert;
+            else if (fx.Stat.Equals("Armor", StringComparison.OrdinalIgnoreCase)) Player.Armor += revert;
+            else if (fx.Stat.Equals("Haste", StringComparison.OrdinalIgnoreCase) || fx.Stat.Equals("Speed", StringComparison.OrdinalIgnoreCase)) Player.Haste += revert;
+            else if (fx.Stat.Equals("CritRating", StringComparison.OrdinalIgnoreCase) || fx.Stat.Equals("Crit", StringComparison.OrdinalIgnoreCase)) Player.CritRating += revert;
+            else if (fx.Stat.Equals("Block", StringComparison.OrdinalIgnoreCase)) Player.Block += revert;
+            else if (fx.Stat.Equals("DodgeRating", StringComparison.OrdinalIgnoreCase) || fx.Stat.Equals("Dodge", StringComparison.OrdinalIgnoreCase)) Player.DodgeRating += revert;
+            else if (fx.Stat.Equals("ParryRating", StringComparison.OrdinalIgnoreCase) || fx.Stat.Equals("Parry", StringComparison.OrdinalIgnoreCase)) Player.ParryRating += revert;
         }
 
         private int ComputeEnemyDamage(out bool isCrit)
