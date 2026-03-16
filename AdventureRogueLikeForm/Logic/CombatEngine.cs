@@ -99,7 +99,8 @@ namespace AdventureRogueLikeForm.Logic
             PlayerLoadout        = loadout;
             EnemyMaxHP           = enemy.HP;
             EnemyCurrentHP       = enemy.HP;
-            EnemyCurrentResource = 100;
+            EnemyCurrentResource = enemy.MaxMana > 0 ? enemy.MaxMana : 100;
+            Enemy.Mana = EnemyCurrentResource;
             PlayerGoesFirst      = player.EffectiveSpeed >= enemy.Spd;
             CombatActive         = true;
             TurnCount            = 0;
@@ -324,36 +325,29 @@ namespace AdventureRogueLikeForm.Logic
             }
             else
             {
-                // Dodge applies to all attack types
-                double dodgeChance = _scaler.GetDodgeChance(Player.Level, Player.DodgeRating);
-                if (_rng.NextDouble() < dodgeChance)
+                var candidates = BuildEnemyCandidates();
+                var policy = CombatAiPolicyFactory.CreateForClass(Enemy.Class);
+                var context = new CombatAiContext
                 {
-                    result.Log.Add(new LogEntry($"  You dodge {Enemy.Name}'s attack!", LogLevel.Heal));
-                }
-                else
-                {
-                    // Parry applies to physical attacks only (all enemy basic attacks are physical)
-                    double parryChance = _scaler.GetParryChance(Player.Level, Player.ParryRating);
-                    if (_rng.NextDouble() < parryChance)
-                    {
-                        int dmg    = ComputeEnemyDamage(out bool isCrit);
-                        dmg        = Math.Max(1, dmg / 2);  // parry halves damage
-                        Player.Hp  = Math.Max(0, Player.Hp - dmg);
-                        string crit = isCrit ? " ★ CRITICAL!" : "";
-                        result.Log.Add(new LogEntry(
-                            $"  You parry {Enemy.Name}'s attack! ({dmg} damage){crit}", LogLevel.Gold));
-                    }
-                    else
-                    {
-                        int dmg    = ComputeEnemyDamage(out bool isCrit);
-                        Player.Hp  = Math.Max(0, Player.Hp - dmg);
-                        string crit = isCrit ? " ★ CRITICAL!" : "";
-                        result.Log.Add(new LogEntry(
-                            $"  ⚡ {Enemy.Name} attacks for {dmg} damage!{crit}", LogLevel.EnemyAttack));
-                    }
-                }
+                    Enemy = Enemy,
+                    Player = Player,
+                    EnemyCurrentHP = EnemyCurrentHP,
+                    EnemyMaxHP = EnemyMaxHP,
+                    EnemyCurrentResource = EnemyCurrentResource,
+                    PlayerCurrentHP = Player.Hp,
+                    PlayerMaxHP = Player.MaxHp,
+                    Candidates = candidates
+                };
 
-                EnemyCurrentResource = Math.Min(100, EnemyCurrentResource + EnemyResourceRegenPerTurn);
+                Spell? chosenSpell = policy.ChooseAction(context);
+                if (chosenSpell != null)
+                    ExecuteEnemySpell(result, chosenSpell);
+                else
+                    ExecuteEnemyBasicAttack(result);
+
+                int enemyMaxResource = Enemy.MaxMana > 0 ? Enemy.MaxMana : 100;
+                EnemyCurrentResource = Math.Min(enemyMaxResource, EnemyCurrentResource + EnemyResourceRegenPerTurn);
+                Enemy.Mana = EnemyCurrentResource;
             }
 
             ApplyPostActionChecks(result, EnemyEffects, isPlayerEffects: false);
@@ -402,6 +396,16 @@ namespace AdventureRogueLikeForm.Logic
             {
                 if (SpellCooldowns[i] > 0)
                     SpellCooldowns[i]--;
+            }
+
+            if (Enemy.Cooldowns != null)
+            {
+                var keys = Enemy.Cooldowns.Keys.ToList();
+                foreach (var key in keys)
+                {
+                    if (Enemy.Cooldowns[key] > 0)
+                        Enemy.Cooldowns[key]--;
+                }
             }
 
             // Passive regen — recomputed each round from current stats so mid-combat
@@ -483,6 +487,190 @@ namespace AdventureRogueLikeForm.Logic
             isCrit  = _rng.Next(100) < EnemyCritChance;
             if (isCrit) dmg = (int)(dmg * EnemyCritMultiplier);
             return dmg;
+        }
+
+        private void ExecuteEnemyBasicAttack(CombatActionResult result)
+        {
+            // Dodge applies to all attack types
+            double dodgeChance = _scaler.GetDodgeChance(Player.Level, Player.DodgeRating);
+            if (_rng.NextDouble() < dodgeChance)
+            {
+                result.Log.Add(new LogEntry($"  You dodge {Enemy.Name}'s attack!", LogLevel.Heal));
+                return;
+            }
+
+            // Parry applies to physical attacks only (enemy basic attacks are physical)
+            double parryChance = _scaler.GetParryChance(Player.Level, Player.ParryRating);
+            if (_rng.NextDouble() < parryChance)
+            {
+                int dmg = ComputeEnemyDamage(out bool isCrit);
+                dmg = Math.Max(1, dmg / 2);
+                Player.Hp = Math.Max(0, Player.Hp - dmg);
+                string crit = isCrit ? " ★ CRITICAL!" : "";
+                result.Log.Add(new LogEntry(
+                    $"  You parry {Enemy.Name}'s attack! ({dmg} damage){crit}", LogLevel.Gold));
+                return;
+            }
+
+            int hit = ComputeEnemyDamage(out bool critHit);
+            Player.Hp = Math.Max(0, Player.Hp - hit);
+            string critStr = critHit ? " ★ CRITICAL!" : "";
+            result.Log.Add(new LogEntry(
+                $"  ⚡ {Enemy.Name} attacks for {hit} damage!{critStr}", LogLevel.EnemyAttack));
+        }
+
+        private List<EnemyActionCandidate> BuildEnemyCandidates()
+        {
+            if (Enemy.EquippedSpells == null || Enemy.EquippedSpells.Count == 0)
+                return new List<EnemyActionCandidate>();
+
+            return Enemy.EquippedSpells.Select(spell =>
+            {
+                string key = spell.GetStableKey();
+                int cooldownRemaining = Enemy.Cooldowns.TryGetValue(key, out int turns) ? turns : 0;
+                bool hasResource = EnemyCurrentResource >= spell.ManaCost;
+                bool conditionsMet = AreEnemySpellConditionsMet(spell);
+
+                return new EnemyActionCandidate
+                {
+                    Spell = spell,
+                    ResourceCost = spell.ManaCost,
+                    CooldownRemaining = cooldownRemaining,
+                    IsValid = cooldownRemaining <= 0 && hasResource && conditionsMet
+                };
+            }).ToList();
+        }
+
+        private bool AreEnemySpellConditionsMet(Spell spell)
+        {
+            if (spell.Conditions == null || spell.Conditions.Count == 0)
+                return true;
+
+            foreach (var condition in spell.Conditions)
+            {
+                if (condition == null || string.IsNullOrWhiteSpace(condition.ConditionType))
+                    continue;
+
+                if (condition.ConditionType.Equals("TargetHpBelowPercent", StringComparison.OrdinalIgnoreCase))
+                {
+                    int playerHpPct = (int)((Player.Hp / (double)Math.Max(1, Player.MaxHp)) * 100.0);
+                    if (playerHpPct >= condition.Value)
+                        return false;
+                }
+                else if (condition.ConditionType.Equals("CasterHpBelowPercent", StringComparison.OrdinalIgnoreCase))
+                {
+                    int enemyHpPct = (int)((EnemyCurrentHP / (double)Math.Max(1, EnemyMaxHP)) * 100.0);
+                    if (enemyHpPct >= condition.Value)
+                        return false;
+                }
+            }
+
+            return true;
+        }
+
+        private void ExecuteEnemySpell(CombatActionResult result, Spell spell)
+        {
+            EnemyCurrentResource = Math.Max(0, EnemyCurrentResource - spell.ManaCost);
+            Enemy.Mana = EnemyCurrentResource;
+
+            result.Log.Add(new LogEntry(
+                $"  ✦ {Enemy.Name} casts {spell.SpellName}! [-{spell.ManaCost} mana]",
+                LogLevel.EnemyAttack));
+
+            bool attemptedDamage = spell.Damage.HasValue && spell.Damage.Value > 0;
+            bool isPhysical = string.Equals(spell.SpellRange, "Melee", StringComparison.OrdinalIgnoreCase);
+
+            if (attemptedDamage)
+            {
+                if (spell.IsDodgeable)
+                {
+                    double dodgeChance = _scaler.GetDodgeChance(Player.Level, Player.DodgeRating);
+                    if (_rng.NextDouble() < dodgeChance)
+                    {
+                        result.Log.Add(new LogEntry($"  You dodge {spell.SpellName}!", LogLevel.Heal));
+                        StartEnemySpellCooldown(spell);
+                        return;
+                    }
+                }
+
+                if (isPhysical)
+                {
+                    double parryChance = _scaler.GetParryChance(Player.Level, Player.ParryRating);
+                    if (_rng.NextDouble() < parryChance)
+                    {
+                        int baseDamage = spell.Damage!.Value + (int)(spell.ScalingModifier * Enemy.Atk);
+                        int reduced = Math.Max(1, CalculateDamage(baseDamage, isPhysical: true) / 2);
+                        Player.Hp = Math.Max(0, Player.Hp - reduced);
+                        result.Log.Add(new LogEntry(
+                            $"  You parry {spell.SpellName}! ({reduced} damage)", LogLevel.Gold));
+                        StartEnemySpellCooldown(spell);
+                        return;
+                    }
+                }
+
+                int scalingStat = isPhysical ? Enemy.Atk : Enemy.Atk;
+                int castBaseDamage = spell.Damage!.Value + (int)(spell.ScalingModifier * scalingStat);
+                int finalDamage;
+                if (spell.PiercesArmor)
+                {
+                    int variance = (int)(castBaseDamage * 0.25f);
+                    int raw = castBaseDamage + _rng.Next(-variance, variance + 1);
+                    finalDamage = Math.Max(1, raw);
+                }
+                else
+                {
+                    finalDamage = CalculateDamage(castBaseDamage, isPhysical);
+                }
+
+                Player.Hp = Math.Max(0, Player.Hp - finalDamage);
+                result.Log.Add(new LogEntry(
+                    $"     → {spell.SpellName} hits for {finalDamage} damage.",
+                    LogLevel.EnemyAttack));
+            }
+
+            if (spell.HealAmount.HasValue && spell.HealAmount.Value > 0)
+            {
+                int heal = spell.HealAmount.Value;
+                EnemyCurrentHP = Math.Min(EnemyMaxHP, EnemyCurrentHP + heal);
+                result.Log.Add(new LogEntry($"     → {Enemy.Name} heals {heal} HP.", LogLevel.Heal));
+            }
+
+            if (spell.IsDamageOverTime && spell.DotDamageDuration.HasValue && spell.DotDamageDuration.Value > 0)
+            {
+                int dotDamage = Math.Max(1, (spell.Damage ?? 8) / spell.DotDamageDuration.Value);
+                PlayerEffects.Add(new ActiveEffect(
+                    $"{spell.SpellName} DoT", "dot", dotDamage, spell.DotDamageDuration.Value, false));
+                result.Log.Add(new LogEntry(
+                    $"     → You are afflicted by {spell.SpellName} ({dotDamage}/turn × {spell.DotDamageDuration}t).",
+                    LogLevel.CC));
+            }
+
+            if (spell.IsHealOverTime && spell.HotHealDuration.HasValue && spell.HotHealDuration.Value > 0 && spell.HealAmount.HasValue)
+            {
+                int hot = Math.Max(1, spell.HealAmount.Value / spell.HotHealDuration.Value);
+                EnemyEffects.Add(new ActiveEffect(
+                    $"{spell.SpellName} HoT", "hot", hot, spell.HotHealDuration.Value, true));
+                result.Log.Add(new LogEntry(
+                    $"     → {Enemy.Name} gains {spell.SpellName} ({hot}/turn × {spell.HotHealDuration}t).",
+                    LogLevel.Heal));
+            }
+
+            if (!string.IsNullOrWhiteSpace(spell.CrowdControlEffect) && spell.CrowdControlDuration.HasValue)
+            {
+                PlayerEffects.Add(new ActiveEffect(
+                    spell.CrowdControlEffect, "cc", 0, spell.CrowdControlDuration.Value, false));
+                result.Log.Add(new LogEntry(
+                    $"     → You are {spell.CrowdControlEffect} for {spell.CrowdControlDuration}t!",
+                    LogLevel.CC));
+            }
+
+            StartEnemySpellCooldown(spell);
+        }
+
+        private void StartEnemySpellCooldown(Spell spell)
+        {
+            if (spell.Cooldown <= 0) return;
+            Enemy.Cooldowns[spell.GetStableKey()] = spell.Cooldown;
         }
 
         /// <summary>

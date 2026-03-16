@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
@@ -9,6 +10,7 @@ namespace AdventureRogueLikeForm.Logic
     public static class EnemyGenerator
     {
         private static Random random = new Random();
+        private static List<Spell>? _cachedSpells;
 
         public static Enemy GenerateEnemy(int worldLevel, Character player, Biome? biome = null)
         {
@@ -52,8 +54,105 @@ namespace AdventureRogueLikeForm.Logic
                 baseSpd += 2;
             }
 
+            var enemy = new Enemy(name, enemyClass, enemyType, baseHP, baseAtk, baseDef, baseSpd, isElite)
+            {
+                MaxMana = 100,
+                Mana = 100,
+                ManaRegen = 20,
+                HpRegen = 0,
+                Spirit = 0,
+                EquippedSpells = BuildEnemySpellLoadout(enemyClass, worldLevel)
+            };
+
+            enemy.Cooldowns = enemy.EquippedSpells
+                .ToDictionary(s => s.GetStableKey(), _ => 0);
+
             // 8. Return the generated enemy object
-            return new Enemy(name, enemyClass, enemyType, baseHP, baseAtk, baseDef, baseSpd, isElite);
+            return enemy;
+        }
+
+        private static List<Spell> BuildEnemySpellLoadout(string enemyClass, int worldLevel)
+        {
+            var allSpells = GetAllSpells();
+            var classSpells = allSpells
+                .Where(s => string.Equals(s.SpellClass, enemyClass, StringComparison.OrdinalIgnoreCase)
+                         && s.UnlockLevel <= worldLevel)
+                .ToList();
+
+            if (classSpells.Count == 0) return new List<Spell>();
+
+            // Role-biased weighted draft (up to 6 spells).
+            var drafted = new List<Spell>();
+            var pool = new List<Spell>(classSpells);
+            int targetCount = Math.Min(6, classSpells.Count);
+            while (pool.Count > 0 && drafted.Count < targetCount)
+            {
+                var weighted = pool
+                    .Select(s => new
+                    {
+                        Spell = s,
+                        Weight = GetRoleWeight(enemyClass, s)
+                    })
+                    .ToList();
+
+                int total = weighted.Sum(x => x.Weight);
+                if (total <= 0) break;
+
+                int roll = random.Next(total);
+                int acc = 0;
+                Spell pick = weighted[0].Spell;
+                foreach (var entry in weighted)
+                {
+                    acc += entry.Weight;
+                    if (roll < acc)
+                    {
+                        pick = entry.Spell;
+                        break;
+                    }
+                }
+
+                drafted.Add(pick);
+                pool.Remove(pick);
+            }
+
+            return drafted;
+        }
+
+        private static int GetRoleWeight(string enemyClass, Spell spell)
+        {
+            int weight = 1;
+            bool isDamage = spell.Damage.HasValue && spell.Damage > 0;
+            bool isHeal = spell.HealAmount.HasValue && spell.HealAmount > 0;
+
+            if (string.Equals(enemyClass, "Warrior", StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(enemyClass, "Berserker", StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(enemyClass, "Paladin", StringComparison.OrdinalIgnoreCase))
+            {
+                if (string.Equals(spell.SpellRange, "Melee", StringComparison.OrdinalIgnoreCase)) weight += 5;
+                if (isDamage) weight += 3;
+                if (isHeal) weight += 1;
+            }
+            else
+            {
+                if (spell.IsDamageOverTime) weight += 4;
+                if (isDamage) weight += 2;
+                if (!string.IsNullOrEmpty(spell.CrowdControlEffect)) weight += 2;
+                if (isHeal) weight += 2;
+            }
+
+            return Math.Max(1, weight);
+        }
+
+        private static List<Spell> GetAllSpells()
+        {
+            if (_cachedSpells != null) return _cachedSpells;
+
+            string spellsPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Data", "spells.json");
+            _cachedSpells = File.Exists(spellsPath)
+                ? SpellLoader.LoadSpellsFromJsonFile(spellsPath)
+                : new List<Spell>();
+
+            return _cachedSpells;
         }
 
         private static string GetRandomFromList(List<string> list)
@@ -211,6 +310,13 @@ namespace AdventureRogueLikeForm.Logic
         public int Def;
         public int Spd;
         public bool IsElite;
+        public List<Spell> EquippedSpells { get; set; } = new List<Spell>();
+        public Dictionary<string, int> Cooldowns { get; set; } = new Dictionary<string, int>();
+        public int Mana { get; set; }
+        public int MaxMana { get; set; }
+        public int ManaRegen { get; set; }
+        public int HpRegen { get; set; }
+        public int Spirit { get; set; }
 
         public Enemy(string name, string @class, string type, int hp, int atk, int def, int spd, bool isElite)
         {
