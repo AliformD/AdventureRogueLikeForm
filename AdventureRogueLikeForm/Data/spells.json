@@ -30,7 +30,8 @@
     "isBlockable": true,
     "isDodgeable": true,
     "piercesArmor": false,
-    "manaCost": 40
+    "manaCost": 40,
+    "spellId": "priest-holy-smite"
   },
   {
     "spellName": "Vifivy",
@@ -63,7 +64,8 @@
     "isBlockable": false,
     "isDodgeable": false,
     "piercesArmor": false,
-    "manaCost": 35
+    "manaCost": 35,
+    "spellId": "monk-vifivy"
   },
   {
     "spellName": "Tiger Palm",
@@ -96,7 +98,8 @@
     "isBlockable": false,
     "isDodgeable": false,
     "piercesArmor": false,
-    "manaCost": 10
+    "manaCost": 10,
+    "spellId": "monk-tiger-palm"
   },
   {
     "spellName": "Blackout Kick",
@@ -129,7 +132,8 @@
     "isBlockable": true,
     "isDodgeable": true,
     "piercesArmor": false,
-    "manaCost": 20
+    "manaCost": 20,
+    "spellId": "monk-blackout-kick"
   },
   {
     "spellName": "Soothing Mist",
@@ -162,7 +166,8 @@
     "isBlockable": false,
     "isDodgeable": false,
     "piercesArmor": false,
-    "manaCost": 20
+    "manaCost": 20,
+    "spellId": "monk-soothing-mist"
   },
   {
     "spellName": "Rising Sun Kick",
@@ -195,7 +200,8 @@
     "isBlockable": true,
     "isDodgeable": true,
     "piercesArmor": true,
-    "manaCost": 30
+    "manaCost": 30,
+    "spellId": "monk-rising-sun-kick"
   },
   {
     "spellName": "Paralysis",
@@ -228,7 +234,8 @@
     "isBlockable": true,
     "isDodgeable": true,
     "piercesArmor": false,
-    "manaCost": 25
+    "manaCost": 25,
+    "spellId": "monk-paralysis"
   },
   {
     "spellName": "Leg Sweep",
@@ -261,7 +268,8 @@
     "isBlockable": true,
     "isDodgeable": true,
     "piercesArmor": false,
-    "manaCost": 30
+    "manaCost": 30,
+    "spellId": "monk-leg-sweep"
   },
   {
     "spellName": "Shield Slam",
@@ -294,7 +302,8 @@
     "isBlockable": true,
     "isDodgeable": false,
     "piercesArmor": false,
-    "manaCost": 25
+    "manaCost": 25,
+    "spellId": "warrior-shield-slam"
   },
   {
     "spellName": "Rend",
@@ -327,7 +336,8 @@
     "isBlockable": true,
     "isDodgeable": true,
     "piercesArmor": false,
-    "manaCost": 20
+    "manaCost": 20,
+    "spellId": "warrior-rend"
   },
   {
     "spellName": "Battle Shout",
@@ -371,7 +381,8 @@
         "stackingRule": "Refresh"
       }
     ],
-    "manaCost": 15
+    "manaCost": 15,
+    "spellId": "warrior-battle-shout"
   },
   {
     "spellName": "Taunting Roar",
@@ -404,7 +415,8 @@
     "isBlockable": true,
     "isDodgeable": true,
     "piercesArmor": false,
-    "manaCost": 20
+    "manaCost": 20,
+    "spellId": "warrior-taunting-roar"
   },
   {
     "spellName": "Second Wind",
@@ -437,7 +449,8 @@
     "isBlockable": false,
     "isDodgeable": false,
     "piercesArmor": false,
-    "manaCost": 30
+    "manaCost": 30,
+    "spellId": "warrior-second-wind"
   },
   {
     "spellName": "Execute",
@@ -477,7 +490,8 @@
         "description": "Can only be used when target HP is 35% or lower."
       }
     ],
-    "manaCost": 35
+    "manaCost": 35,
+    "spellId": "warrior-execute"
   },
   {
     "spellName": "Firebolt",
@@ -510,7 +524,8 @@
     "isBlockable": true,
     "isDodgeable": true,
     "piercesArmor": false,
-    "manaCost": 15
+    "manaCost": 15,
+    "spellId": "mage-firebolt"
   },
   {
     "spellName": "Frost Nova",
@@ -543,7 +558,8 @@
     "isBlockable": true,
     "isDodgeable": true,
     "piercesArmor": false,
-    "manaCost": 25
+    "manaCost": 25,
+    "spellId": "mage-frost-nova"
   },
   {
     "spellName": "Arcane Missiles",
@@ -576,7 +592,8 @@
     "isBlockable": true,
     "isDodgeable": true,
     "piercesArmor": false,
-    "manaCost": 20
+    "manaCost": 20,
+    "spellId": "mage-arcane-missiles"
   },
   {
     "spellName": "Mana Shield",
@@ -609,7 +626,8 @@
     "isBlockable": false,
     "isDodgeable": false,
     "piercesArmor": false,
-    "manaCost": 10
+    "manaCost": 10,
+    "spellId": "mage-mana-shield"
   },
   {
     "spellName": "Blink Strike",
@@ -642,7 +660,8 @@
     "isBlockable": true,
     "isDodgeable": false,
     "piercesArmor": false,
-    "manaCost": 30
+    "manaCost": 30,
+    "spellId": "mage-blink-strike"
   },
   {
     "spellName": "Pyroblast",
@@ -675,7 +694,8 @@
     "isBlockable": true,
     "isDodgeable": true,
     "piercesArmor": true,
-    "manaCost": 45
+    "manaCost": 45,
+    "spellId": "mage-pyroblast"
   },
   {
     "spellName": "Quick Stab",
@@ -708,7 +728,8 @@
     "isBlockable": true,
     "isDodgeable": false,
     "piercesArmor": false,
-    "manaCost": 10
+    "manaCost": 10,
+    "spellId": "rogue-quick-stab"
   },
   {
     "spellName": "Poisoned Blade",
@@ -741,7 +762,8 @@
     "isBlockable": true,
     "isDodgeable": true,
     "piercesArmor": false,
-    "manaCost": 15
+    "manaCost": 15,
+    "spellId": "rogue-poisoned-blade"
   },
   {
     "spellName": "Cheap Shot",
@@ -774,7 +796,8 @@
     "isBlockable": true,
     "isDodgeable": true,
     "piercesArmor": false,
-    "manaCost": 20
+    "manaCost": 20,
+    "spellId": "rogue-cheap-shot"
   },
   {
     "spellName": "Evasion",
@@ -807,7 +830,8 @@
     "isBlockable": false,
     "isDodgeable": false,
     "piercesArmor": false,
-    "manaCost": 15
+    "manaCost": 15,
+    "spellId": "rogue-evasion"
   },
   {
     "spellName": "Crimson Vial",
@@ -840,7 +864,8 @@
     "isBlockable": false,
     "isDodgeable": false,
     "piercesArmor": false,
-    "manaCost": 25
+    "manaCost": 25,
+    "spellId": "rogue-crimson-vial"
   },
   {
     "spellName": "Shadow Ambush",
@@ -873,6 +898,7 @@
     "isBlockable": true,
     "isDodgeable": true,
     "piercesArmor": true,
-    "manaCost": 35
+    "manaCost": 35,
+    "spellId": "rogue-shadow-ambush"
   }
 ]
