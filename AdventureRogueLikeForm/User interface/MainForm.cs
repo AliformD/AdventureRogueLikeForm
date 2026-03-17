@@ -33,6 +33,13 @@ namespace AdventureRogueLikeForm
         private Panel _pnlBossIntro = null!;
         private Panel _pnlRunEnd = null!;
         private Panel _pnlShop = null!;
+        private Panel _pnlSaveSlots = null!;
+
+        // Save slot state
+        private int _activeSaveSlot = 0; // 0 = none, 1–3 = active slot
+        private bool _saveSlotsForNewGame = false;
+        private Label _lblSaveSlotContext = null!;
+        private (Panel card, Label info, Button load, Button delete)[] _slotCards = null!;
 
         // Reusable labels updated each time a screen is shown
         private Label _lblMMBiome = null!, _lblMMPlayer = null!, _lblMMKills = null!;
@@ -102,7 +109,9 @@ namespace AdventureRogueLikeForm
         private bool _debugModeEnabled;
 
         private int ScreenWidth = 1920; private int ScreenHeight = 1080;
-        private string SaveFilePath => Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Saves", "savegame.arlsave.json");
+        private string LegacySaveFilePath => Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Saves", "savegame.arlsave.json");
+        private string GetSaveFilePath(int slot) =>
+            Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Saves", $"saveslot{slot}.arlsave.json");
 
         // ──────────────────────────────────────────────────────────────────
         public MainForm()
@@ -221,6 +230,7 @@ namespace AdventureRogueLikeForm
             DebugLogger.Log();
             _pnlClassSelect = BuildClassSelectScreen();
             _pnlStartup = BuildStartupScreen();
+            _pnlSaveSlots = BuildSaveSlotScreen();
             _pnlMainMenu = BuildMainMenuScreen();
             _pnlPostCombat = BuildPostCombatScreen();
             _pnlRest = BuildRestScreen();
@@ -232,7 +242,7 @@ namespace AdventureRogueLikeForm
             _pnlShop = BuildShopScreen();
 
             foreach (var p in new[] {
-                _pnlClassSelect, _pnlStartup, _pnlMainMenu, _pnlPostCombat, _pnlRest,
+                _pnlClassSelect, _pnlStartup, _pnlSaveSlots, _pnlMainMenu, _pnlPostCombat, _pnlRest,
                 _pnlInventory, _pnlSpellBook, _pnlStats, _pnlBossIntro, _pnlRunEnd, _pnlShop })
             {
                 p.Dock = DockStyle.Fill;
@@ -321,7 +331,15 @@ namespace AdventureRogueLikeForm
                 .ToList();
             _run.Player.EquippedSpells = classSpells;
 
+            // Immediately persist to the chosen slot so the run survives a restart
+            if (_activeSaveSlot >= 1 && _activeSaveSlot <= 3)
+            {
+                try { SaveSystem.SaveToFile(GetSaveFilePath(_activeSaveSlot), _run, _allSpells, _profile); }
+                catch { /* non-fatal on new game start */ }
+            }
+
             RefreshMainMenu();
+            RefreshStartupScreen();
             ShowScreen(_pnlMainMenu);
         }
 
@@ -341,8 +359,16 @@ namespace AdventureRogueLikeForm
                 UITheme.COL_TEXT_DIM, ContentAlignment.MiddleCenter);
             pnl.Controls.Add(lblSub);
 
+            // ── Two big center buttons ───────────────────────────────────────
+            int bigBtnY = 280;
+            int bigBtnW = 700;
+            int bigBtnH = 220;
+            int bigBtnGap = 40;
+            int totalBigW = bigBtnW * 2 + bigBtnGap;
+            int bigBtnStartX = (ScreenWidth - totalBigW) / 2;
+
             _btnStartupContinue = MakeBigButton("▶  Continue Run",
-                "Return to your active run.", 220, 250, 700, 220,
+                "Return to your active run.", bigBtnStartX, bigBtnY, bigBtnW, bigBtnH,
                 UITheme.COL_HP_GREEN, UITheme.COL_PANEL2);
             _btnStartupContinue.Click += (s, e) =>
             {
@@ -353,19 +379,33 @@ namespace AdventureRogueLikeForm
             pnl.Controls.Add(_btnStartupContinue);
 
             var btnNewGame = MakeBigButton("✨  New Game",
-                "Start a brand-new run (replaces current in-memory run once class is chosen).", 1000, 250, 700, 220,
+                "Start a brand-new run — choose your save slot.", bigBtnStartX + bigBtnW + bigBtnGap, bigBtnY, bigBtnW, bigBtnH,
                 UITheme.COL_GOLD, UITheme.COL_PANEL2);
-            btnNewGame.Click += (s, e) =>
-            {
-                InitClassSelectScreen();
-                ShowScreen(_pnlClassSelect);
-            };
+            btnNewGame.Click += (s, e) => OnNewGameClicked();
             pnl.Controls.Add(btnNewGame);
 
-            var btnLoad = UITheme.MakeActionButton("📂 Load Run", 40, 80, 180, 40,
+            // ── Settings button (top right, stub) ────────────────────────────
+            var btnSettings = UITheme.MakeActionButton("⚙  Settings", ScreenWidth - 220, 80, 180, 40,
+                UITheme.COL_TEXT_DIM, UITheme.COL_PANEL2);
+            btnSettings.Click += (s, e) =>
+                MessageBox.Show("Settings are coming in a future update.", "Settings",
+                    MessageBoxButtons.OK, MessageBoxIcon.Information);
+            pnl.Controls.Add(btnSettings);
+
+            // ── Load Run button — anchored to bottom ──────────────────────────
+            int bottomY = ScreenHeight - 110;
+            int loadBtnW = 380;
+            int loadBtnX = (ScreenWidth - loadBtnW) / 2;
+            var btnLoad = UITheme.MakeActionButton("📂  Load Run — Choose a Save Slot", loadBtnX, bottomY, loadBtnW, 44,
                 UITheme.COL_GOLD, UITheme.COL_PANEL2);
-            btnLoad.Click += (s, e) => LoadRunFromStartup(showMessageWhenMissing: true);
+            btnLoad.Click += (s, e) => ShowSaveSlots(forNewGame: false);
             pnl.Controls.Add(btnLoad);
+
+            // ── Exit Game button — bottom right ───────────────────────────────
+            var btnExit = UITheme.MakeActionButton("🚪  Exit Game", ScreenWidth - 220, bottomY, 180, 44,
+                UITheme.COL_RED_LIGHT, UITheme.COL_PANEL2);
+            btnExit.Click += (s, e) => Application.Exit();
+            pnl.Controls.Add(btnExit);
 
             return pnl;
         }
@@ -381,6 +421,173 @@ namespace AdventureRogueLikeForm
             _btnStartupContinue.Text = hasRun
                 ? "▶  Continue Run\nReturn to your active run."
                 : "▶  Continue Run\nNo active run loaded.";
+        }
+
+        // ── SAVE SLOT SCREEN ──────────────────────────────────────────────
+        private Panel BuildSaveSlotScreen()
+        {
+            DebugLogger.Log();
+            var pnl = MakeScreenPanel();
+
+            AddTitle(pnl, "💾  SAVE SLOTS", 20);
+
+            var sep = new Panel { BackColor = UITheme.COL_BORDER, Location = new Point(0, 120), Size = new Size(ScreenWidth, 4) };
+            pnl.Controls.Add(sep);
+
+            _lblSaveSlotContext = UITheme.MakeLabel(
+                "Select a slot to load your run.",
+                160, 140, ScreenWidth - 320, 40,
+                new Font("Segoe UI", 14f, FontStyle.Italic),
+                UITheme.COL_TEXT_DIM, ContentAlignment.MiddleCenter);
+            pnl.Controls.Add(_lblSaveSlotContext);
+
+            // Back button
+            var btnBack = UITheme.MakeActionButton("← Back", 40, 80, 140, 40,
+                UITheme.COL_TEXT_DIM, UITheme.COL_PANEL2);
+            btnBack.Click += (s, e) => ShowScreen(_pnlStartup);
+            pnl.Controls.Add(btnBack);
+
+            // Build 3 slot cards
+            int cardW = 560;
+            int cardH = 280;
+            int cardGap = 50;
+            int totalW = cardW * 3 + cardGap * 2;
+            int startX = (ScreenWidth - totalW) / 2;
+            int cardY = 220;
+
+            _slotCards = new (Panel, Label, Button, Button)[3];
+
+            for (int i = 0; i < 3; i++)
+            {
+                int slotNum = i + 1;
+                int cardX = startX + i * (cardW + cardGap);
+
+                var card = new Panel
+                {
+                    Location = new Point(cardX, cardY),
+                    Size = new Size(cardW, cardH),
+                    BackColor = UITheme.COL_PANEL2,
+                };
+                pnl.Controls.Add(card);
+
+                var lblSlotTitle = UITheme.MakeLabel($"SAVE SLOT {slotNum}", 10, 10, cardW - 20, 30,
+                    new Font("Segoe UI", 13f, FontStyle.Bold), UITheme.COL_GOLD, ContentAlignment.MiddleCenter);
+                card.Controls.Add(lblSlotTitle);
+
+                var sep2 = new Panel { BackColor = UITheme.COL_BORDER, Location = new Point(0, 46), Size = new Size(cardW, 2) };
+                card.Controls.Add(sep2);
+
+                var lblInfo = UITheme.MakeLabel("Empty", 10, 58, cardW - 20, 130,
+                    new Font("Segoe UI", 11f), UITheme.COL_TEXT_DIM, ContentAlignment.MiddleCenter);
+                card.Controls.Add(lblInfo);
+
+                var btnLoad = UITheme.MakeActionButton("▶  Load", 20, 210, (cardW / 2) - 30, 44,
+                    UITheme.COL_HP_GREEN, UITheme.COL_PANEL2);
+                int capturedSlot = slotNum;
+                btnLoad.Click += (s, e) =>
+                {
+                    if (_saveSlotsForNewGame)
+                        StartNewGameInSlot(capturedSlot);
+                    else
+                        LoadSlot(capturedSlot);
+                };
+                card.Controls.Add(btnLoad);
+
+                var btnDelete = UITheme.MakeActionButton("🗑  Delete", (cardW / 2) + 10, 210, (cardW / 2) - 30, 44,
+                    UITheme.COL_RED_LIGHT, UITheme.COL_PANEL2);
+                btnDelete.Click += (s, e) => DeleteSlot(capturedSlot);
+                card.Controls.Add(btnDelete);
+
+                _slotCards[i] = (card, lblInfo, btnLoad, btnDelete);
+            }
+
+            return pnl;
+        }
+
+        private void ShowSaveSlots(bool forNewGame)
+        {
+            _saveSlotsForNewGame = forNewGame;
+            RefreshSaveSlotScreen();
+            ShowScreen(_pnlSaveSlots);
+        }
+
+        private void RefreshSaveSlotScreen()
+        {
+            DebugLogger.Log();
+            if (_slotCards == null) return;
+
+            bool forNewGame = _saveSlotsForNewGame;
+            bool allFull = Enumerable.Range(1, 3)
+                .All(i => SaveSystem.GetSlotInfo(GetSaveFilePath(i)).HasSave);
+
+            if (forNewGame)
+            {
+                _lblSaveSlotContext.Text = allFull
+                    ? "All slots are full. Delete a save slot to start a new game, or go back to cancel."
+                    : "Choose an empty slot for your new run, or overwrite an existing one.";
+                _lblSaveSlotContext.ForeColor = allFull ? UITheme.COL_RED_LIGHT : UITheme.COL_TEXT_DIM;
+            }
+            else
+            {
+                _lblSaveSlotContext.Text = "Select a slot to load your run.";
+                _lblSaveSlotContext.ForeColor = UITheme.COL_TEXT_DIM;
+            }
+
+            for (int i = 0; i < 3; i++)
+            {
+                int slotNum = i + 1;
+                var (card, lblInfo, btnLoad, btnDelete) = _slotCards[i];
+                var info = SaveSystem.GetSlotInfo(GetSaveFilePath(slotNum));
+
+                if (info.HasSave)
+                {
+                    string progress = info.WorldBossesDefeated >= 3
+                        ? "Final boss cleared!"
+                        : $"World Boss {info.WorldBossesDefeated}/3 defeated";
+                    lblInfo.Text = $"{info.CharacterName}  ·  {info.ClassName}\n" +
+                                   $"Level {info.Level}  ·  {progress}\n" +
+                                   $"Last saved: {info.LastSaved.ToLocalTime():MMM d, yyyy h:mm tt}";
+                    lblInfo.ForeColor = UITheme.COL_TEXT;
+
+                    btnLoad.Visible = true;
+                    btnLoad.Text = forNewGame ? "▶  Start Here" : "▶  Load";
+                    btnLoad.ForeColor = forNewGame ? UITheme.COL_GOLD : UITheme.COL_HP_GREEN;
+                    btnLoad.FlatAppearance.BorderColor = forNewGame ? UITheme.COL_GOLD : UITheme.COL_HP_GREEN;
+                    btnDelete.Visible = true;
+
+                    card.Tag = "occupied";
+                }
+                else
+                {
+                    lblInfo.Text = "— Empty —";
+                    lblInfo.ForeColor = UITheme.COL_TEXT_DIM;
+
+                    btnLoad.Visible = forNewGame; // only show in new-game mode for empty slots
+                    btnLoad.Text = "▶  Start Here";
+                    btnLoad.ForeColor = UITheme.COL_HP_GREEN;
+                    btnLoad.FlatAppearance.BorderColor = UITheme.COL_HP_GREEN;
+                    btnDelete.Visible = false;
+
+                    card.Tag = "empty";
+                }
+
+                // Border highlight: gold for active slot, dim otherwise
+                card.Paint -= OnSlotCardPaint;
+                card.Tag = (info.HasSave ? "occupied" : "empty") + (slotNum == _activeSaveSlot ? ":active" : "");
+                card.Paint += OnSlotCardPaint;
+                card.Invalidate();
+            }
+        }
+
+        private void OnSlotCardPaint(object? sender, PaintEventArgs e)
+        {
+            if (sender is not Panel card) return;
+            string tag = card.Tag as string ?? "";
+            Color borderColor = tag.Contains(":active") ? UITheme.COL_HP_GREEN
+                              : tag.StartsWith("occupied") ? UITheme.COL_GOLD
+                              : UITheme.COL_BORDER;
+            using var pen = new Pen(borderColor, 2);
+            e.Graphics.DrawRectangle(pen, 0, 0, card.Width - 1, card.Height - 1);
         }
 
         // ── MAIN MENU ─────────────────────────────────────────────────────
@@ -528,14 +735,25 @@ namespace AdventureRogueLikeForm
             DebugLogger.Log();
             try
             {
-                var loaded = SaveSystem.LoadFromFile(SaveFilePath, _allSpells);
-                _profile = loaded.Profile;
+                // Migrate legacy single save file to slot 1 if needed
+                string legacyPath = LegacySaveFilePath;
+                string slot1Path = GetSaveFilePath(1);
+                if (File.Exists(legacyPath) && !File.Exists(slot1Path))
+                {
+                    string? dir = Path.GetDirectoryName(slot1Path);
+                    if (!string.IsNullOrEmpty(dir) && !Directory.Exists(dir))
+                        Directory.CreateDirectory(dir);
+                    File.Copy(legacyPath, slot1Path);
+                }
 
-                if (loaded.Run == null)
-                    return false;
+                // Load profile from slot 1 for spell ownership tracking, but don't auto-load a run
+                if (File.Exists(slot1Path))
+                {
+                    var loaded = SaveSystem.LoadFromFile(slot1Path, _allSpells);
+                    _profile = loaded.Profile;
+                }
 
-                _run = loaded.Run;
-                return true;
+                return false; // Always let player choose a slot explicitly
             }
             catch
             {
@@ -546,10 +764,17 @@ namespace AdventureRogueLikeForm
         private void SaveCurrentGame()
         {
             DebugLogger.Log();
+            if (_activeSaveSlot < 1 || _activeSaveSlot > 3)
+            {
+                MessageBox.Show("No save slot selected. Load or start a game through the Save Slots menu.",
+                    "Save Error", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
             try
             {
-                SaveSystem.SaveToFile(SaveFilePath, _run, _allSpells, _profile);
-                ShowEventMessage($"💾 Game saved to: {SaveFilePath}");
+                string path = GetSaveFilePath(_activeSaveSlot);
+                SaveSystem.SaveToFile(path, _run, _allSpells, _profile);
+                ShowEventMessage($"💾 Game saved to slot {_activeSaveSlot}.");
             }
             catch (Exception ex)
             {
@@ -558,34 +783,89 @@ namespace AdventureRogueLikeForm
             }
         }
 
-        private void LoadRunFromStartup(bool showMessageWhenMissing)
+        // ── SAVE SLOT ACTIONS ─────────────────────────────────────────────
+
+        private void OnNewGameClicked()
+        {
+            ShowSaveSlots(forNewGame: true);
+        }
+
+        private void StartNewGameInSlot(int slot)
+        {
+            var info = SaveSystem.GetSlotInfo(GetSaveFilePath(slot));
+            if (info.HasSave)
+            {
+                var result = MessageBox.Show(
+                    $"Slot {slot} already has a save ({info.CharacterName}, Lv.{info.Level} {info.ClassName}).\n\nOverwrite it with a new game?",
+                    "Overwrite Save?", MessageBoxButtons.YesNo, MessageBoxIcon.Warning);
+                if (result != DialogResult.Yes) return;
+            }
+            _activeSaveSlot = slot;
+            InitClassSelectScreen();
+            ShowScreen(_pnlClassSelect);
+        }
+
+        private void LoadSlot(int slot)
         {
             DebugLogger.Log();
             try
             {
-                var loaded = SaveSystem.LoadFromFile(SaveFilePath, _allSpells);
+                var loaded = SaveSystem.LoadFromFile(GetSaveFilePath(slot), _allSpells);
                 _profile = loaded.Profile;
 
                 if (loaded.Run == null)
                 {
-                    if (showMessageWhenMissing)
-                    {
-                        MessageBox.Show("No active run found in the save file.", "Load Game",
-                            MessageBoxButtons.OK, MessageBoxIcon.Information);
-                    }
+                    MessageBox.Show("No run data found in that slot.", "Load Game",
+                        MessageBoxButtons.OK, MessageBoxIcon.Information);
                     return;
                 }
 
+                _activeSaveSlot = slot;
                 _run = loaded.Run;
                 RefreshMainMenu();
                 RefreshStartupScreen();
                 ShowScreen(_pnlMainMenu);
-                ShowEventMessage("📂 Save loaded successfully.");
+                ShowEventMessage($"📂 Slot {slot} loaded successfully.");
             }
             catch (Exception ex)
             {
                 MessageBox.Show($"Failed to load game.\n\n{ex.Message}", "Load Error",
                     MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+        }
+
+        private void DeleteSlot(int slot)
+        {
+            var info = SaveSystem.GetSlotInfo(GetSaveFilePath(slot));
+            string desc = info.HasSave
+                ? $"{info.CharacterName} (Lv.{info.Level} {info.ClassName})"
+                : $"Slot {slot}";
+
+            var result = MessageBox.Show(
+                $"Delete save slot {slot} — {desc}?\n\nThis cannot be undone.",
+                "Delete Save", MessageBoxButtons.YesNo, MessageBoxIcon.Warning);
+            if (result != DialogResult.Yes) return;
+
+            string path = GetSaveFilePath(slot);
+            if (File.Exists(path)) File.Delete(path);
+
+            if (_activeSaveSlot == slot)
+            {
+                _run = null!;
+                _activeSaveSlot = 0;
+                RefreshStartupScreen();
+            }
+
+            RefreshSaveSlotScreen();
+
+            // If we're in new-game mode and just freed a slot, let the player start there
+            if (_saveSlotsForNewGame)
+            {
+                var freed = MessageBox.Show(
+                    $"Slot {slot} deleted. Start a new game in this slot?",
+                    "Start New Game?", MessageBoxButtons.YesNo, MessageBoxIcon.Question);
+                if (freed == DialogResult.Yes)
+                    StartNewGameInSlot(slot);
             }
         }
 

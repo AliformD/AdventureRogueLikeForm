@@ -103,6 +103,16 @@ namespace AdventureRogueLikeForm.Logic
         public GameRun? Run { get; set; }
     }
 
+    public class SaveSlotInfo
+    {
+        public bool HasSave { get; set; }
+        public string CharacterName { get; set; } = string.Empty;
+        public string ClassName { get; set; } = string.Empty;
+        public int Level { get; set; }
+        public int WorldBossesDefeated { get; set; }
+        public DateTime LastSaved { get; set; }
+    }
+
     /// <summary>
     /// Versioned JSON save/load service.
     /// Uses stable IDs for spells/items so saves remain resilient to future object shape changes.
@@ -124,6 +134,28 @@ namespace AdventureRogueLikeForm.Logic
             };
 
             return dto;
+        }
+
+        public static SaveSlotInfo GetSlotInfo(string filePath)
+        {
+            if (!File.Exists(filePath))
+                return new SaveSlotInfo { HasSave = false };
+            try
+            {
+                string json = File.ReadAllText(filePath);
+                var dto = JsonConvert.DeserializeObject<SaveFileDto>(json) ?? new SaveFileDto();
+                bool hasRun = dto.Run != null;
+                return new SaveSlotInfo
+                {
+                    HasSave = hasRun,
+                    CharacterName = dto.Run?.Player.Name ?? string.Empty,
+                    ClassName = dto.Run?.Player.ClassType ?? string.Empty,
+                    Level = dto.Run?.Player.Level ?? 0,
+                    WorldBossesDefeated = dto.Run?.WorldBossesDefeated ?? 0,
+                    LastSaved = dto.UpdatedUtc,
+                };
+            }
+            catch { return new SaveSlotInfo { HasSave = false }; }
         }
 
         public static void SaveToFile(string filePath, GameRun? run, List<Spell> allSpells, ProfileStateDto? profile = null)
