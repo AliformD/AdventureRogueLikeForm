@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using AdventureRogueLikeForm.Logic.Listeners;
 
 namespace AdventureRogueLikeForm.Logic
 {
@@ -24,7 +25,15 @@ namespace AdventureRogueLikeForm.Logic
         Parry,
         SpellMiss,
         DamageTaken,
-        HealApplied
+        HealApplied,
+        BeforeHitRoll,
+        AfterHitResolved,
+        BeforeCritRoll,
+        AfterCritResolved,
+        BeforeDamageCalculated,
+        AfterDamageCalculated,
+        DamageApplied,
+        SpellCastCompleted
     }
 
     public class CombatEvent
@@ -37,6 +46,7 @@ namespace AdventureRogueLikeForm.Logic
         public int Amount { get; set; }
         public bool IsCritical { get; set; }
         public bool IsSuccessful { get; set; } = true;
+        public ActionContext? Context { get; set; }
     }
 
     public class CombatMemory
@@ -166,6 +176,12 @@ namespace AdventureRogueLikeForm.Logic
         // Internal RNG shared across the engine.
         private readonly Random _rng = new Random();
 
+        // Event dispatcher for modular listener-based mechanics.
+        private readonly CombatEventDispatcher _dispatcher = new();
+
+        public void RegisterListener(ICombatListener listener) => _dispatcher.RegisterListener(listener);
+        public void UnregisterListener(ICombatListener listener) => _dispatcher.UnregisterListener(listener);
+
         // ── Initialization ───────────────────────────────────────────────
         public void StartCombat(Character player, Enemy enemy, List<Spell> loadout)
         {
@@ -183,6 +199,12 @@ namespace AdventureRogueLikeForm.Logic
             EnemyEffects = new List<ActiveEffect>();
             PlayerMemory = new CombatMemory();
             EnemyMemory = new CombatMemory();
+
+            // Register default listeners
+            _dispatcher.ClearListeners();
+            _dispatcher.RegisterListener(new GuaranteedCritListener());
+            _dispatcher.RegisterListener(new LeechListener());
+            _dispatcher.RegisterListener(new DotApplicationListener());
         }
 
         // ── Player actions ───────────────────────────────────────────────
@@ -219,64 +241,87 @@ namespace AdventureRogueLikeForm.Logic
             Player.Mana -= spell.ManaCost;
             PlayerMemory.RecordSpellCast(spell.GetStableKey());
 
+            // Create per-action context
+            var ctx = new ActionContext
+            {
+                Caster = Player,
+                Target = Enemy,
+                Spell = spell,
+                IsPhysical = spell.SpellRange == "Melee",
+                Engine = this
+            };
+
             result.Log.Add(new LogEntry($"\n  T{TurnCount + 1} ─── Your turn ───", LogLevel.Dim));
             result.Log.Add(new LogEntry($"  ⚡ You cast {spell.SpellName}!  [-{spell.ManaCost} mana]", LogLevel.Damage));
-            EmitCombatEvent(result, new CombatEvent { Type = CombatEventType.SpellCastStarted, ActorIsPlayer = true, TargetIsPlayer = false, Spell = spell });
+            EmitCombatEvent(result, new CombatEvent { Type = CombatEventType.SpellCastStarted, ActorIsPlayer = true, TargetIsPlayer = false, Spell = spell, Context = ctx });
+
+            // ── Hit resolution ──────────────────────────────────────────
+            EmitCombatEvent(result, new CombatEvent { Type = CombatEventType.BeforeHitRoll, ActorIsPlayer = true, TargetIsPlayer = false, Spell = spell, Context = ctx });
 
             double hitChance = _scaler.GetHitChance(Player.Level, Player.HitRating);
-            if (_rng.NextDouble() >= hitChance)
+            ctx.IsHit = ctx.CanMiss ? _rng.NextDouble() < hitChance : true;
+
+            EmitCombatEvent(result, new CombatEvent { Type = CombatEventType.AfterHitResolved, ActorIsPlayer = true, TargetIsPlayer = false, Spell = spell, Context = ctx });
+
+            if (!ctx.IsHit)
             {
                 result.Log.Add(new LogEntry("     → Missed!", LogLevel.Miss));
-                EmitCombatEvent(result, new CombatEvent { Type = CombatEventType.SpellMiss, ActorIsPlayer = true, TargetIsPlayer = false, Spell = spell, IsSuccessful = false });
+                EmitCombatEvent(result, new CombatEvent { Type = CombatEventType.SpellMiss, ActorIsPlayer = true, TargetIsPlayer = false, Spell = spell, IsSuccessful = false, Context = ctx });
             }
             else
             {
+                // ── Damage resolution ───────────────────────────────────
                 if (spell.Damage.HasValue && spell.Damage > 0)
                 {
-                    bool isPhysical = spell.SpellRange == "Melee";
-                    int scalingStat = isPhysical ? Player.AttackPower : Player.SpellPower;
-                    int baseDamage = spell.Damage.Value + (int)(spell.ScalingModifier * scalingStat);
-                    int enemyBlockRating = Enemy.Def; // Enemy currently exposes Def only; map it to spell mitigation for now.
+                    int scalingStat = ctx.IsPhysical ? Player.AttackPower : Player.SpellPower;
+                    ctx.BaseDamage = spell.Damage.Value + (int)(spell.ScalingModifier * scalingStat);
                     int dmg = CalculateDamage(
-                        baseDamage,
-                        isPhysical,
+                        ctx.BaseDamage,
+                        ctx.IsPhysical,
                         defenderLevel: Player.Level,
                         defenderArmorRating: Enemy.Def,
-                        defenderBlockRating: enemyBlockRating);
+                        defenderBlockRating: Enemy.Def);
 
-                    double critChance = _scaler.GetCritChance(Player.Level, Player.CritRating);
-                    bool isCrit = _rng.NextDouble() < critChance;
-                    if (isCrit)
+                    // ── Crit resolution ─────────────────────────────────
+                    EmitCombatEvent(result, new CombatEvent { Type = CombatEventType.BeforeCritRoll, ActorIsPlayer = true, TargetIsPlayer = false, Spell = spell, Context = ctx });
+
+                    double critChance = _scaler.GetCritChance(Player.Level, Player.CritRating) + ctx.BonusCritChance;
+                    ctx.IsCrit = ctx.CritGuaranteed || _rng.NextDouble() < critChance;
+
+                    EmitCombatEvent(result, new CombatEvent { Type = CombatEventType.AfterCritResolved, ActorIsPlayer = true, TargetIsPlayer = false, Spell = spell, Context = ctx });
+
+                    if (ctx.IsCrit)
                     {
                         double critMult = _scaler.GetCritEffectMultiplier(Player.Level, Player.CritEffectRating);
                         dmg = (int)(dmg * critMult);
                     }
 
+                    // ── Final damage calculation ────────────────────────
+                    ctx.FinalDamage = dmg;
+                    EmitCombatEvent(result, new CombatEvent { Type = CombatEventType.BeforeDamageCalculated, ActorIsPlayer = true, TargetIsPlayer = false, Spell = spell, Context = ctx });
+                    dmg = ctx.FinalDamage; // listeners may have modified it
+
+                    EmitCombatEvent(result, new CombatEvent { Type = CombatEventType.AfterDamageCalculated, ActorIsPlayer = true, TargetIsPlayer = false, Spell = spell, Context = ctx });
+                    dmg = ctx.FinalDamage; // listeners may have modified it again
+
+                    // ── Apply damage ────────────────────────────────────
                     EnemyCurrentHP = Math.Max(0, EnemyCurrentHP - dmg);
 
-                    string critStr = isCrit ? " ★ CRITICAL!" : "";
+                    string critStr = ctx.IsCrit ? " ★ CRITICAL!" : "";
                     result.Log.Add(new LogEntry(
                         $"     → {dmg} damage dealt to {Enemy.Name}.{critStr}",
-                        isCrit ? LogLevel.DamageCrit : LogLevel.Damage));
+                        ctx.IsCrit ? LogLevel.DamageCrit : LogLevel.Damage));
 
-                    EmitCombatEvent(result, new CombatEvent { Type = CombatEventType.SpellHit, ActorIsPlayer = true, TargetIsPlayer = false, Spell = spell, Amount = dmg, IsCritical = isCrit });
-                    if (isCrit)
+                    EmitCombatEvent(result, new CombatEvent { Type = CombatEventType.SpellHit, ActorIsPlayer = true, TargetIsPlayer = false, Spell = spell, Amount = dmg, IsCritical = ctx.IsCrit, Context = ctx });
+                    if (ctx.IsCrit)
                     {
-                        EmitCombatEvent(result, new CombatEvent { Type = CombatEventType.CriticalHit, ActorIsPlayer = true, TargetIsPlayer = false, Spell = spell, Amount = dmg, IsCritical = true });
+                        EmitCombatEvent(result, new CombatEvent { Type = CombatEventType.CriticalHit, ActorIsPlayer = true, TargetIsPlayer = false, Spell = spell, Amount = dmg, IsCritical = true, Context = ctx });
                     }
 
-                    if (Player.Leech > 0)
-                    {
-                        double leechPct = _scaler.GetLeechPercent(Player.Level, Player.Leech);
-                        int healing = Math.Max(0, (int)(dmg * leechPct));
-                        if (healing > 0)
-                        {
-                            Player.Hp = Math.Min(Player.MaxHp, Player.Hp + healing);
-                            result.Log.Add(new LogEntry($"     → Leech: +{healing} HP restored.", LogLevel.Heal));
-                            EmitCombatEvent(result, new CombatEvent { Type = CombatEventType.HealApplied, ActorIsPlayer = true, TargetIsPlayer = true, Amount = healing, Spell = spell });
-                        }
-                    }
+                    // DamageApplied — leech listener handles healing from here
+                    EmitCombatEvent(result, new CombatEvent { Type = CombatEventType.DamageApplied, ActorIsPlayer = true, TargetIsPlayer = false, Spell = spell, Amount = dmg, IsCritical = ctx.IsCrit, Context = ctx });
 
+                    // TODO: Migrate to listener — mastery secondary effect
                     if (spell.HasSecondaryEffect && Player.MasteryRating > 0)
                     {
                         double finalProcChance = _scaler.GetFinalMasteryProcChance(
@@ -295,20 +340,10 @@ namespace AdventureRogueLikeForm.Logic
                     int heal = spell.HealAmount.Value;
                     Player.Hp = Math.Min(Player.MaxHp, Player.Hp + heal);
                     result.Log.Add(new LogEntry($"     → You restore {heal} HP.", LogLevel.Heal));
-                    EmitCombatEvent(result, new CombatEvent { Type = CombatEventType.HealApplied, ActorIsPlayer = true, TargetIsPlayer = true, Amount = heal, Spell = spell });
+                    EmitCombatEvent(result, new CombatEvent { Type = CombatEventType.HealApplied, ActorIsPlayer = true, TargetIsPlayer = true, Amount = heal, Spell = spell, Context = ctx });
                 }
 
-                if (spell.IsDamageOverTime && spell.DotDamageDuration.HasValue)
-                {
-                    int dotDmg = (spell.Damage ?? 10) / spell.DotDamageDuration.Value;
-                    var effect = new ActiveEffect($"{spell.SpellName} DoT", "dot", dotDmg, spell.DotDamageDuration.Value, false);
-                    EnemyEffects.Add(effect);
-                    result.Log.Add(new LogEntry(
-                        $"     → {Enemy.Name} is afflicted with {spell.SpellName}! ({dotDmg}/turn × {spell.DotDamageDuration}t)",
-                        LogLevel.CC));
-                    EmitCombatEvent(result, new CombatEvent { Type = CombatEventType.StatusApplied, ActorIsPlayer = true, TargetIsPlayer = false, Spell = spell, Status = effect });
-                }
-
+                // TODO: Migrate to listener — HoT application
                 if (spell.IsHealOverTime && spell.HotHealDuration.HasValue && spell.HealAmount.HasValue)
                 {
                     int hotHeal = spell.HealAmount.Value / spell.HotHealDuration.Value;
@@ -317,9 +352,10 @@ namespace AdventureRogueLikeForm.Logic
                     result.Log.Add(new LogEntry(
                         $"     → Healing over time: +{hotHeal}/turn × {spell.HotHealDuration}t",
                         LogLevel.Heal));
-                    EmitCombatEvent(result, new CombatEvent { Type = CombatEventType.StatusApplied, ActorIsPlayer = true, TargetIsPlayer = true, Spell = spell, Status = effect });
+                    EmitCombatEvent(result, new CombatEvent { Type = CombatEventType.StatusApplied, ActorIsPlayer = true, TargetIsPlayer = true, Spell = spell, Status = effect, Context = ctx });
                 }
 
+                // TODO: Migrate to listener — CC application
                 if (!string.IsNullOrEmpty(spell.CrowdControlEffect) && spell.CrowdControlDuration.HasValue)
                 {
                     var effect = new ActiveEffect(spell.CrowdControlEffect, "cc", 0, spell.CrowdControlDuration.Value, false);
@@ -327,8 +363,11 @@ namespace AdventureRogueLikeForm.Logic
                     result.Log.Add(new LogEntry(
                         $"     → {Enemy.Name} is {spell.CrowdControlEffect} for {spell.CrowdControlDuration}t!",
                         LogLevel.CC));
-                    EmitCombatEvent(result, new CombatEvent { Type = CombatEventType.StatusApplied, ActorIsPlayer = true, TargetIsPlayer = false, Spell = spell, Status = effect });
+                    EmitCombatEvent(result, new CombatEvent { Type = CombatEventType.StatusApplied, ActorIsPlayer = true, TargetIsPlayer = false, Spell = spell, Status = effect, Context = ctx });
                 }
+
+                // SpellCastCompleted — DoT listener handles DoT application from here
+                EmitCombatEvent(result, new CombatEvent { Type = CombatEventType.SpellCastCompleted, ActorIsPlayer = true, TargetIsPlayer = false, Spell = spell, Context = ctx });
             }
 
             if (spell.Cooldown > 0)
@@ -406,6 +445,7 @@ namespace AdventureRogueLikeForm.Logic
             result.Log.Add(new LogEntry(
                 $"\n  T{TurnCount + 1} ─── {Enemy.Name}'s turn ───", LogLevel.EnemyAttack));
 
+            // TODO: Migrate to listener — enemy stun check
             bool stunned = EnemyEffects.Any(e => e.Type == "cc" &&
                 (e.Name == "Stun" || e.Name == "Incapacitate" || e.Name == "Knockdown"));
 
@@ -563,6 +603,14 @@ namespace AdventureRogueLikeForm.Logic
             HandleActiveEffectReactions(result, evt, PlayerEffects, ownerIsPlayer: true);
             HandleActiveEffectReactions(result, evt, EnemyEffects, ownerIsPlayer: false);
             HandlePassiveModifierReactions(result, evt);
+            _dispatcher.Publish(evt.Type, evt);
+
+            // Flush any log entries listeners added via the ActionContext
+            if (evt.Context != null && evt.Context.Log.Count > 0)
+            {
+                result.Log.AddRange(evt.Context.Log);
+                evt.Context.Log.Clear();
+            }
         }
 
         private void HandleActiveEffectReactions(CombatActionResult result, CombatEvent evt, List<ActiveEffect> effects, bool ownerIsPlayer)
