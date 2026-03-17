@@ -73,7 +73,7 @@
     "description": "A swift undodgable jab",
     "cooldown": 1,
     "unlockLevel": 1,
-    "damage": 60,
+    "damage": 75,
     "scalingModifier": 0.35,
     "isDamageOverTime": false,
     "dotDamageDuration": null,

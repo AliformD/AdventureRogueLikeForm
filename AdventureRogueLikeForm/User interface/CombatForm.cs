@@ -430,7 +430,7 @@ namespace AdventureRogueLikeForm
                 Mana = 100,
                 MaxMana = 100,
                 Speed = 72,
-                Crit = 0.18f,
+                CritRating = 40,
                 Armor = 25,
                 IsAlive = true,
             };
