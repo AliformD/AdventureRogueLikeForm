@@ -1,0 +1,33 @@
+namespace AdventureRogueLikeForm.Logic.Listeners
+{
+    /// <summary>
+    /// Post-resolution listener: applies a DoT effect to the target when the
+    /// spell has IsDamageOverTime enabled and the cast was a hit.
+    /// </summary>
+    public class DotApplicationListener : ICombatListener
+    {
+        public void OnEvent(CombatEventType eventType, CombatEvent evt)
+        {
+            if (eventType != CombatEventType.SpellCastCompleted)
+                return;
+
+            var ctx = evt.Context;
+            if (ctx == null || !ctx.IsHit)
+                return;
+
+            var spell = ctx.Spell;
+            if (!spell.IsDamageOverTime || !spell.DotDamageDuration.HasValue)
+                return;
+
+            int dotDmg = (spell.Damage ?? 10) / spell.DotDamageDuration.Value;
+            var effect = new ActiveEffect(
+                $"{spell.SpellName} DoT", "dot", dotDmg,
+                spell.DotDamageDuration.Value, false);
+
+            ctx.Engine.EnemyEffects.Add(effect);
+            ctx.Log.Add(new LogEntry(
+                $"     → {ctx.Target.Name} is afflicted with {spell.SpellName}! ({dotDmg}/turn × {spell.DotDamageDuration}t)",
+                LogLevel.CC));
+        }
+    }
+}
