@@ -662,12 +662,13 @@ namespace AdventureRogueLikeForm
             btnInventory.Click += (s, e) => { _inventoryReturnScreen = _pnlMainMenu; RefreshInventory(); ShowScreen(_pnlInventory); };
             pnl.Controls.Add(btnInventory);
 
-            var btnSave = UITheme.MakeActionButton("💾 Save Run", 40, 80, 180, 40,
+            int bottomBtnY = ScreenHeight - 48 - 20;
+            var btnSave = UITheme.MakeActionButton("💾 Save Run", 40, bottomBtnY, 216, 48,
                 UITheme.COL_GOLD, UITheme.COL_PANEL2);
             btnSave.Click += (s, e) => SaveCurrentGame();
             pnl.Controls.Add(btnSave);
 
-            var btnReturnToStartup = UITheme.MakeActionButton("↩ Return to Main Menu", 230, 80, 250, 40,
+            var btnReturnToStartup = UITheme.MakeActionButton("↩ Return to Main Menu", 266, bottomBtnY, 300, 48,
                 UITheme.COL_GOLD, UITheme.COL_PANEL2);
             btnReturnToStartup.Click += (s, e) =>
             {
