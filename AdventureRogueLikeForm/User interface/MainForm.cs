@@ -64,6 +64,9 @@ namespace AdventureRogueLikeForm
         private Panel _pnlShopDetail = null!;
         private Label _lblShopGold = null!;
         private bool _shopSellMode;
+        private List<GearItem> _shopGearItems = new();
+        private List<ConsumableItem> _shopPotionItems = new();
+        private int _killsAtLastShopRefresh = -5; // force generation on first visit
 
         private readonly ToolTip _itemTooltip = new ToolTip { ShowAlways = true, AutoPopDelay = 8000, InitialDelay = 300, ReshowDelay = 100 };
        
@@ -155,12 +158,12 @@ namespace AdventureRogueLikeForm
                 if (_pnlInventoryList != null)
                 {
                     _pnlInventoryList.Width  = w - detailW - margin * 3;
-                    _pnlInventoryList.Height = h - 170;
+                    _pnlInventoryList.Height = h - 240;
                 }
                 if (_pnlItemDetail != null)
                 {
                     _pnlItemDetail.Left   = w - detailW - margin;
-                    _pnlItemDetail.Height = h - 170;
+                    _pnlItemDetail.Height = h - 240;
                 }
                 if (_sepInventory != null)
                     _sepInventory.Width = w;
@@ -940,6 +943,10 @@ namespace AdventureRogueLikeForm
                 foreach (var item in loot.DroppedItems)
                     InventoryHelper.TryAddItem(_run.Player, item);
 
+                // Every 5 kills, 90% chance to refresh the shop inventory
+                if (_run.TotalKills - _killsAtLastShopRefresh >= 5 && _rng.NextDouble() < 0.90)
+                    GenerateShopInventory();
+
                 ShowPostCombat(enemy, loot, levelBefore, levelAfter);
             }
             else
@@ -1289,7 +1296,7 @@ namespace AdventureRogueLikeForm
             _pnlShopDetail = new Panel
             {
                 Location = new Point(ScreenWidth - detailW - margin, 140),
-                Size = new Size(detailW, 560),
+                Size = new Size(detailW, ScreenHeight - 240),
                 BackColor = UITheme.COL_PANEL2,
             };
             var placeholder = UITheme.MakeLabel("Click an item\nto view details", 0, 20, detailW, 120,
@@ -1308,11 +1315,41 @@ namespace AdventureRogueLikeForm
             return pnl;
         }
 
+        private void GenerateShopInventory()
+        {
+            if (_run == null) return;
+
+            _shopPotionItems.Clear();
+            _shopGearItems.Clear();
+
+            var available = ConsumableDefinitions.GetAvailablePotions(_run.Player.Level);
+            for (int i = 0; i < 6; i++)
+            {
+                var template = available[_rng.Next(available.Count)];
+                _shopPotionItems.Add(template.Clone());
+            }
+
+            var gen = new LootGenerator(_rng);
+            for (int i = 0; i < 6; i++)
+            {
+                var gear = gen.Generate(_run.Player);
+                gear.BuyPrice = ShopPricing.GetGearBuyPrice(gear, _rng);
+                gear.SellPrice = ShopPricing.GetGearSellPrice(gear);
+                _shopGearItems.Add(gear);
+            }
+
+            _killsAtLastShopRefresh = _run.TotalKills;
+        }
+
         private void RefreshShop()
         {
             DebugLogger.Log();
             _pnlShopItems.Controls.Clear();
             if (_run == null) return;
+
+            // Generate inventory on first visit or if not yet populated
+            if (_shopGearItems.Count == 0 && _shopPotionItems.Count == 0)
+                GenerateShopInventory();
 
             _lblShopGold.Text = $"Gold: {_run.Player.GoldCoins}";
 
@@ -1340,13 +1377,8 @@ namespace AdventureRogueLikeForm
                 new Font("Segoe UI", 11f, FontStyle.Bold), UITheme.COL_TEXT_DIM);
             y += 32;
 
-            var available = ConsumableDefinitions.GetAvailablePotions(_run.Player.Level);
-            for (int i = 0; i < 6; i++)
-            {
-                var template = available[_rng.Next(available.Count)];
-                var potion = template.Clone();
+            foreach (var potion in _shopPotionItems)
                 AddShopPotionRow(_pnlShopItems, ref y, potion);
-            }
             y += 16;
 
             // ── GEAR section ──
@@ -1354,14 +1386,8 @@ namespace AdventureRogueLikeForm
                 new Font("Segoe UI", 11f, FontStyle.Bold), UITheme.COL_TEXT_DIM);
             y += 32;
 
-            var gen = new LootGenerator(_rng);
-            for (int i = 0; i < 6; i++)
-            {
-                var gear = gen.Generate(_run.Player);
-                gear.BuyPrice = ShopPricing.GetGearBuyPrice(gear, _rng);
-                gear.SellPrice = ShopPricing.GetGearSellPrice(gear);
+            foreach (var gear in _shopGearItems)
                 AddShopGearRow(_pnlShopItems, ref y, gear);
-            }
 
             ResetShopDetailPanel();
         }
@@ -1503,9 +1529,9 @@ namespace AdventureRogueLikeForm
                 }
                 _run.Player.GoldCoins -= gear.BuyPrice;
                 InventoryHelper.TryAddItem(_run.Player, gear);
+                _shopGearItems.Remove(gear);
                 _lblShopGold.Text = $"Gold: {_run.Player.GoldCoins}";
                 ShowShopMsg($"Purchased {gear.ItemName}!");
-                // Remove the buy button after purchase
                 btnBuy.Enabled = false;
                 btnBuy.Text = "Sold";
             };
@@ -1665,7 +1691,6 @@ namespace AdventureRogueLikeForm
 
         private void ShowGearShopDetail(GearItem item)
         {
-            // Reuse existing ShowItemDetail logic but on the shop detail panel
             if (_pnlShopDetail == null) return;
             _pnlShopDetail.Controls.Clear();
 
@@ -1681,7 +1706,9 @@ namespace AdventureRogueLikeForm
             _pnlShopDetail.Controls.Add(lblName);
             y += lblName.Height + 8;
 
-            _pnlShopDetail.Controls.Add(UITheme.MakeLabel($"{item.Rarity}  ·  {item.Slot}", 20, y, w - 40, 28,
+            string materialSuffix = (!item.IsWeapon && !string.IsNullOrEmpty(item.Material))
+                ? $"  ·  {item.Material}" : "";
+            _pnlShopDetail.Controls.Add(UITheme.MakeLabel($"{item.Rarity}  ·  {item.Slot}{materialSuffix}", 20, y, w - 40, 28,
                 new Font("Segoe UI", 11f, FontStyle.Italic), UITheme.RarityColor(item.Rarity), ContentAlignment.TopLeft));
             y += 26;
 
@@ -1717,6 +1744,80 @@ namespace AdventureRogueLikeForm
             y += 26;
             _pnlShopDetail.Controls.Add(UITheme.MakeLabel($"Sell Price: {item.SellPrice} gold", 20, y, w - 40, 28,
                 new Font("Segoe UI", 11f), UITheme.COL_TEXT_DIM, ContentAlignment.TopLeft));
+            y += 32;
+
+            // ── Equipped comparison ──
+            var div2 = new Panel { BackColor = UITheme.COL_BORDER, Location = new Point(10, y), Size = new Size(w - 20, 4) };
+            _pnlShopDetail.Controls.Add(div2);
+            y += 10;
+
+            _pnlShopDetail.Controls.Add(UITheme.MakeLabel("EQUIPPED IN THIS SLOT", 20, y, w - 40, 24,
+                new Font("Segoe UI", 10f, FontStyle.Bold), UITheme.COL_TEXT_DIM, ContentAlignment.TopLeft));
+            y += 28;
+
+            var equipped = _run?.Player?.EquippedGear?.FirstOrDefault(e =>
+                string.Equals(e.Slot, item.Slot, StringComparison.OrdinalIgnoreCase));
+
+            if (equipped == null)
+            {
+                _pnlShopDetail.Controls.Add(UITheme.MakeLabel("Nothing equipped in this slot", 20, y, w - 40, 28,
+                    new Font("Segoe UI", 11f, FontStyle.Italic), UITheme.COL_TEXT_DIM, ContentAlignment.TopLeft));
+            }
+            else
+            {
+                var lblEquipName = new Label
+                {
+                    Text = equipped.ItemName, Location = new Point(20, y), Size = new Size(w - 40, 28),
+                    Font = new Font("Segoe UI", 12f, FontStyle.Bold), ForeColor = UITheme.RarityColor(equipped.Rarity),
+                    BackColor = Color.Transparent, AutoSize = true, MaximumSize = new Size(w - 40, 0),
+                };
+                _pnlShopDetail.Controls.Add(lblEquipName);
+                y += lblEquipName.Height + 6;
+
+                // Collect all stat names from both items
+                var allStatNames = new System.Collections.Generic.HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                if (item.Armor > 0 || equipped.Armor > 0) allStatNames.Add("Armor");
+                foreach (var s in item.Stats ?? new System.Collections.Generic.List<StatEntry>())
+                    if (!string.IsNullOrWhiteSpace(s.Stat)) allStatNames.Add(s.Stat);
+                foreach (var s in equipped.Stats ?? new System.Collections.Generic.List<StatEntry>())
+                    if (!string.IsNullOrWhiteSpace(s.Stat)) allStatNames.Add(s.Stat);
+
+                foreach (var statName in allStatNames)
+                {
+                    int shopVal = GetGearStatValue(item, statName);
+                    int equippedVal = GetGearStatValue(equipped, statName);
+                    int delta = shopVal - equippedVal;
+
+                    string deltaText = delta == 0 ? "" : (delta > 0 ? $"  (+{delta})" : $"  ({delta})");
+                    Color deltaColor = delta > 0 ? Color.LimeGreen : (delta < 0 ? Color.Tomato : UITheme.COL_TEXT);
+
+                    var row = new Panel { Location = new Point(20, y), Size = new Size(w - 40, 28), BackColor = Color.Transparent };
+                    var lblStat = new Label
+                    {
+                        Text = $"{statName}:  {shopVal}", Location = new Point(0, 0), Size = new Size((int)((w - 40) * 0.65), 28),
+                        Font = new Font("Segoe UI", 12f, FontStyle.Bold), ForeColor = UITheme.COL_TEXT,
+                        BackColor = Color.Transparent, TextAlign = ContentAlignment.MiddleLeft,
+                    };
+                    var lblDelta = new Label
+                    {
+                        Text = deltaText, Location = new Point((int)((w - 40) * 0.65), 0), Size = new Size((int)((w - 40) * 0.35), 28),
+                        Font = new Font("Segoe UI", 12f, FontStyle.Bold), ForeColor = deltaColor,
+                        BackColor = Color.Transparent, TextAlign = ContentAlignment.MiddleLeft,
+                    };
+                    row.Controls.Add(lblStat);
+                    row.Controls.Add(lblDelta);
+                    _pnlShopDetail.Controls.Add(row);
+                    y += 30;
+                }
+            }
+        }
+
+        private int GetGearStatValue(GearItem item, string statName)
+        {
+            if (string.Equals(statName, "Armor", StringComparison.OrdinalIgnoreCase))
+                return item.Armor;
+            var match = item.Stats?.FirstOrDefault(s => string.Equals(s.Stat, statName, StringComparison.OrdinalIgnoreCase));
+            return match?.Value ?? 0;
         }
 
         private void ShowShopMsg(string msg)
@@ -1769,7 +1870,7 @@ namespace AdventureRogueLikeForm
             _pnlInventoryList = new Panel
             {
                 Location   = new Point(margin, 150),
-                Size       = new Size(listW, 700),
+                Size       = new Size(listW, ScreenHeight - 240),
                 BackColor  = Color.Transparent,
                 AutoScroll = true,
             };
@@ -1779,7 +1880,7 @@ namespace AdventureRogueLikeForm
             _pnlItemDetail = new Panel
             {
                 Location  = new Point(ScreenWidth - detailW - margin, 150),
-                Size      = new Size(detailW, 560),
+                Size      = new Size(detailW, ScreenHeight - 240),
                 BackColor = UITheme.COL_PANEL2,
             };
             var placeholder = UITheme.MakeLabel(
@@ -2118,8 +2219,10 @@ namespace AdventureRogueLikeForm
             _pnlItemDetail.Controls.Add(lblName);
             y += lblName.Height + 8;
 
-            // Rarity + slot
-            var lblMeta = UITheme.MakeLabel($"{item.Rarity}  ·  {item.Slot}", 20, y, w - 20, 28,
+            // Rarity + slot + material
+            string invMaterialSuffix = (!item.IsWeapon && !string.IsNullOrEmpty(item.Material))
+                ? $"  ·  {item.Material}" : "";
+            var lblMeta = UITheme.MakeLabel($"{item.Rarity}  ·  {item.Slot}{invMaterialSuffix}", 20, y, w - 20, 28,
                 new Font("Segoe UI", 11f, FontStyle.Italic),
                 UITheme.RarityColor(item.Rarity),
                 ContentAlignment.TopLeft);

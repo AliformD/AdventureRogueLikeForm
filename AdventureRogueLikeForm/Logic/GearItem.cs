@@ -149,7 +149,8 @@ namespace AdventureRogueLikeForm.Logic
                     case "dodge":         player.DodgeRating      += v;  break;
                     case "parry":         player.ParryRating      += v;  break;
                     case "hit":
-                    case "hit rating":    player.HitRating        += v;  break;
+                    case "hit rating":
+                    case "hitrating":     player.HitRating        += v;  break;
                 }
             }
         }
