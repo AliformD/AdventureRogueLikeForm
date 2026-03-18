@@ -1287,7 +1287,7 @@ namespace AdventureRogueLikeForm
             _pnlShopItems = new Panel
             {
                 Location = new Point(margin, 140),
-                Size = new Size(listW, ScreenHeight - 240),
+                Size = new Size(listW, ScreenHeight - 270),
                 BackColor = Color.Transparent,
                 AutoScroll = true,
             };
@@ -1870,7 +1870,7 @@ namespace AdventureRogueLikeForm
             _pnlInventoryList = new Panel
             {
                 Location   = new Point(margin, 150),
-                Size       = new Size(listW, ScreenHeight - 240),
+                Size       = new Size(listW, ScreenHeight - 270),
                 BackColor  = Color.Transparent,
                 AutoScroll = true,
             };
