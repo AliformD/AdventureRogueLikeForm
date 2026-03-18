@@ -33,7 +33,8 @@ namespace AdventureRogueLikeForm.Logic
         BeforeDamageCalculated,
         AfterDamageCalculated,
         DamageApplied,
-        SpellCastCompleted
+        SpellCastCompleted,
+        BeforeEffectTick
     }
 
     public class CombatEvent
@@ -47,6 +48,9 @@ namespace AdventureRogueLikeForm.Logic
         public bool IsCritical { get; set; }
         public bool IsSuccessful { get; set; } = true;
         public ActionContext? Context { get; set; }
+        public double DamageMultiplier { get; set; } = 1.0;
+        public int? DamageOverride { get; set; }
+        public CombatEngine? SourceEngine { get; set; }
     }
 
     public class CombatMemory
@@ -209,6 +213,7 @@ namespace AdventureRogueLikeForm.Logic
             _dispatcher.RegisterListener(new LeechListener());
             _dispatcher.RegisterListener(new DotApplicationListener());
             _dispatcher.RegisterListener(new TigerPalmListener());
+            _dispatcher.RegisterListener(new BlackoutKickListener());
         }
 
         // ── Player actions ───────────────────────────────────────────────
@@ -573,12 +578,18 @@ namespace AdventureRogueLikeForm.Logic
             {
                 if (fx.Type == "dot")
                 {
-                    int baseDot = Math.Max(1, fx.Magnitude + _rng.Next(-2, 4));
-                    if (fx.StackCount > 1)
+                    var tickEvt = new CombatEvent
                     {
-                        double stackMultiplier = 1.0 + (fx.StackCount - 1) * 0.05;
-                        baseDot = (int)(baseDot * stackMultiplier);
-                    }
+                        Type = CombatEventType.BeforeEffectTick,
+                        Status = fx,
+                        ActorIsPlayer = !affectsPlayer,
+                        SourceEngine = this
+                    };
+                    EmitCombatEvent(result, tickEvt);
+
+                    int baseDot = tickEvt.DamageOverride.HasValue
+                        ? tickEvt.DamageOverride.Value
+                        : (int)(Math.Max(1, fx.Magnitude + _rng.Next(-2, 4)) * tickEvt.DamageMultiplier);
                     int dot = baseDot;
                     string stackInfo = fx.StackCount > 1 ? $" [{fx.StackCount}x]" : "";
                     if (affectsPlayer)
