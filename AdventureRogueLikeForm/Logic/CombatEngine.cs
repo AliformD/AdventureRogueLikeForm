@@ -202,6 +202,7 @@ namespace AdventureRogueLikeForm.Logic
 
             // Register default listeners
             _dispatcher.ClearListeners();
+            _dispatcher.RegisterListener(new SelfCastListener());
             _dispatcher.RegisterListener(new GuaranteedCritListener());
             _dispatcher.RegisterListener(new LeechListener());
             _dispatcher.RegisterListener(new DotApplicationListener());
