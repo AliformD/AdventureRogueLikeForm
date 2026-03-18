@@ -249,6 +249,7 @@ namespace AdventureRogueLikeForm.Logic
                 Target = Enemy,
                 Spell = spell,
                 IsPhysical = spell.SpellRange == "Melee",
+                CanMiss = spell.CanSpellMiss,
                 Engine = this
             };
 
@@ -274,8 +275,11 @@ namespace AdventureRogueLikeForm.Logic
                 // ── Damage resolution ───────────────────────────────────
                 if (spell.Damage.HasValue && spell.Damage > 0)
                 {
+                    float modifier = ctx.IsPhysical
+                        ? spell.AttackPowerModifier ?? spell.ScalingModifier
+                        : spell.SpellPowerModifier ?? spell.ScalingModifier;
                     int scalingStat = ctx.IsPhysical ? Player.AttackPower : Player.SpellPower;
-                    ctx.BaseDamage = spell.Damage.Value + (int)(spell.ScalingModifier * scalingStat);
+                    ctx.BaseDamage = spell.Damage.Value + (int)(modifier * scalingStat);
                     int dmg = CalculateDamage(
                         ctx.BaseDamage,
                         ctx.IsPhysical,
