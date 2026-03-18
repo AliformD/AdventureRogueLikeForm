@@ -3,6 +3,7 @@ namespace AdventureRogueLikeForm.Logic.Listeners
     /// <summary>
     /// Post-resolution listener: applies a DoT effect to the target when the
     /// spell has IsDamageOverTime enabled and the cast was a hit.
+    /// Supports refresh (duration reset) and stacking via ApplyOrRefreshEffect.
     /// </summary>
     public class DotApplicationListener : ICombatListener
     {
@@ -24,10 +25,17 @@ namespace AdventureRogueLikeForm.Logic.Listeners
                 $"{spell.SpellName} DoT", "dot", dotDmg,
                 spell.DotDamageDuration.Value, false);
 
-            ctx.Engine.EnemyEffects.Add(effect);
-            ctx.Log.Add(new LogEntry(
-                $"     → {ctx.Target.Name} is afflicted with {spell.SpellName}! ({dotDmg}/turn × {spell.DotDamageDuration}t)",
-                LogLevel.CC));
+            if (spell.IsDotStackable && spell.MaxDotStackSize.HasValue)
+                effect.MaxStacks = spell.MaxDotStackSize.Value;
+
+            var active = ctx.Engine.ApplyOrRefreshEffect(ctx.Engine.EnemyEffects, effect, ctx.Log);
+
+            if (active == effect)
+            {
+                ctx.Log.Add(new LogEntry(
+                    $"     → {ctx.Target.Name} is afflicted with {spell.SpellName}! ({dotDmg}/turn × {spell.DotDamageDuration}t)",
+                    LogLevel.CC));
+            }
         }
     }
 }

@@ -111,6 +111,8 @@ namespace AdventureRogueLikeForm.Logic
         public int Magnitude;
         public int TurnsLeft;
         public bool IsBuff;
+        public int StackCount = 1;
+        public int MaxStacks = 1;
 
         // Event reaction hooks
         public string TriggerEventType = string.Empty;
@@ -206,6 +208,7 @@ namespace AdventureRogueLikeForm.Logic
             _dispatcher.RegisterListener(new GuaranteedCritListener());
             _dispatcher.RegisterListener(new LeechListener());
             _dispatcher.RegisterListener(new DotApplicationListener());
+            _dispatcher.RegisterListener(new TigerPalmListener());
         }
 
         // ── Player actions ───────────────────────────────────────────────
@@ -353,22 +356,28 @@ namespace AdventureRogueLikeForm.Logic
                 {
                     int hotHeal = spell.HealAmount.Value / spell.HotHealDuration.Value;
                     var effect = new ActiveEffect($"{spell.SpellName} HoT", "hot", hotHeal, spell.HotHealDuration.Value, true);
-                    PlayerEffects.Add(effect);
-                    result.Log.Add(new LogEntry(
-                        $"     → Healing over time: +{hotHeal}/turn × {spell.HotHealDuration}t",
-                        LogLevel.Heal));
-                    EmitCombatEvent(result, new CombatEvent { Type = CombatEventType.StatusApplied, ActorIsPlayer = true, TargetIsPlayer = true, Spell = spell, Status = effect, Context = ctx });
+                    var activeHot = ApplyOrRefreshEffect(PlayerEffects, effect, result.Log);
+                    if (activeHot == effect)
+                    {
+                        result.Log.Add(new LogEntry(
+                            $"     → Healing over time: +{hotHeal}/turn × {spell.HotHealDuration}t",
+                            LogLevel.Heal));
+                    }
+                    EmitCombatEvent(result, new CombatEvent { Type = CombatEventType.StatusApplied, ActorIsPlayer = true, TargetIsPlayer = true, Spell = spell, Status = activeHot, Context = ctx });
                 }
 
                 // TODO: Migrate to listener — CC application
                 if (!string.IsNullOrEmpty(spell.CrowdControlEffect) && spell.CrowdControlDuration.HasValue)
                 {
                     var effect = new ActiveEffect(spell.CrowdControlEffect, "cc", 0, spell.CrowdControlDuration.Value, false);
-                    EnemyEffects.Add(effect);
-                    result.Log.Add(new LogEntry(
-                        $"     → {Enemy.Name} is {spell.CrowdControlEffect} for {spell.CrowdControlDuration}t!",
-                        LogLevel.CC));
-                    EmitCombatEvent(result, new CombatEvent { Type = CombatEventType.StatusApplied, ActorIsPlayer = true, TargetIsPlayer = false, Spell = spell, Status = effect, Context = ctx });
+                    var activeCC = ApplyOrRefreshEffect(EnemyEffects, effect, result.Log);
+                    if (activeCC == effect)
+                    {
+                        result.Log.Add(new LogEntry(
+                            $"     → {Enemy.Name} is {spell.CrowdControlEffect} for {spell.CrowdControlDuration}t!",
+                            LogLevel.CC));
+                    }
+                    EmitCombatEvent(result, new CombatEvent { Type = CombatEventType.StatusApplied, ActorIsPlayer = true, TargetIsPlayer = false, Spell = spell, Status = activeCC, Context = ctx });
                 }
 
                 // SpellCastCompleted — DoT listener handles DoT application from here
@@ -564,19 +573,26 @@ namespace AdventureRogueLikeForm.Logic
             {
                 if (fx.Type == "dot")
                 {
-                    int dot = Math.Max(1, fx.Magnitude + _rng.Next(-2, 4));
+                    int baseDot = Math.Max(1, fx.Magnitude + _rng.Next(-2, 4));
+                    if (fx.StackCount > 1)
+                    {
+                        double stackMultiplier = 1.0 + (fx.StackCount - 1) * 0.05;
+                        baseDot = (int)(baseDot * stackMultiplier);
+                    }
+                    int dot = baseDot;
+                    string stackInfo = fx.StackCount > 1 ? $" [{fx.StackCount}x]" : "";
                     if (affectsPlayer)
                     {
                         Player.Hp = Math.Max(0, Player.Hp - dot);
                         log.Add(new LogEntry(
-                            $"  🔥 {fx.Name}: you take {dot} damage. ({Player.Hp}/{Player.MaxHp} HP)",
+                            $"  🔥 {fx.Name}{stackInfo}: you take {dot} damage. ({Player.Hp}/{Player.MaxHp} HP)",
                             LogLevel.DoT));
                     }
                     else
                     {
                         EnemyCurrentHP = Math.Max(0, EnemyCurrentHP - dot);
                         log.Add(new LogEntry(
-                            $"  🔥 {fx.Name}: {Enemy.Name} takes {dot} damage. ({EnemyCurrentHP}/{EnemyMaxHP} HP)",
+                            $"  🔥 {fx.Name}{stackInfo}: {Enemy.Name} takes {dot} damage. ({EnemyCurrentHP}/{EnemyMaxHP} HP)",
                             LogLevel.DoT));
                     }
                 }
@@ -711,6 +727,20 @@ namespace AdventureRogueLikeForm.Logic
             }
         }
 
+        public void ReduceAllCooldowns(int amount)
+        {
+            for (int i = 0; i < SpellCooldowns.Length; i++)
+            {
+                if (SpellCooldowns[i] > 0)
+                    SpellCooldowns[i] = Math.Max(0, SpellCooldowns[i] - amount);
+            }
+        }
+
+        public void ApplyDamageToEnemy(int amount)
+        {
+            EnemyCurrentHP = Math.Max(0, EnemyCurrentHP - amount);
+        }
+
         private void ReduceCooldownForSpell(string targetSpellId, int amount)
         {
             if (string.IsNullOrWhiteSpace(targetSpellId))
@@ -728,6 +758,39 @@ namespace AdventureRogueLikeForm.Logic
                     return;
                 }
             }
+        }
+
+        public ActiveEffect ApplyOrRefreshEffect(
+            List<ActiveEffect> effectList,
+            ActiveEffect newEffect,
+            List<LogEntry> log)
+        {
+            var existing = effectList.FirstOrDefault(e =>
+                string.Equals(e.Name, newEffect.Name, StringComparison.OrdinalIgnoreCase));
+
+            if (existing != null)
+            {
+                existing.TurnsLeft = Math.Max(existing.TurnsLeft, newEffect.TurnsLeft);
+                existing.Magnitude = newEffect.Magnitude;
+
+                if (existing.MaxStacks > 1 && existing.StackCount < existing.MaxStacks)
+                {
+                    existing.StackCount++;
+                    log.Add(new LogEntry(
+                        $"  ↻ {existing.Name} stacks to {existing.StackCount}/{existing.MaxStacks}.",
+                        LogLevel.System));
+                }
+                else
+                {
+                    log.Add(new LogEntry(
+                        $"  ↻ {existing.Name} duration refreshed to {existing.TurnsLeft}t.",
+                        LogLevel.System));
+                }
+                return existing;
+            }
+
+            effectList.Add(newEffect);
+            return newEffect;
         }
 
         private ActiveEffect? FindStatusByName(string statusKey)
