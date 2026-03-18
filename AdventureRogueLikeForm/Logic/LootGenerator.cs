@@ -27,10 +27,10 @@ namespace AdventureRogueLikeForm.Logic
         private static readonly int[] RarityWeights =
             { 7500, 1500, 800, 195, 5 };
 
-        // Stats that can appear on gear (excludes MaxHP, Mana, SpellPower, AttackPower, HitRating)
+        // Stats that can appear on gear (excludes MaxHP, Mana, SpellPower, AttackPower)
         private static readonly string[] GearStats =
             { "Intellect", "Strength", "Dexterity", "Dodge", "Crit", "Block",
-              "Haste", "Versatility", "Mastery", "Stamina", "Spirit", "Armor", "Leech" };
+              "Haste", "Versatility", "Mastery", "Stamina", "Spirit", "Armor", "Leech", "HitRating" };
 
         // Armor bonus per level by material: Cloth +1, Leather +2, Chainmail +4, Plate +6
         private static readonly Dictionary<string, int> ArmorPerLevel = new Dictionary<string, int>
