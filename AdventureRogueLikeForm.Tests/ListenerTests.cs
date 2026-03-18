@@ -297,6 +297,102 @@ public class ListenerTests
         Assert.False(ctx.CritGuaranteed);
     }
 
+    // ── SelfCastListener Tests ───────────────────────────────────────
+
+    [Fact]
+    public void SelfCastListener_SetsCanMissFalseForSelfCastSpell()
+    {
+        var listener = new SelfCastListener();
+        var engine = MakeEngine();
+        var caster = MakeCharacter();
+        var enemy = MakeEnemy();
+        var selfSpell = new Spell { SpellName = "Second Wind", IsSelfCast = true };
+
+        engine.StartCombat(caster, enemy, new List<Spell> { selfSpell });
+
+        var ctx = new ActionContext
+        {
+            Caster = caster,
+            Target = enemy,
+            Spell = selfSpell,
+            CanMiss = true,
+            Engine = engine
+        };
+
+        var evt = new CombatEvent
+        {
+            Type = CombatEventType.BeforeHitRoll,
+            Context = ctx
+        };
+
+        listener.OnEvent(CombatEventType.BeforeHitRoll, evt);
+
+        Assert.False(ctx.CanMiss);
+    }
+
+    [Fact]
+    public void SelfCastListener_DoesNotAffectNonSelfCastSpell()
+    {
+        var listener = new SelfCastListener();
+        var engine = MakeEngine();
+        var caster = MakeCharacter();
+        var enemy = MakeEnemy();
+        var normalSpell = new Spell { SpellName = "Fireball", IsSelfCast = false };
+
+        engine.StartCombat(caster, enemy, new List<Spell> { normalSpell });
+
+        var ctx = new ActionContext
+        {
+            Caster = caster,
+            Target = enemy,
+            Spell = normalSpell,
+            CanMiss = true,
+            Engine = engine
+        };
+
+        var evt = new CombatEvent
+        {
+            Type = CombatEventType.BeforeHitRoll,
+            Context = ctx
+        };
+
+        listener.OnEvent(CombatEventType.BeforeHitRoll, evt);
+
+        Assert.True(ctx.CanMiss);
+    }
+
+    [Fact]
+    public void SelfCastListener_IgnoresNonBeforeHitRollEvents()
+    {
+        var listener = new SelfCastListener();
+        var engine = MakeEngine();
+        var caster = MakeCharacter();
+        var enemy = MakeEnemy();
+        var selfSpell = new Spell { SpellName = "Battle Shout", IsSelfCast = true };
+
+        engine.StartCombat(caster, enemy, new List<Spell> { selfSpell });
+
+        var ctx = new ActionContext
+        {
+            Caster = caster,
+            Target = enemy,
+            Spell = selfSpell,
+            CanMiss = true,
+            Engine = engine
+        };
+
+        var evt = new CombatEvent
+        {
+            Type = CombatEventType.SpellCastStarted,
+            Context = ctx
+        };
+
+        listener.OnEvent(CombatEventType.SpellCastStarted, evt);
+
+        // CanMiss should be unchanged — wrong event type
+        Assert.True(ctx.CanMiss);
+    }
+
     [Fact]
     public void GuaranteedCritListener_IgnoresNonBeforeCritRollEvents()
     {

@@ -51,6 +51,11 @@ namespace AdventureRogueLikeForm.Logic
         public bool IsBlockable { get; set; }
         public bool IsDodgeable { get; set; }
         public bool PiercesArmor { get; set; }
+        /// <summary>
+        /// True if this spell targets only the caster (heals, buffs, self-restoration).
+        /// Spells with this flag will never miss — the hit roll is skipped entirely.
+        /// </summary>
+        public bool IsSelfCast { get; set; }
         public bool SpellConnected { get; set; }
         public string ResourceType { get; set; } = default!;
 
