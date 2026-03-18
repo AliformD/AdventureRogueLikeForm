@@ -326,14 +326,15 @@ namespace AdventureRogueLikeForm
             _lastUnlockedClass = null;
             _run = GameRun.StartNewRun(className);
 
-            // Give the player their first 4 class spells as a starting kit (no level gate at run start)
+            // Give the player their first 1 class spells as a starting kit (no level gate at run start)
             var classSpells = _allSpells
                 .Where(s => s.SpellClass == className)
                 .OrderBy(s => s.UnlockLevel)
-                .Take(4)
+                .Take(1)
                 .ToList();
             _run.Player.EquippedSpells = classSpells;
-
+            InventoryHelper.TryAddConsumable(_run.Player, new ConsumableItem {ItemName = "Lesser Health Potion",Description = "Restores 40 HP.",ItemType = ConsumableType.HealthPotion,HealAmount = 40,BuyPrice = 25,SellPrice = 1,MinPlayerLevel = 0});
+            InventoryHelper.TryAddConsumable(_run.Player, new ConsumableItem { ItemName = "Lesser Mana Potion", Description = "Restores 40 HP.", ItemType = ConsumableType.ManaPotion, ManaAmount = 40, BuyPrice = 25, SellPrice = 1, MinPlayerLevel = 0 });
             // Immediately persist to the chosen slot so the run survives a restart
             if (_activeSaveSlot >= 1 && _activeSaveSlot <= 3)
             {

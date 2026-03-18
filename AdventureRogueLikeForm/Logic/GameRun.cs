@@ -74,6 +74,7 @@ namespace AdventureRogueLikeForm.Logic
         public bool FinalBossDefeated { get; set; }
 
         public bool RunActive { get; set; }
+        
 
         // ── Factory ────────────────────────────────────────────────────────
         /// <summary>
@@ -93,6 +94,7 @@ namespace AdventureRogueLikeForm.Logic
                 biomes[i]  = pool[idx];
                 pool.RemoveAt(idx);
             }
+            
 
             return new GameRun
             {
@@ -168,6 +170,7 @@ namespace AdventureRogueLikeForm.Logic
                 c.GrowthTemplate  = def.LevelUpGrowth;
                 c.UpdateCombatStats();
                 Console.WriteLine($"[GameRun] {className} stats loaded from ClassDefinitions.json");
+                
             }
             else
             {
