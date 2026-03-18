@@ -51,16 +51,30 @@ namespace AdventureRogueLikeForm.Logic
         public bool IsBlockable { get; set; }
         public bool IsDodgeable { get; set; }
         public bool PiercesArmor { get; set; }
+        /// <summary>
+        /// True if this spell targets only the caster (heals, buffs, self-restoration).
+        /// Spells with this flag will never miss — the hit roll is skipped entirely.
+        /// </summary>
+        public bool IsSelfCast { get; set; }
+        public bool CanSpellMiss { get; set; } = true;  // False = guaranteed hit (e.g. OverPower)
+        public bool CanBeParried { get; set; }
         public bool SpellConnected { get; set; }
         public string ResourceType { get; set; } = default!;
 
         // Damage, healing, and CC components
         public int? Damage { get; set; }  // Nullable int for damage (optional)
-        public float ScalingModifier { get; set; } = 0.5f; // 0 < modifier <= 1.5; scales with SpellPower or AttackPower
+        public float ScalingModifier { get; set; } = 0.5f; // Legacy fallback — prefer AttackPowerModifier / SpellPowerModifier
+        public float? AttackPowerModifier { get; set; }  // AP scaling (0–1.5), used for physical spells
+        public float? SpellPowerModifier { get; set; }   // SP scaling (0–1.5), used for magic spells
         public bool IsDamageOverTime { get; set; }  // Flag for DoT
         public int? DotDamageDuration { get; set; }  // Duration in turns for DoT
+        public int? DotDamage { get; set; }           // Per-tick DoT damage (separate from base Damage)
+        public float? DotDamageAPModifier { get; set; } // AP scaling for DoT ticks
+        public float? DotDamageSPModifier { get; set; } // SP scaling for DoT ticks
+        public bool IsDotStackable { get; set; }        // Can the DoT stack?
+        public int? MaxDotStackSize { get; set; }       // Max DoT stacks
         public int? HealAmount { get; set; }  // Nullable int for healing (optional)
-        public bool IsHealOverTime { get; set; }  // Flag for HoT  
+        public bool IsHealOverTime { get; set; }  // Flag for HoT
         public int? HotHealDuration { get; set; }  // Duration in turns for HoT
 
         // Buffs for Caster or Target
@@ -76,6 +90,11 @@ namespace AdventureRogueLikeForm.Logic
         public int? BuffPercentParry { get; set; }
         public int? BuffPercentCrit { get; set; }
         public int? BuffPercentVersatility { get; set; }
+        public int? BuffSpiritRating { get; set; }
+        public int? BuffLeech { get; set; }
+        public int? BuffMastery { get; set; }
+        public bool IsBuffStackable { get; set; }
+        public int? BuffStackSizeMax { get; set; }
 
         public string CrowdControlEffect { get; set; } = default!;  // Example: "Stun", "Fear", etc.
         public int? CrowdControlDuration { get; set; }  // Duration in turns for CC
@@ -94,6 +113,20 @@ namespace AdventureRogueLikeForm.Logic
         /// Only meaningful when HasSecondaryEffect == true.
         /// </summary>
         public double BaseSecondaryProcChance { get; set; }
+        public string SecondaryEffectCondition { get; set; }  // Freeform text describing secondary trigger
+        public double? SecondaryEffectChance { get; set; }    // Explicit percentage (0-100)
+
+        // Freeform spell condition (from spreadsheet — coexists with structured Conditions list)
+        public string SpellCondition { get; set; }            // e.g. "Enemy is below 35% HP"
+        public double? SpellConditionFrequency { get; set; }  // Percentage chance (0-100)
+
+        // ── Debuff system ────────────────────────────────────────────────
+        public bool IsDebuff { get; set; }
+        public string DebuffName { get; set; }             // e.g. "Trauma", "Deep Wounds"
+        public int? DebuffDuration { get; set; }           // Duration in turns
+        public string DebuffEffects { get; set; }          // Text description of debuff effects
+        public bool IsDebuffStackable { get; set; }
+        public int? DebuffStackSizeMax { get; set; }
 
         // Data-driven hooks for future flexible spell effects/requirements.
         // Combat logic now evaluates Conditions, and passive modifiers can react to combat events.
@@ -108,30 +141,6 @@ namespace AdventureRogueLikeForm.Logic
         public Spell()
         {
             DebugLogger.Log();
-            // Default values can be set here if necessary
-
-             /*
-                    Need to add spell attributes
-                     1.SpelliD
-                     2. Base Dot Damage per turn
-                     3. Dot Duration
-                    4.Spell Effect Dependency
-                    5.GuarenteedCrit? (LavaBurst)
-                    6.Spell Combo(amount of consecutive Casts)
-                    7. Conditional BaseDamag
-                    8. Channeled Spell Concept
-                    9.Echo'ing spells (Shaman)
-                    10.[Wound] reduced healing recieved
-                    11.Priority
-                    12. Reduce Armor/Block
-                    13. Never Miss Spells
-                    14. Conditional spell usage (after block,dodge,parry)
-                    15.Conditoin Enemy Hp
-                    16. Spell types: Ranged,melee, Crowd Control, DOt, Hot
-                    17.Spell Schools: Fire, Ice,Earth, Magic, Holy, UNholy, Nature,Curse, Shadow, Fel
-                    18. Spell Reflect? 
-
-                    */
 
 
         }
@@ -186,7 +195,10 @@ namespace AdventureRogueLikeForm.Logic
                              $"Buff Armor Percent: {BuffPercentArmor}%\n" +
                              $"Buff Parry Percent: {BuffPercentParry}%\n" +
                              $"Buff Crit Percent: {BuffPercentCrit}%\n" +
-                             $"Buff Versatility Percent: {BuffPercentVersatility}%";
+                             $"Buff Versatility Percent: {BuffPercentVersatility}%\n" +
+                             $"Buff Spirit Rating: {BuffSpiritRating}\n" +
+                             $"Buff Leech: {BuffLeech}\n" +
+                             $"Buff Mastery: {BuffMastery}";
             }
 
             return spellInfo;
