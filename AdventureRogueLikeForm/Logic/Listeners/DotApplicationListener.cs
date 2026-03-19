@@ -28,6 +28,8 @@ namespace AdventureRogueLikeForm.Logic.Listeners
             if (spell.IsDotStackable && spell.MaxDotStackSize.HasValue)
                 effect.MaxStacks = spell.MaxDotStackSize.Value;
 
+            effect.Description = spell.Description ?? string.Empty;
+
             var active = ctx.Engine.ApplyOrRefreshEffect(ctx.Engine.EnemyEffects, effect, ctx.Log);
 
             if (active == effect)
