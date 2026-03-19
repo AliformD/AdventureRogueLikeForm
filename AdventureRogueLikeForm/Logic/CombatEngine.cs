@@ -215,6 +215,7 @@ namespace AdventureRogueLikeForm.Logic
             _dispatcher.RegisterListener(new DotApplicationListener());
             _dispatcher.RegisterListener(new TigerPalmListener());
             _dispatcher.RegisterListener(new BlackoutKickListener());
+            _dispatcher.RegisterListener(new ColossusSmashListener());
         }
 
         // ── Player actions ───────────────────────────────────────────────
