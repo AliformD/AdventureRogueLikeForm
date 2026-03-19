@@ -566,9 +566,9 @@ namespace AdventureRogueLikeForm
                 _pnlConsumableMenu.Dispose();
             }
 
-            int menuW = 500;
+            int menuW = 550;
             int menuX = (screenWidth - menuW) / 2;
-            int menuY = 420;
+            int menuY = 460;
             int menuH = Math.Min(400, 60 + consumables.Count * 48 + 50);
 
             _pnlConsumableMenu = new Panel
