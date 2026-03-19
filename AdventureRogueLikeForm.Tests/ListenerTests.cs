@@ -423,4 +423,260 @@ public class ListenerTests
 
         Assert.False(ctx.CritGuaranteed);
     }
+
+    // ── DebuffApplicationListener Tests ────────────────────────────
+
+    private static Spell MakeDebuffSpell(
+        string name = "Colossus Smash",
+        string debuffName = "Vulnerable",
+        int debuffDuration = 2,
+        float debuffMagnitude = 50,
+        bool isStackable = false,
+        int maxStacks = 1)
+    {
+        return new Spell
+        {
+            SpellName = name,
+            Damage = 60,
+            IsDebuff = true,
+            DebuffName = debuffName,
+            DebuffDuration = debuffDuration,
+            DebuffMagnitude = debuffMagnitude,
+            DebuffEffects = "Target takes 50 percent more Physical damage",
+            IsDebuffStackable = isStackable,
+            DebuffStackSizeMax = maxStacks
+        };
+    }
+
+    [Fact]
+    public void DebuffApplicationListener_AppliesDebuffOnHit()
+    {
+        var listener = new DebuffApplicationListener();
+        var engine = MakeEngine();
+        var caster = MakeCharacter();
+        var enemy = MakeEnemy();
+        var spell = MakeDebuffSpell();
+
+        engine.StartCombat(caster, enemy, new List<Spell> { spell });
+
+        var ctx = new ActionContext
+        {
+            Caster = caster,
+            Target = enemy,
+            Spell = spell,
+            IsHit = true,
+            Engine = engine
+        };
+
+        var evt = new CombatEvent
+        {
+            Type = CombatEventType.SpellCastCompleted,
+            Context = ctx
+        };
+
+        listener.OnEvent(CombatEventType.SpellCastCompleted, evt);
+
+        Assert.Single(engine.EnemyEffects);
+        Assert.Equal("debuff", engine.EnemyEffects[0].Type);
+        Assert.Equal("Vulnerable", engine.EnemyEffects[0].Name);
+        Assert.Equal(50, engine.EnemyEffects[0].Magnitude);
+        Assert.Equal(2, engine.EnemyEffects[0].TurnsLeft);
+    }
+
+    [Fact]
+    public void DebuffApplicationListener_DoesNothingOnMiss()
+    {
+        var listener = new DebuffApplicationListener();
+        var engine = MakeEngine();
+        var caster = MakeCharacter();
+        var enemy = MakeEnemy();
+        var spell = MakeDebuffSpell();
+
+        engine.StartCombat(caster, enemy, new List<Spell> { spell });
+
+        var ctx = new ActionContext
+        {
+            Caster = caster,
+            Target = enemy,
+            Spell = spell,
+            IsHit = false,
+            Engine = engine
+        };
+
+        var evt = new CombatEvent
+        {
+            Type = CombatEventType.SpellCastCompleted,
+            Context = ctx
+        };
+
+        listener.OnEvent(CombatEventType.SpellCastCompleted, evt);
+
+        Assert.Empty(engine.EnemyEffects);
+    }
+
+    [Fact]
+    public void DebuffApplicationListener_DoesNothingForNonDebuffSpell()
+    {
+        var listener = new DebuffApplicationListener();
+        var engine = MakeEngine();
+        var caster = MakeCharacter();
+        var enemy = MakeEnemy();
+        var spell = MakeSpell(); // normal spell, IsDebuff = false
+
+        engine.StartCombat(caster, enemy, new List<Spell> { spell });
+
+        var ctx = new ActionContext
+        {
+            Caster = caster,
+            Target = enemy,
+            Spell = spell,
+            IsHit = true,
+            Engine = engine
+        };
+
+        var evt = new CombatEvent
+        {
+            Type = CombatEventType.SpellCastCompleted,
+            Context = ctx
+        };
+
+        listener.OnEvent(CombatEventType.SpellCastCompleted, evt);
+
+        Assert.Empty(engine.EnemyEffects);
+    }
+
+    [Fact]
+    public void DebuffApplicationListener_RefreshesExistingDebuff()
+    {
+        var listener = new DebuffApplicationListener();
+        var engine = MakeEngine();
+        var caster = MakeCharacter();
+        var enemy = MakeEnemy();
+        var spell = MakeDebuffSpell();
+
+        engine.StartCombat(caster, enemy, new List<Spell> { spell });
+
+        var ctx = new ActionContext
+        {
+            Caster = caster,
+            Target = enemy,
+            Spell = spell,
+            IsHit = true,
+            Engine = engine
+        };
+
+        var evt = new CombatEvent
+        {
+            Type = CombatEventType.SpellCastCompleted,
+            Context = ctx
+        };
+
+        // Apply twice
+        listener.OnEvent(CombatEventType.SpellCastCompleted, evt);
+        listener.OnEvent(CombatEventType.SpellCastCompleted, evt);
+
+        Assert.Single(engine.EnemyEffects);
+        Assert.Equal(2, engine.EnemyEffects[0].TurnsLeft);
+    }
+
+    // ── VulnerableAmplifierListener Tests ──────────────────────────
+
+    [Fact]
+    public void VulnerableAmplifier_AmplifiesPhysicalDamage()
+    {
+        var listener = new VulnerableAmplifierListener();
+        var engine = MakeEngine();
+        var caster = MakeCharacter();
+        var enemy = MakeEnemy();
+        var spell = MakeSpell();
+
+        engine.StartCombat(caster, enemy, new List<Spell> { spell });
+        engine.EnemyEffects.Add(new ActiveEffect("Vulnerable", "debuff", 50, 2, false));
+
+        var ctx = new ActionContext
+        {
+            Caster = caster,
+            Target = enemy,
+            Spell = spell,
+            IsPhysical = true,
+            FinalDamage = 100,
+            Engine = engine
+        };
+
+        var evt = new CombatEvent
+        {
+            Type = CombatEventType.BeforeDamageCalculated,
+            Context = ctx
+        };
+
+        listener.OnEvent(CombatEventType.BeforeDamageCalculated, evt);
+
+        Assert.Equal(150, ctx.FinalDamage);
+    }
+
+    [Fact]
+    public void VulnerableAmplifier_DoesNotAmplifyMagicDamage()
+    {
+        var listener = new VulnerableAmplifierListener();
+        var engine = MakeEngine();
+        var caster = MakeCharacter();
+        var enemy = MakeEnemy();
+        var spell = MakeSpell();
+
+        engine.StartCombat(caster, enemy, new List<Spell> { spell });
+        engine.EnemyEffects.Add(new ActiveEffect("Vulnerable", "debuff", 50, 2, false));
+
+        var ctx = new ActionContext
+        {
+            Caster = caster,
+            Target = enemy,
+            Spell = spell,
+            IsPhysical = false,
+            FinalDamage = 100,
+            Engine = engine
+        };
+
+        var evt = new CombatEvent
+        {
+            Type = CombatEventType.BeforeDamageCalculated,
+            Context = ctx
+        };
+
+        listener.OnEvent(CombatEventType.BeforeDamageCalculated, evt);
+
+        Assert.Equal(100, ctx.FinalDamage);
+    }
+
+    [Fact]
+    public void VulnerableAmplifier_NoEffectWithoutDebuff()
+    {
+        var listener = new VulnerableAmplifierListener();
+        var engine = MakeEngine();
+        var caster = MakeCharacter();
+        var enemy = MakeEnemy();
+        var spell = MakeSpell();
+
+        engine.StartCombat(caster, enemy, new List<Spell> { spell });
+        // No Vulnerable effect added
+
+        var ctx = new ActionContext
+        {
+            Caster = caster,
+            Target = enemy,
+            Spell = spell,
+            IsPhysical = true,
+            FinalDamage = 100,
+            Engine = engine
+        };
+
+        var evt = new CombatEvent
+        {
+            Type = CombatEventType.BeforeDamageCalculated,
+            Context = ctx
+        };
+
+        listener.OnEvent(CombatEventType.BeforeDamageCalculated, evt);
+
+        Assert.Equal(100, ctx.FinalDamage);
+    }
 }
