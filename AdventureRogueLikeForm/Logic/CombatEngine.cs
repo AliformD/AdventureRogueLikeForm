@@ -117,6 +117,7 @@ namespace AdventureRogueLikeForm.Logic
         public bool IsBuff;
         public int StackCount = 1;
         public int MaxStacks = 1;
+        public string Description = string.Empty;
 
         // Event reaction hooks
         public string TriggerEventType = string.Empty;
@@ -361,6 +362,7 @@ namespace AdventureRogueLikeForm.Logic
                 {
                     int hotHeal = spell.HealAmount.Value / spell.HotHealDuration.Value;
                     var effect = new ActiveEffect($"{spell.SpellName} HoT", "hot", hotHeal, spell.HotHealDuration.Value, true);
+                    effect.Description = spell.Description ?? string.Empty;
                     var activeHot = ApplyOrRefreshEffect(PlayerEffects, effect, result.Log);
                     if (activeHot == effect)
                     {
@@ -375,6 +377,7 @@ namespace AdventureRogueLikeForm.Logic
                 if (!string.IsNullOrEmpty(spell.CrowdControlEffect) && spell.CrowdControlDuration.HasValue)
                 {
                     var effect = new ActiveEffect(spell.CrowdControlEffect, "cc", 0, spell.CrowdControlDuration.Value, false);
+                    effect.Description = spell.Description ?? string.Empty;
                     var activeCC = ApplyOrRefreshEffect(EnemyEffects, effect, result.Log);
                     if (activeCC == effect)
                     {

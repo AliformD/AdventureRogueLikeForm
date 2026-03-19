@@ -37,6 +37,12 @@ namespace AdventureRogueLikeForm
         private CombatEngine _engine = new CombatEngine();
         private List<Spell> _allSpells = new();
 
+        // ── Effect badge tooltip ────────────────────────────────────
+        private readonly ToolTip _effectTooltip = new ToolTip
+        {
+            ShowAlways = true, AutoPopDelay = 9000, InitialDelay = 300, ReshowDelay = 100
+        };
+
         // ── UI state ───────────────────────────────────────────────
         /// <summary>True while it is the player's input phase (buttons active).</summary>
         private bool _playerInputEnabled = false;
@@ -762,7 +768,12 @@ namespace AdventureRogueLikeForm
         private void CloseCombatResult(bool victory)
         {
             DebugLogger.Log();
-            LastCombatResult = new CombatResult { Victory = victory, DefeatedEnemy = _engine.Enemy };
+            LastCombatResult = new CombatResult
+            {
+                Victory        = victory,
+                DefeatedEnemy  = _engine.Enemy,
+                CombatLogRtf   = rtbLog.Rtf,
+            };
             this.DialogResult = victory ? DialogResult.OK : DialogResult.Cancel;
             this.Close();
         }
@@ -883,7 +894,9 @@ namespace AdventureRogueLikeForm
             {
                 var badge = new Label
                 {
-                    Text = $"{fx.Name} ({fx.TurnsLeft}t)",
+                    Text = fx.MaxStacks > 1
+                        ? $"{fx.Name} x{fx.StackCount} ({fx.TurnsLeft}t)"
+                        : $"{fx.Name} ({fx.TurnsLeft}t)",
                     AutoSize = true,
                     Padding = new Padding(4, 2, 4, 2),
                     Font = new Font("Segoe UI", 7.5f),
@@ -891,7 +904,44 @@ namespace AdventureRogueLikeForm
                     BackColor = fx.IsBuff ? Color.FromArgb(20, 60, 30) : Color.FromArgb(60, 20, 20),
                 };
                 container.Controls.Add(badge);
+
+                string tip = BuildEffectTooltipText(fx);
+                badge.MouseEnter += (s, e) => _effectTooltip.Show(tip, badge, 0, badge.Height);
+                badge.MouseLeave += (s, e) => _effectTooltip.Hide(badge);
             }
+        }
+
+        private string BuildEffectTooltipText(ActiveEffect fx)
+        {
+            var sb = new System.Text.StringBuilder();
+
+            // Line 1: name + stack info
+            if (fx.MaxStacks > 1)
+                sb.AppendLine($"{fx.Name}  [x{fx.StackCount} / {fx.MaxStacks} max]");
+            else
+                sb.AppendLine(fx.Name);
+
+            // Line 2: type label + magnitude + turns
+            string typeLabel = fx.Type switch
+            {
+                "dot" => "Damage over Time",
+                "hot" => "Heal over Time",
+                "cc"  => "Crowd Control",
+                _     => fx.IsBuff ? "Buff" : "Debuff",
+            };
+            string magPart = fx.Magnitude > 0
+                ? fx.Type == "hot" ? $"  |  +{fx.Magnitude}/turn" : $"  |  {fx.Magnitude} dmg/turn"
+                : string.Empty;
+            sb.AppendLine($"{typeLabel}{magPart}  |  {fx.TurnsLeft} turn{(fx.TurnsLeft == 1 ? "" : "s")} left");
+
+            // Description (if available)
+            if (!string.IsNullOrWhiteSpace(fx.Description))
+            {
+                sb.AppendLine("────────────────────────────────");
+                sb.Append(fx.Description);
+            }
+
+            return sb.ToString().TrimEnd();
         }
 
         /// <summary>Enables or disables all player input controls.
@@ -1104,5 +1154,6 @@ namespace AdventureRogueLikeForm
     {
         public bool  Victory       { get; set; }
         public Enemy DefeatedEnemy { get; set; } = null!;
+        public string CombatLogRtf { get; set; } = string.Empty;
     }
 }
