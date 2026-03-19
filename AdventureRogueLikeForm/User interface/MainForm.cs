@@ -990,8 +990,8 @@ namespace AdventureRogueLikeForm
 
             _pnlPostCombatContent = new Panel
             {
-                Location = new Point(100, 120),
-                Size = new Size(1300, 600),
+                Location = new Point(100, 100),
+                Size = new Size(1300, 750),
                 BackColor = Color.Transparent,
                 AutoScroll = true,
             };
@@ -1142,20 +1142,32 @@ namespace AdventureRogueLikeForm
             {
                 Add(_pnlPostCombatContent, "No items dropped.", 0, y, panelWidth, 40,
                     new Font("Segoe UI", 14f, FontStyle.Italic), UITheme.COL_TEXT_DIM);
+                y += 48;
             }
 
             // ── COMBAT LOG TOGGLE ──────────────────────────────────────────
             if (!string.IsNullOrEmpty(combatLogRtf))
             {
-                y += 16;
+                y += 24;
+
+                // Thin separator line before toggle button
+                var sepLog = new Panel
+                {
+                    Location  = new Point(0, y),
+                    Size      = new Size(panelWidth, 1),
+                    BackColor = UITheme.COL_BORDER,
+                };
+                _pnlPostCombatContent.Controls.Add(sepLog);
+                y += 12;
 
                 var rtbCombatLog = new RichTextBox
                 {
                     Location    = new Point(0, y + 44),
-                    Size        = new Size(panelWidth, 300),
+                    Size        = new Size(panelWidth, 350),
                     ReadOnly    = true,
                     ScrollBars  = RichTextBoxScrollBars.Vertical,
-                    BackColor   = Color.FromArgb(18, 18, 18),
+                    BackColor   = UITheme.COL_PANEL2,
+                    ForeColor   = UITheme.COL_TEXT,
                     BorderStyle = BorderStyle.FixedSingle,
                     Visible     = false,
                 };
