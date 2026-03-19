@@ -397,19 +397,30 @@ namespace AdventureRogueLikeForm
             pnl.Controls.Add(btnSettings);
 
             // ── Load Run button — anchored to bottom ──────────────────────────
-            int bottomY = ScreenHeight - 110;
-            int loadBtnW = 380;
-            int loadBtnX = (ScreenWidth - loadBtnW) / 2;
-            var btnLoad = UITheme.MakeActionButton("📂  Load Run — Choose a Save Slot", loadBtnX, bottomY, loadBtnW, 44,
+            var LoadbottomPanel = new Panel
+            {
+                Dock = DockStyle.Bottom,
+                Height = 80, // enough space for buttons
+                BackColor = Color.Transparent
+            };
+            pnl.Controls.Add(LoadbottomPanel);
+            int bottomY = 0;
+            int loadBtnW = 400;
+            int loadBtnX = (ScreenWidth - loadBtnW)/2;
+
+            var btnLoad = UITheme.MakeActionButton("📂  Load Run — Choose a Save Slot", loadBtnX, bottomY, loadBtnW, 80,
                 UITheme.COL_GOLD, UITheme.COL_PANEL2);
             btnLoad.Click += (s, e) => ShowSaveSlots(forNewGame: false);
             pnl.Controls.Add(btnLoad);
+            LoadbottomPanel.Controls.Add(btnLoad);
+
 
             // ── Exit Game button — bottom right ───────────────────────────────
-            var btnExit = UITheme.MakeActionButton("🚪  Exit Game", ScreenWidth - 220, bottomY, 180, 44,
+            var btnExit = UITheme.MakeActionButton("🚪  Exit Game", (ScreenWidth - 230) , bottomY, 200, 60,
                 UITheme.COL_RED_LIGHT, UITheme.COL_PANEL2);
             btnExit.Click += (s, e) => Application.Exit();
             pnl.Controls.Add(btnExit);
+            LoadbottomPanel.Controls.Add(btnExit);
 
             return pnl;
         }
@@ -599,6 +610,14 @@ namespace AdventureRogueLikeForm
         {
             DebugLogger.Log();
             var pnl = MakeScreenPanel();
+            var bottomPanel = new Panel
+            {
+                Dock = DockStyle.Bottom,
+                Height = 80, // enough space for buttons
+                BackColor = Color.Transparent
+            };
+
+            pnl.Controls.Add(bottomPanel);
 
             AddTitle(pnl, "⚔  ADVENTURE ROGUE-LIKE", 20);
 
@@ -663,12 +682,16 @@ namespace AdventureRogueLikeForm
             pnl.Controls.Add(btnInventory);
 
             int bottomBtnY = ScreenHeight - 48 - 20;
-            var btnSave = UITheme.MakeActionButton("💾 Save Run", 40, bottomBtnY, 216, 48,
+            int ButtomPanelButtonWidth = 420;
+            int BottomPanelButtonX = ((ScreenWidth - (ButtomPanelButtonWidth * 2)) - 10) /2;
+            var btnSave = UITheme.MakeActionButton("💾 Save Run", BottomPanelButtonX, 0, ButtomPanelButtonWidth, 80,
                 UITheme.COL_GOLD, UITheme.COL_PANEL2);
             btnSave.Click += (s, e) => SaveCurrentGame();
             pnl.Controls.Add(btnSave);
+            bottomPanel.Controls.Add(btnSave);
 
-            var btnReturnToStartup = UITheme.MakeActionButton("↩ Return to Main Menu", 266, bottomBtnY, 300, 48,
+
+            var btnReturnToStartup = UITheme.MakeActionButton("↩ Return to Main Menu", BottomPanelButtonX +10 + ButtomPanelButtonWidth, 0, ButtomPanelButtonWidth, 80,
                 UITheme.COL_GOLD, UITheme.COL_PANEL2);
             btnReturnToStartup.Click += (s, e) =>
             {
@@ -676,6 +699,7 @@ namespace AdventureRogueLikeForm
                 ShowScreen(_pnlStartup);
             };
             pnl.Controls.Add(btnReturnToStartup);
+            bottomPanel.Controls.Add(btnReturnToStartup);
 
             // Inline message label (for non-combat adventure results)
             int eventY = btn2Y + btn2H + gap;
