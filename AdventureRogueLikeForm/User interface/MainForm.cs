@@ -973,7 +973,7 @@ namespace AdventureRogueLikeForm
                 if (_run.TotalKills - _killsAtLastShopRefresh >= 5 && _rng.NextDouble() < 0.90)
                     GenerateShopInventory();
 
-                ShowPostCombat(enemy, loot, levelBefore, levelAfter);
+                ShowPostCombat(enemy, loot, levelBefore, levelAfter, res.CombatLogRtf);
             }
             else
             {
@@ -1007,7 +1007,7 @@ namespace AdventureRogueLikeForm
             return pnl;
         }
 
-        private void ShowPostCombat(Enemy enemy, LootResult loot, int levelBefore, int levelAfter)
+        private void ShowPostCombat(Enemy enemy, LootResult loot, int levelBefore, int levelAfter, string combatLogRtf = "")
         {
             DebugLogger.Log();
             _pnlPostCombatContent.Controls.Clear();
@@ -1142,6 +1142,46 @@ namespace AdventureRogueLikeForm
             {
                 Add(_pnlPostCombatContent, "No items dropped.", 0, y, panelWidth, 40,
                     new Font("Segoe UI", 14f, FontStyle.Italic), UITheme.COL_TEXT_DIM);
+            }
+
+            // ── COMBAT LOG TOGGLE ──────────────────────────────────────────
+            if (!string.IsNullOrEmpty(combatLogRtf))
+            {
+                y += 16;
+
+                var rtbCombatLog = new RichTextBox
+                {
+                    Location    = new Point(0, y + 44),
+                    Size        = new Size(panelWidth, 300),
+                    ReadOnly    = true,
+                    ScrollBars  = RichTextBoxScrollBars.Vertical,
+                    BackColor   = Color.FromArgb(18, 18, 18),
+                    BorderStyle = BorderStyle.FixedSingle,
+                    Visible     = false,
+                };
+                try { rtbCombatLog.Rtf = combatLogRtf; }
+                catch { rtbCombatLog.Text = "(Combat log unavailable)"; }
+
+                var btnToggleLog = new Button
+                {
+                    Text      = "▶  Show Combat Log",
+                    Location  = new Point(0, y),
+                    Size      = new Size(280, 36),
+                    Font      = new Font("Segoe UI", 11f),
+                    ForeColor = UITheme.COL_TEXT_DIM,
+                    BackColor = UITheme.COL_PANEL2,
+                    FlatStyle = FlatStyle.Flat,
+                    Cursor    = Cursors.Hand,
+                };
+                btnToggleLog.FlatAppearance.BorderColor = UITheme.COL_BORDER;
+                btnToggleLog.Click += (s, e) =>
+                {
+                    rtbCombatLog.Visible = !rtbCombatLog.Visible;
+                    btnToggleLog.Text = rtbCombatLog.Visible ? "▼  Hide Combat Log" : "▶  Show Combat Log";
+                };
+
+                _pnlPostCombatContent.Controls.Add(btnToggleLog);
+                _pnlPostCombatContent.Controls.Add(rtbCombatLog);
             }
 
             ShowScreen(_pnlPostCombat);
