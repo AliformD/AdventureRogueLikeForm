@@ -215,7 +215,8 @@ namespace AdventureRogueLikeForm.Logic
             _dispatcher.RegisterListener(new DotApplicationListener());
             _dispatcher.RegisterListener(new TigerPalmListener());
             _dispatcher.RegisterListener(new BlackoutKickListener());
-            _dispatcher.RegisterListener(new ColossusSmashListener());
+            _dispatcher.RegisterListener(new DebuffApplicationListener());
+            _dispatcher.RegisterListener(new VulnerableAmplifierListener());
         }
 
         // ── Player actions ───────────────────────────────────────────────
@@ -617,6 +618,11 @@ namespace AdventureRogueLikeForm.Logic
                     log.Add(new LogEntry(
                         $"  💚 {fx.Name}: +{fx.Magnitude} HP healed. ({Player.Hp}/{Player.MaxHp} HP)",
                         LogLevel.Heal));
+                }
+                else if (fx.Type == "debuff")
+                {
+                    // Duration-only debuff; no per-tick action needed.
+                    // TurnsLeft is decremented below for all effect types.
                 }
 
                 fx.TurnsLeft--;

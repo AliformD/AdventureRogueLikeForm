@@ -127,6 +127,7 @@ namespace AdventureRogueLikeForm.Logic
         public string DebuffEffects { get; set; }          // Text description of debuff effects
         public bool IsDebuffStackable { get; set; }
         public int? DebuffStackSizeMax { get; set; }
+        public float? DebuffMagnitude { get; set; }  // e.g. 50 = 50% more damage taken
 
         // Data-driven hooks for future flexible spell effects/requirements.
         // Combat logic now evaluates Conditions, and passive modifiers can react to combat events.
