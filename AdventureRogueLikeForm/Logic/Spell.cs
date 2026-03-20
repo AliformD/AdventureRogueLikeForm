@@ -74,6 +74,7 @@ namespace AdventureRogueLikeForm.Logic
         public bool IsDotStackable { get; set; }        // Can the DoT stack?
         public int? MaxDotStackSize { get; set; }       // Max DoT stacks
         public int? HealAmount { get; set; }  // Nullable int for healing (optional)
+        public int? HealPercentMaxHp { get; set; }  // Heal as % of caster max HP (e.g. 50 = 50%)
         public bool IsHealOverTime { get; set; }  // Flag for HoT
         public int? HotHealDuration { get; set; }  // Duration in turns for HoT
 
@@ -128,6 +129,7 @@ namespace AdventureRogueLikeForm.Logic
         public bool IsDebuffStackable { get; set; }
         public int? DebuffStackSizeMax { get; set; }
         public float? DebuffMagnitude { get; set; }  // e.g. 50 = 50% more damage taken
+        public float? DebuffApplicationChance { get; set; }  // 0-100; if set, debuff only applies on a successful roll
 
         // Data-driven hooks for future flexible spell effects/requirements.
         // Combat logic now evaluates Conditions, and passive modifiers can react to combat events.

@@ -1,0 +1,38 @@
+using System.Linq;
+
+namespace AdventureRogueLikeForm.Logic.Listeners
+{
+    /// <summary>
+    /// Amplifies physical damage dealt by the player when they have an active
+    /// buff-type effect with a damage magnitude (e.g. Sharpened Blades).
+    /// The amplification percentage is stored in the ActiveEffect's Magnitude field.
+    /// </summary>
+    public class PhysicalDamageBuffListener : ICombatListener
+    {
+        public void OnEvent(CombatEventType eventType, CombatEvent evt)
+        {
+            if (eventType != CombatEventType.BeforeDamageCalculated)
+                return;
+
+            var ctx = evt.Context;
+            if (ctx == null || !ctx.IsPhysical || !evt.ActorIsPlayer)
+                return;
+
+            // Sum all player buff effects that carry a damage magnitude
+            double totalBonus = 0.0;
+            foreach (var fx in ctx.Engine.PlayerEffects)
+            {
+                if (fx.Type == "buff" && fx.Magnitude > 0 && fx.TurnsLeft > 0)
+                    totalBonus += fx.Magnitude;
+            }
+
+            if (totalBonus <= 0.0)
+                return;
+
+            ctx.FinalDamage = (int)(ctx.FinalDamage * (1.0 + totalBonus / 100.0));
+            ctx.Log.Add(new LogEntry(
+                $"     → Sharpened Blades! Physical damage amplified by {totalBonus}%.",
+                LogLevel.Damage));
+        }
+    }
+}
