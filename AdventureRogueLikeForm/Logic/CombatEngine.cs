@@ -119,6 +119,13 @@ namespace AdventureRogueLikeForm.Logic
         public int MaxStacks = 1;
         public string Description = string.Empty;
 
+        /// <summary>
+        /// When true, the next TickEffects pass will skip decrementing TurnsLeft for this effect.
+        /// Used for debuffs and self-buffs so the caster gets full effective turns before decay starts.
+        /// DoTs, HoTs, and CC leave this false.
+        /// </summary>
+        public bool SkipNextTick;
+
         // Event reaction hooks
         public string TriggerEventType = string.Empty;
         public float ProcChance = 1.0f;
@@ -217,6 +224,8 @@ namespace AdventureRogueLikeForm.Logic
             _dispatcher.RegisterListener(new BlackoutKickListener());
             _dispatcher.RegisterListener(new DebuffApplicationListener());
             _dispatcher.RegisterListener(new VulnerableAmplifierListener());
+            _dispatcher.RegisterListener(new BuffApplicationListener());
+            _dispatcher.RegisterListener(new PhysicalDamageBuffListener());
         }
 
         // ── Player actions ───────────────────────────────────────────────
@@ -360,9 +369,13 @@ namespace AdventureRogueLikeForm.Logic
                 }
 
                 // TODO: Migrate to listener — HoT application
-                if (spell.IsHealOverTime && spell.HotHealDuration.HasValue && spell.HealAmount.HasValue)
+                if (spell.IsHealOverTime && spell.HotHealDuration.HasValue &&
+                    (spell.HealAmount.HasValue || spell.HealPercentMaxHp.HasValue))
                 {
-                    int hotHeal = spell.HealAmount.Value / spell.HotHealDuration.Value;
+                    int totalHeal = spell.HealPercentMaxHp.HasValue
+                        ? (int)(Player.MaxHp * spell.HealPercentMaxHp.Value / 100.0)
+                        : spell.HealAmount!.Value;
+                    int hotHeal = Math.Max(1, totalHeal / spell.HotHealDuration.Value);
                     var effect = new ActiveEffect($"{spell.SpellName} HoT", "hot", hotHeal, spell.HotHealDuration.Value, true);
                     effect.Description = spell.Description ?? string.Empty;
                     var activeHot = ApplyOrRefreshEffect(PlayerEffects, effect, result.Log);
@@ -625,7 +638,11 @@ namespace AdventureRogueLikeForm.Logic
                     // TurnsLeft is decremented below for all effect types.
                 }
 
-                fx.TurnsLeft--;
+                if (fx.SkipNextTick)
+                    fx.SkipNextTick = false;
+                else
+                    fx.TurnsLeft--;
+
                 if (fx.TurnsLeft <= 0)
                     toRemove.Add(fx);
             }
@@ -848,6 +865,10 @@ namespace AdventureRogueLikeForm.Logic
 
                 case "AfterSuccessfulDodge":
                     return casterMemory.DodgedThisTurn;
+
+                case "CasterHpBelowPercent":
+                    double hpPercent = (double)Player.Hp / Player.MaxHp * 100.0;
+                    return hpPercent <= condition.Value;
 
                 case "TargetHasStatus":
                     return targetEffects.Any(e => e.Name.Contains(condition.Description, StringComparison.OrdinalIgnoreCase));
