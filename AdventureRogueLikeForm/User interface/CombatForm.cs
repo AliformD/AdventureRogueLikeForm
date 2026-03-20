@@ -32,6 +32,7 @@ namespace AdventureRogueLikeForm
         static readonly Color COL_MANA_BLUE = Color.FromArgb(52, 152, 219);
         static readonly Color COL_ENERGY_YEL = Color.FromArgb(243, 156, 18);
         static readonly Color COL_RAGE_RED = Color.FromArgb(192, 57, 43);
+        static readonly Color COL_FOCUS_GREEN = Color.FromArgb(46, 204, 113);
 
         // ── Engine & spell data ────────────────────────────────────
         private CombatEngine _engine = new CombatEngine();
@@ -53,6 +54,7 @@ namespace AdventureRogueLikeForm
         private Label lblPlayerName = null!, lblPlayerClass = null!, lblPlayerHP = null!, lblPlayerResource = null!;
         private Panel pnlPlayerHPBar = null!, pnlPlayerHPFill = null!;
         private Panel pnlPlayerResBar = null!, pnlPlayerResFill = null!;
+        private Label lblPlayerResType = null!;
         private FlowLayoutPanel flpPlayerEffects = null!;
 
         // Enemy panel
@@ -311,8 +313,14 @@ namespace AdventureRogueLikeForm
             int HpBarY = 10 + playernameHeight + 15; 
             MakeBarRow(parent, "HP", 10, HpBarY, parent.Width - 60,
                 out pnlPlayerHPBar, out pnlPlayerHPFill, out lblPlayerHP, COL_HP_GREEN);
-            MakeBarRow(parent, "MANA", 10, HpBarY + 50 , parent.Width - 35,
+            MakeBarRow(parent, "RES", 10, HpBarY + 50 , parent.Width - 35,
                 out pnlPlayerResBar, out pnlPlayerResFill, out lblPlayerResource, COL_MANA_BLUE);
+            // Store reference to the row label so we can update it per-class
+            foreach (Control ctrl in parent.Controls)
+            {
+                if (ctrl is Label l && l.Text == "RES")
+                { lblPlayerResType = l; break; }
+            }
 
             flpPlayerEffects = new FlowLayoutPanel
             {
@@ -479,9 +487,10 @@ namespace AdventureRogueLikeForm
             string dmg = spell.Damage.HasValue && spell.Damage > 0 ? $"  [{spell.Damage} dmg]" : "";
             string heal = spell.HealAmount.HasValue && spell.HealAmount > 0 ? $"  [+{spell.HealAmount} HP]" : "";
             string cc = !string.IsNullOrEmpty(spell.CrowdControlEffect) ? $"  [{spell.CrowdControlEffect}]" : "";
-            string mana = spell.ManaCost > 0 ? $"  [{spell.ManaCost}mp]" : "";
+            string resAbbr = GetResourceAbbreviation();
+            string cost = spell.ResourceCost > 0 ? $"  [{spell.ResourceCost}{resAbbr}]" : "";
             string cd = spell.Cooldown > 0 ? $"\nCD: {spell.Cooldown}t" : "";
-            return $"{spell.SpellName}{dmg}{heal}{mana}{cc}{cd}";
+            return $"{spell.SpellName}{dmg}{heal}{cost}{cc}{cd}";
         }
 
         private void SpellButton_Click(object? sender, EventArgs e)
@@ -496,7 +505,7 @@ namespace AdventureRogueLikeForm
             FlushLog(result.Log);
             UpdateAllUI();
 
-            if (result.NotEnoughMana)
+            if (result.NotEnoughResource)
             {
                 SetPlayerInputEnabled(true);  // return the turn; no enemy action
                 return;
@@ -622,7 +631,7 @@ namespace AdventureRogueLikeForm
                     };
 
                     var potionColor = item.ItemType == ConsumableType.HealthPotion
-                        ? COL_HP_GREEN : COL_MANA_BLUE;
+                        ? COL_HP_GREEN : GetResourceColor();
 
                     var lblName = new Label
                     {
@@ -633,7 +642,8 @@ namespace AdventureRogueLikeForm
                     };
                     row.Controls.Add(lblName);
 
-                    string effect = item.HealAmount > 0 ? $"+{item.HealAmount} HP" : $"+{item.ManaAmount} Mana";
+                    string resName = _engine.Player?.ResourceName ?? "Mana";
+                    string effect = item.HealAmount > 0 ? $"+{item.HealAmount} HP" : $"+{item.ManaAmount} {resName}";
                     var lblEffect = new Label
                     {
                         Text = effect,
@@ -809,6 +819,8 @@ namespace AdventureRogueLikeForm
             UpdateBar(pnlPlayerHPFill, pnlPlayerHPBar, player.Hp, player.MaxHp);
             lblPlayerHP.Text = $"{player.Hp} / {player.MaxHp}";
             UpdateBar(pnlPlayerResFill, pnlPlayerResBar, player.Mana, player.MaxMana);
+            pnlPlayerResFill.BackColor = GetResourceColor();
+            if (lblPlayerResType != null) lblPlayerResType.Text = player.ResourceName.ToUpper();
             lblPlayerResource.Text = $"{player.Mana} / {player.MaxMana}";
             SetBarColor(pnlPlayerHPFill, player.Hp, player.MaxHp);
             UpdateEffectBadges(flpPlayerEffects, _engine.PlayerEffects);
@@ -863,7 +875,7 @@ namespace AdventureRogueLikeForm
                 {
                     // Enable only if it's the player's input phase AND they can afford it
                     bool canAfford = _engine.Player == null
-                        || _engine.Player.Mana >= _engine.PlayerLoadout[i].ManaCost;
+                        || _engine.Player.Mana >= _engine.PlayerLoadout[i].ResourceCost;
                     _spellButtons[i].Enabled = _playerInputEnabled && canAfford;
                     _spellCDLabels[i].Visible = false;
                     _spellCDLabels[i].Text = "";
@@ -991,8 +1003,25 @@ namespace AdventureRogueLikeForm
             LogLevel.EnemyAttack => COL_RED_LIGHT,
             LogLevel.Gold => COL_GOLD,
             LogLevel.Mana => COL_MANA_BLUE,
+            LogLevel.Resource => GetResourceColor(),
             LogLevel.System => COL_BORDER,
             _ => COL_TEXT,
+        };
+
+        private Color GetResourceColor() => _engine.Player?.ResourceType switch
+        {
+            ResourceType.Rage => COL_RAGE_RED,
+            ResourceType.Energy => COL_ENERGY_YEL,
+            ResourceType.Focus => COL_FOCUS_GREEN,
+            _ => COL_MANA_BLUE,
+        };
+
+        private string GetResourceAbbreviation() => _engine.Player?.ResourceType switch
+        {
+            ResourceType.Rage => "rg",
+            ResourceType.Energy => "en",
+            ResourceType.Focus => "fp",
+            _ => "mp",
         };
 
         // ══════════════════════════════════════════════════════════

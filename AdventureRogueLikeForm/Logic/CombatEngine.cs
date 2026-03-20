@@ -9,7 +9,7 @@ namespace AdventureRogueLikeForm.Logic
     public enum LogLevel
     {
         Dim, Header, Damage, DamageCrit, Heal, DoT, CC, Miss,
-        EnemyAttack, Gold, Mana, System
+        EnemyAttack, Gold, Mana, Resource, System
     }
 
     public enum CombatEventType
@@ -104,7 +104,10 @@ namespace AdventureRogueLikeForm.Logic
         public bool CombatEnded { get; set; }
         public bool Victory { get; set; }   // valid only if CombatEnded
         public bool Fled { get; set; }   // player fled successfully
-        public bool NotEnoughMana { get; set; }   // cast blocked; player keeps their turn
+        public bool NotEnoughMana { get; set; }   // cast blocked; player keeps their turn (legacy name)
+        /// <summary>Alias — prefer this over NotEnoughMana for new code.</summary>
+        [Newtonsoft.Json.JsonIgnore]
+        public bool NotEnoughResource { get => NotEnoughMana; set => NotEnoughMana = value; }
     }
 
     // ── Active effect (DoT / HoT / CC) ────────────────────────────────────
@@ -250,16 +253,17 @@ namespace AdventureRogueLikeForm.Logic
                 return result;
             }
 
-            if (Player.Mana < spell.ManaCost)
+            if (Player.Mana < spell.ResourceCost)
             {
+                string resName = Player.ResourceName.ToLower();
                 result.Log.Add(new LogEntry(
-                    $"  ✗ Not enough mana to cast {spell.SpellName}! ({Player.Mana}/{spell.ManaCost} mana needed)",
-                    LogLevel.Mana));
-                result.NotEnoughMana = true;
+                    $"  ✗ Not enough {resName} to cast {spell.SpellName}! ({Player.Mana}/{spell.ResourceCost} {resName} needed)",
+                    LogLevel.Resource));
+                result.NotEnoughResource = true;
                 return result;
             }
 
-            Player.Mana -= spell.ManaCost;
+            Player.Mana -= spell.ResourceCost;
             PlayerMemory.RecordSpellCast(spell.GetStableKey());
 
             // Create per-action context
@@ -274,7 +278,7 @@ namespace AdventureRogueLikeForm.Logic
             };
 
             result.Log.Add(new LogEntry($"\n  T{TurnCount + 1} ─── Your turn ───", LogLevel.Dim));
-            result.Log.Add(new LogEntry($"  ⚡ You cast {spell.SpellName}!  [-{spell.ManaCost} mana]", LogLevel.Damage));
+            result.Log.Add(new LogEntry($"  ⚡ You cast {spell.SpellName}!  [-{spell.ResourceCost} {Player.ResourceName.ToLower()}]", LogLevel.Damage));
             EmitCombatEvent(result, new CombatEvent { Type = CombatEventType.SpellCastStarted, ActorIsPlayer = true, TargetIsPlayer = false, Spell = spell, Context = ctx });
 
             // ── Hit resolution ──────────────────────────────────────────
@@ -424,7 +428,7 @@ namespace AdventureRogueLikeForm.Logic
             Player.Mana = Math.Min(Player.MaxMana, Player.Mana + PlayerManaRegenOnWait);
             result.Log.Add(new LogEntry($"\n  T{TurnCount + 1} ─── Your turn ───", LogLevel.Dim));
             result.Log.Add(new LogEntry(
-                $"  ⏸  You wait and regenerate {PlayerManaRegenOnWait} mana.", LogLevel.Mana));
+                $"  ⏸  You wait and regenerate {PlayerManaRegenOnWait} {Player.ResourceName.ToLower()}.", LogLevel.Resource));
 
             EmitCombatEvent(result, new CombatEvent { Type = CombatEventType.TurnEnd, ActorIsPlayer = true });
             ApplyPostActionChecks(result, PlayerEffects, isPlayerEffects: true);
@@ -573,9 +577,10 @@ namespace AdventureRogueLikeForm.Logic
             if (effectiveManaRegen > 0 && Player.Mana < Player.MaxMana)
             {
                 Player.Mana = Math.Min(Player.MaxMana, Player.Mana + effectiveManaRegen);
+                string resName = Player.ResourceName.ToLower();
                 result.Log.Add(new LogEntry(
-                    $"  ✦ Passive regen: +{effectiveManaRegen} mana. ({Player.Mana}/{Player.MaxMana})",
-                    LogLevel.Mana));
+                    $"  ✦ Passive regen: +{effectiveManaRegen} {resName}. ({Player.Mana}/{Player.MaxMana})",
+                    LogLevel.Resource));
             }
 
             if (effectiveHpRegen > 0 && Player.Hp < Player.MaxHp)

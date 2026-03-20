@@ -30,12 +30,16 @@ namespace AdventureRogueLikeForm.Logic
 
         public int Hp { get; set; }
         public int MaxHp { get; set; }
-        //              Mana
+        //              Resource (generic energy: Mana, Rage, Energy, Focus)
+        public ResourceType ResourceType { get; set; } = ResourceType.Mana;
         public int Mana { get; set; }
         public int MaxMana { get; set; }
         public int ManaRegen { get; set; }
         public int HpRegen   { get; set; }
         public int Spirit    { get; set; }
+
+        /// <summary>Display name for the character's resource type (e.g. "Mana", "Rage").</summary>
+        public string ResourceName => ResourceType.ToString();
 
         // ── Raw rating stats (passed to CombatStatScaler to produce final percentages) ──
         //
@@ -226,7 +230,7 @@ namespace AdventureRogueLikeForm.Logic
             UpdateCombatStats();
             XPToNextLevel = (int)Math.Round(0.0725 * Level * Level + 0.1978 * Level + 2.9644);
             Console.WriteLine($"{Name} reached level {Level}! " +
-                $"[HP:{MaxHp} Mana:{MaxMana} Armor:{Armor} STR:{Strength} INT:{Intellect} DEX:{Dexterity}]");
+                $"[HP:{MaxHp} {ResourceName}:{MaxMana} Armor:{Armor} STR:{Strength} INT:{Intellect} DEX:{Dexterity}]");
         }
 
         /// <summary>

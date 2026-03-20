@@ -1,7 +1,21 @@
 using Newtonsoft.Json;
+using Newtonsoft.Json.Converters;
 
 namespace AdventureRogueLikeForm.Logic
 {
+    /// <summary>
+    /// The type of resource a class uses to cast abilities.
+    /// Each type can have different UI colour, label, and regeneration behaviour.
+    /// </summary>
+    [JsonConverter(typeof(StringEnumConverter))]
+    public enum ResourceType
+    {
+        Mana,
+        Rage,
+        Energy,
+        Focus
+    }
+
     /// <summary>
     /// Represents the full definition of a playable class loaded from ClassDefinitions.json.
     /// </summary>
@@ -12,6 +26,9 @@ namespace AdventureRogueLikeForm.Logic
 
         [JsonProperty("description")]
         public string Description { get; set; } = default!;
+
+        [JsonProperty("resourceType")]
+        public ResourceType ResourceType { get; set; } = ResourceType.Mana;
 
         [JsonProperty("baseStats")]
         public ClassBaseStats BaseStats { get; set; } = default!;

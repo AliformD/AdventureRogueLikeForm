@@ -1064,7 +1064,7 @@ namespace AdventureRogueLikeForm
 
                     var statGains = new System.Collections.Generic.List<string>();
                     if (gt.Hp > 0)          statGains.Add($"+{gt.Hp * levelsGained} HP");
-                    if (gt.Mana > 0)        statGains.Add($"+{gt.Mana * levelsGained} Mana");
+                    if (gt.Mana > 0)        statGains.Add($"+{gt.Mana * levelsGained} {_run.Player.ResourceName}");
                     if (gt.Armor > 0)       statGains.Add($"+{gt.Armor * levelsGained} Armor");
                     if (gt.Strength > 0)    statGains.Add($"+{gt.Strength * levelsGained} Strength");
                     if (gt.Intellect > 0)   statGains.Add($"+{gt.Intellect * levelsGained} Intellect");
@@ -2606,7 +2606,7 @@ namespace AdventureRogueLikeForm
                 ("Level",         p.Level.ToString()),
                 ("XP",            (p.MaxLevel > 0 && p.Level >= p.MaxLevel) ? "MAX LEVEL (XP → Gold)" : $"{p.XP} / {p.XPToNextLevel}"),
                 ("HP",            $"{p.Hp} / {p.MaxHp}"),
-                ("Mana",          $"{p.Mana} / {p.MaxMana}"),
+                (p.ResourceName,  $"{p.Mana} / {p.MaxMana}"),
                 ("Armor",         p.Armor.ToString()),
                 ("Block",         p.Block.ToString()),
                 ("Crit Chance",   $"{(int)Math.Round(p.CritChance * 100)}%  [{p.CritRating} rating]"),

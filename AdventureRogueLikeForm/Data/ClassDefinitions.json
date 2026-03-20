@@ -2,6 +2,7 @@
   {
     "className": "Warrior",
     "description": "A heavily armored fighter. High health and armor, lower spell power.",
+    "resourceType": "Rage",
     "baseStats": {
       "maxHp": 175,
       "maxMana": 40,
@@ -44,6 +45,7 @@
   {
     "className": "Mage",
     "description": "A master of arcane arts. High burst damage and mana, but fragile.",
+    "resourceType": "Mana",
     "baseStats": {
       "maxHp": 110,
       "maxMana": 200,
@@ -86,6 +88,7 @@
   {
     "className": "Rogue",
     "description": "A swift assassin. High critical strike chance and speed, moderate health.",
+    "resourceType": "Energy",
     "baseStats": {
       "maxHp": 135,
       "maxMana": 100,
@@ -128,6 +131,7 @@
   {
     "className": "Monk",
     "description": "A disciplined martial artist. Balanced offense and defense with healing abilities.",
+    "resourceType": "Energy",
     "baseStats": {
       "maxHp": 140,
       "maxMana": 115,
@@ -170,6 +174,7 @@
   {
     "className": "Priest",
     "description": "A devoted healer. Strong sustain and support magic with moderate combat power.",
+    "resourceType": "Mana",
     "baseStats": {
       "maxHp": 150,
       "maxMana": 150,
@@ -212,6 +217,7 @@
   {
     "className": "Shaman",
     "description": "A spirit caller. Blends elemental magic and melee with strong versatility.",
+    "resourceType": "Mana",
     "baseStats": {
       "maxHp": 160,
       "maxMana": 140,
@@ -254,6 +260,7 @@
   {
     "className": "Hunter",
     "description": "A ranged tracker. High dexterity and mastery with moderate resilience.",
+    "resourceType": "Focus",
     "baseStats": {
       "maxHp": 140,
       "maxMana": 100,
@@ -296,6 +303,7 @@
   {
     "className": "Warlock",
     "description": "A dark conjurer. High intellect and mastery with shadow-based power.",
+    "resourceType": "Mana",
     "baseStats": {
       "maxHp": 120,
       "maxMana": 100,
@@ -338,6 +346,7 @@
   {
     "className": "Paladin",
     "description": "A holy warrior. Highest HP and armor with strong strength and divine power.",
+    "resourceType": "Mana",
     "baseStats": {
       "maxHp": 160,
       "maxMana": 100,
