@@ -149,7 +149,9 @@ namespace AdventureRogueLikeForm.Logic
                 var b = def.BaseStats;
                 c.ResourceType    = def.ResourceType;
                 c.MaxHp           = b.MaxHp;      c.Hp      = b.MaxHp;
-                c.MaxMana         = b.MaxMana;     c.Mana    = b.MaxMana;
+                // Warriors (Rage) start at 0 anger — they generate it by being hit in combat.
+                c.MaxMana = b.MaxMana;
+                c.Mana = def.ResourceType == ResourceType.Rage ? 0 : b.MaxMana;
                 c.Armor           = b.Armor;
                 c.Speed           = b.Speed;
                 c.CritRating      = b.Crit;
@@ -182,7 +184,7 @@ namespace AdventureRogueLikeForm.Logic
                     // Fallback uses 0 for all rating stats — scaler floors handle the baseline.
                     case "Warrior":
                         c.ResourceType = ResourceType.Rage;
-                        c.MaxHp = 175; c.Hp = 175; c.MaxMana = 40;  c.Mana = 40;
+                        c.MaxHp = 100; c.Hp = 100; c.MaxMana = 40;  c.Mana = 40;
                         c.Armor = 8;   c.Speed = 8f;
                         break;
                     case "Mage":

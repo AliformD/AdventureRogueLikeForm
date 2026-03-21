@@ -333,8 +333,13 @@ namespace AdventureRogueLikeForm
                 .Take(1)
                 .ToList();
             _run.Player.EquippedSpells = classSpells;
-            InventoryHelper.TryAddConsumable(_run.Player, new ConsumableItem {ItemName = "Lesser Health Potion",Description = "Restores 40 HP.",ItemType = ConsumableType.HealthPotion,HealAmount = 40,BuyPrice = 25,SellPrice = 1,MinPlayerLevel = 0});
-            InventoryHelper.TryAddConsumable(_run.Player, new ConsumableItem { ItemName = "Lesser Mana Potion", Description = "Restores 40 HP.", ItemType = ConsumableType.ManaPotion, ManaAmount = 40, BuyPrice = 25, SellPrice = 1, MinPlayerLevel = 0 });
+            InventoryHelper.TryAddConsumable(_run.Player, new ConsumableItem {ItemName = "Lesser Health Potion",Description = "Restores 40 HP.",ItemType = ConsumableType.HealthPotion,HealAmount = 40,BuyPrice = 25,SellPrice = 3,MinPlayerLevel = 0});
+            InventoryHelper.TryAddConsumable(_run.Player, new ConsumableItem { ItemName = "Lesser Health Potion", Description = "Restores 40 HP.", ItemType = ConsumableType.HealthPotion, HealAmount = 40, BuyPrice = 25, SellPrice = 31, MinPlayerLevel = 0 });
+            InventoryHelper.TryAddConsumable(_run.Player, new ConsumableItem { ItemName = "Lesser Health Potion", Description = "Restores 40 HP.", ItemType = ConsumableType.HealthPotion, HealAmount = 40, BuyPrice = 25, SellPrice = 3, MinPlayerLevel = 0 });
+            InventoryHelper.TryAddConsumable(_run.Player, new ConsumableItem { ItemName = "Lesser Health Potion", Description = "Restores 40 HP.", ItemType = ConsumableType.HealthPotion, HealAmount = 40, BuyPrice = 25, SellPrice = 3, MinPlayerLevel = 0 });
+            InventoryHelper.TryAddConsumable(_run.Player, new ConsumableItem { ItemName = "Lesser Mana Potion", Description = "Restores 40 HP.", ItemType = ConsumableType.ManaPotion, ManaAmount = 40, BuyPrice = 25, SellPrice = 3, MinPlayerLevel = 0 });
+            InventoryHelper.TryAddConsumable(_run.Player, new ConsumableItem { ItemName = "Lesser Mana Potion", Description = "Restores 40 HP.", ItemType = ConsumableType.ManaPotion, ManaAmount = 40, BuyPrice = 25, SellPrice = 3, MinPlayerLevel = 0 });
+            InventoryHelper.TryAddConsumable(_run.Player, new ConsumableItem { ItemName = "Lesser Mana Potion", Description = "Restores 40 HP.", ItemType = ConsumableType.ManaPotion, ManaAmount = 40, BuyPrice = 25, SellPrice = 3, MinPlayerLevel = 0 });
             // Immediately persist to the chosen slot so the run survives a restart
             if (_activeSaveSlot >= 1 && _activeSaveSlot <= 3)
             {
@@ -1338,6 +1343,9 @@ namespace AdventureRogueLikeForm
             // Heal 10% MaxHp on leaving rest
             int heal = Math.Max(1, _run.Player.MaxHp / 10);
             _run.Player.Hp = Math.Min(_run.Player.MaxHp, _run.Player.Hp + heal);
+            // Warriors (Rage) reset anger to 0 after resting
+            if (_run.Player.ResourceType == AdventureRogueLikeForm.Logic.ResourceType.Rage)
+                _run.Player.Mana = 0;
             _run.KillCounter = 0;
             RefreshMainMenu();
             ShowScreen(_pnlMainMenu);

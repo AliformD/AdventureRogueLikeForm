@@ -20,18 +20,23 @@ namespace AdventureRogueLikeForm.Logic.Listeners
 
             // Sum all player buff effects that carry a damage magnitude
             double totalBonus = 0.0;
+            var activeBuffNames = new System.Collections.Generic.List<string>();
             foreach (var fx in ctx.Engine.PlayerEffects)
             {
                 if (fx.Type == "buff" && fx.Magnitude > 0 && fx.TurnsLeft > 0)
+                {
                     totalBonus += fx.Magnitude;
+                    activeBuffNames.Add($"{fx.Name} (+{fx.Magnitude}%)");
+                }
             }
 
             if (totalBonus <= 0.0)
                 return;
 
             ctx.FinalDamage = (int)(ctx.FinalDamage * (1.0 + totalBonus / 100.0));
+            string buffList = string.Join(", ", activeBuffNames);
             ctx.Log.Add(new LogEntry(
-                $"     → Sharpened Blades! Physical damage amplified by {totalBonus}%.",
+                $"     → Physical damage amplified by {totalBonus}%! [{buffList}]",
                 LogLevel.Damage));
         }
     }

@@ -59,10 +59,17 @@ namespace AdventureRogueLikeForm.Logic
         public int ConsecutiveCastsOfLastSpell { get; set; }
         public bool DodgedThisTurn { get; set; }
         public bool ParriedThisTurn { get; set; }
+        /// <summary>Preserved from the previous enemy turn — allows OverPower to fire on the NEXT player turn after a dodge.</summary>
+        public bool WasDodgedLastTurn { get; set; }
+        /// <summary>Preserved from the previous enemy turn — allows OverPower to fire on the NEXT player turn after a parry.</summary>
+        public bool WasParriedLastTurn { get; set; }
         public Dictionary<string, int> PerSpellCastStreaks { get; } = new();
 
         public void StartTurn()
         {
+            // Carry last-turn state forward BEFORE clearing current turn
+            WasDodgedLastTurn = DodgedThisTurn;
+            WasParriedLastTurn = ParriedThisTurn;
             DodgedThisTurn = false;
             ParriedThisTurn = false;
         }
@@ -108,6 +115,8 @@ namespace AdventureRogueLikeForm.Logic
         /// <summary>Alias — prefer this over NotEnoughMana for new code.</summary>
         [Newtonsoft.Json.JsonIgnore]
         public bool NotEnoughResource { get => NotEnoughMana; set => NotEnoughMana = value; }
+        /// <summary>True when a StrikesFirst spell was cast, overriding normal phase order this round.</summary>
+        public bool SpellForcedPhase1 { get; set; }
     }
 
     // ── Active effect (DoT / HoT / CC) ────────────────────────────────────
@@ -128,6 +137,12 @@ namespace AdventureRogueLikeForm.Logic
         /// DoTs, HoTs, and CC leave this false.
         /// </summary>
         public bool SkipNextTick;
+
+        // Armor / block modifiers (% — may be negative for debuffs like Recklessness)
+        public int ArmorModPercent;
+        public int BlockModPercent;
+        /// <summary>Extra damage taken modifier in percent (positive = take more damage). Used by Recklessness.</summary>
+        public int DamageTakenModPercent;
 
         // Event reaction hooks
         public string TriggerEventType = string.Empty;
@@ -195,6 +210,18 @@ namespace AdventureRogueLikeForm.Logic
 
         // Event dispatcher for modular listener-based mechanics.
         private readonly CombatEventDispatcher _dispatcher = new();
+        
+        /// <summary>
+        /// When true (set by StrikesFirst spells like Raging Blow), this round the player is treated
+        /// as Phase 1 regardless of normal speed-based ordering. Reset in EndOfRound.
+        /// </summary>
+        private bool _forcedPhase1ThisRound;
+
+        /// <summary>
+        /// Listeners that fire from DamageTaken events (which have no ActionContext) can append
+        /// LogEntry objects here. CombatEngine flushes this into the result log after each event.
+        /// </summary>
+        public List<LogEntry> GritPendingLog { get; } = new List<LogEntry>();
 
         public void RegisterListener(ICombatListener listener) => _dispatcher.RegisterListener(listener);
         public void UnregisterListener(ICombatListener listener) => _dispatcher.UnregisterListener(listener);
@@ -216,6 +243,7 @@ namespace AdventureRogueLikeForm.Logic
             EnemyEffects = new List<ActiveEffect>();
             PlayerMemory = new CombatMemory();
             EnemyMemory = new CombatMemory();
+            _forcedPhase1ThisRound = false;
 
             // Register default listeners
             _dispatcher.ClearListeners();
@@ -229,6 +257,9 @@ namespace AdventureRogueLikeForm.Logic
             _dispatcher.RegisterListener(new VulnerableAmplifierListener());
             _dispatcher.RegisterListener(new BuffApplicationListener());
             _dispatcher.RegisterListener(new PhysicalDamageBuffListener());
+            _dispatcher.RegisterListener(new WarriorAngerListener());
+            _dispatcher.RegisterListener(new GritListener());
+            _dispatcher.RegisterListener(new SpellReflectListener());
         }
 
         // ── Player actions ───────────────────────────────────────────────
@@ -266,6 +297,24 @@ namespace AdventureRogueLikeForm.Logic
             Player.Mana -= spell.ResourceCost;
             PlayerMemory.RecordSpellCast(spell.GetStableKey());
 
+            // ── Raging Blow / StrikesFirst ──────────────────────────────────
+            if (spell.StrikesFirst)
+            {
+                _forcedPhase1ThisRound = true;
+                result.SpellForcedPhase1 = true;
+            }
+
+            // ── Charge — remove own CC effects ──────────────────────────────
+            if (spell.RemovesOwnCC)
+            {
+                var ccEffects = PlayerEffects.Where(e => e.Type == "cc").ToList();
+                foreach (var ccFx in ccEffects)
+                {
+                    PlayerEffects.Remove(ccFx);
+                    result.Log.Add(new LogEntry($"  ⚡ Charge breaks {ccFx.Name}!", LogLevel.CC));
+                }
+            }
+
             // Create per-action context
             var ctx = new ActionContext
             {
@@ -299,18 +348,36 @@ namespace AdventureRogueLikeForm.Logic
                 // ── Damage resolution ───────────────────────────────────
                 if (spell.Damage.HasValue && spell.Damage > 0)
                 {
-                    float modifier = ctx.IsPhysical
-                        ? spell.AttackPowerModifier ?? spell.ScalingModifier
-                        : spell.SpellPowerModifier ?? spell.ScalingModifier;
-                    int scalingStat = ctx.IsPhysical ? Player.AttackPower : Player.SpellPower;
-                    ctx.BaseDamage = spell.Damage.Value + (int)(modifier * scalingStat);
+                    // Compute scaling: physical spells use AP, magic use SP.
+                    // Spells with BOTH modifiers (e.g. Raging Blow) add both contributions.
+                    int scaledDamage = spell.Damage.Value;
+                    if (spell.AttackPowerModifier.HasValue)
+                        scaledDamage += (int)(spell.AttackPowerModifier.Value * Player.AttackPower);
+                    else if (ctx.IsPhysical)
+                        scaledDamage += (int)(spell.ScalingModifier * Player.AttackPower);
+                    if (spell.SpellPowerModifier.HasValue)
+                        scaledDamage += (int)(spell.SpellPowerModifier.Value * Player.SpellPower);
+                    else if (!ctx.IsPhysical)
+                        scaledDamage += (int)(spell.ScalingModifier * Player.SpellPower);
+                    ctx.BaseDamage = scaledDamage;
                     int dmg = CalculateDamage(
                         ctx.BaseDamage,
                         ctx.IsPhysical,
                         defenderLevel: Player.Level,
                         defenderArmorRating: Enemy.Def,
                         defenderBlockRating: Enemy.Def);
+                    // ── Heroic Strike: double damage when caster is below 40% HP ──
+                    if (string.Equals(spell.SpellName, "Heroic Strike", StringComparison.OrdinalIgnoreCase))
+                    {
+                        double hpPct = (double)Player.Hp / Player.MaxHp * 100.0;
+                        if (hpPct <= 40.0)
+                        {
+                            dmg *= 2;
+                            result.Log.Add(new LogEntry("     → Heroic Strike: LOW HP — damage doubled!", LogLevel.DamageCrit));
+                        }
+                    }
 
+                    
                     // ── Crit resolution ─────────────────────────────────
                     EmitCombatEvent(result, new CombatEvent { Type = CombatEventType.BeforeCritRoll, ActorIsPlayer = true, TargetIsPlayer = false, Spell = spell, Context = ctx });
 
@@ -424,11 +491,20 @@ namespace AdventureRogueLikeForm.Logic
             var result = new CombatActionResult();
             EmitCombatEvent(result, new CombatEvent { Type = CombatEventType.TurnStart, ActorIsPlayer = true });
             PlayerMemory.StartTurn();
-
-            Player.Mana = Math.Min(Player.MaxMana, Player.Mana + PlayerManaRegenOnWait);
+       
             result.Log.Add(new LogEntry($"\n  T{TurnCount + 1} ─── Your turn ───", LogLevel.Dim));
-            result.Log.Add(new LogEntry(
-                $"  ⏸  You wait and regenerate {PlayerManaRegenOnWait} {Player.ResourceName.ToLower()}.", LogLevel.Resource));
+
+            // Warriors (Rage) generate anger by being hit, not by waiting.
+            if (Player.ResourceType != ResourceType.Rage)
+            {
+                Player.Mana = Math.Min(Player.MaxMana, Player.Mana + PlayerManaRegenOnWait);
+                result.Log.Add(new LogEntry(
+                    $"  ⏸  You wait and regenerate {PlayerManaRegenOnWait} {Player.ResourceName.ToLower()}.", LogLevel.Resource));
+            }
+            else
+            {
+                result.Log.Add(new LogEntry("  ⏸  You wait and brace for impact.", LogLevel.Dim));
+            }
 
             EmitCombatEvent(result, new CombatEvent { Type = CombatEventType.TurnEnd, ActorIsPlayer = true });
             ApplyPostActionChecks(result, PlayerEffects, isPlayerEffects: true);
@@ -512,20 +588,28 @@ namespace AdventureRogueLikeForm.Logic
                         PlayerMemory.ParriedThisTurn = true;
                         int dmg = ComputeEnemyDamage(out bool isCrit);
                         dmg = Math.Max(1, dmg / 2);
+                        int angerBefore = Player.Mana;
                         Player.Hp = Math.Max(0, Player.Hp - dmg);
                         string crit = isCrit ? " ★ CRITICAL!" : "";
                         result.Log.Add(new LogEntry(
                             $"  You parry {Enemy.Name}'s attack! ({dmg} damage){crit}", LogLevel.Gold));
-                        EmitCombatEvent(result, new CombatEvent { Type = CombatEventType.Parry, ActorIsPlayer = true, TargetIsPlayer = true, Amount = dmg, IsCritical = isCrit });
+                        EmitCombatEvent(result, new CombatEvent { Type = CombatEventType.Parry, ActorIsPlayer = true, TargetIsPlayer = true, Amount = dmg, IsCritical = isCrit, SourceEngine = this });
+                        // Log anger gained (warrior only)
+                        if (Player.ResourceType == ResourceType.Rage && Player.Mana != angerBefore)
+                            result.Log.Add(new LogEntry($"  ⚡ Anger: +{Player.Mana - angerBefore} from parry. ({Player.Mana}/{Player.MaxMana})", LogLevel.Resource));
                     }
                     else
                     {
                         int dmg = ComputeEnemyDamage(out bool isCrit);
+                        int angerBefore = Player.Mana;
                         Player.Hp = Math.Max(0, Player.Hp - dmg);
                         string crit = isCrit ? " ★ CRITICAL!" : "";
                         result.Log.Add(new LogEntry(
                             $"  ⚡ {Enemy.Name} attacks for {dmg} damage!{crit}", LogLevel.EnemyAttack));
-                        EmitCombatEvent(result, new CombatEvent { Type = CombatEventType.DamageTaken, ActorIsPlayer = false, TargetIsPlayer = true, Amount = dmg, IsCritical = isCrit });
+                        EmitCombatEvent(result, new CombatEvent { Type = CombatEventType.DamageTaken, ActorIsPlayer = false, TargetIsPlayer = true, Amount = dmg, IsCritical = isCrit, SourceEngine = this });
+                        // Log anger gained (warrior only)
+                        if (Player.ResourceType == ResourceType.Rage && Player.Mana != angerBefore)
+                            result.Log.Add(new LogEntry($"  ⚡ Anger: +{Player.Mana - angerBefore} from {(isCrit ? "crit" : "hit")}. ({Player.Mana}/{Player.MaxMana})", LogLevel.Resource));
                     }
                 }
 
@@ -553,9 +637,11 @@ namespace AdventureRogueLikeForm.Logic
                 return;
             }
 
+            // _forcedPhase1ThisRound makes the player act as Phase 1 this round regardless of speed.
+            bool effectivePlayerGoesFirst = PlayerGoesFirst || _forcedPhase1ThisRound;
             bool isPhase2 =
-                (isPlayerEffects && !PlayerGoesFirst) ||
-                (!isPlayerEffects && PlayerGoesFirst);
+                (isPlayerEffects && !effectivePlayerGoesFirst) ||
+                (!isPlayerEffects && effectivePlayerGoesFirst);
 
             if (isPhase2)
                 EndOfRound(result);
@@ -564,14 +650,29 @@ namespace AdventureRogueLikeForm.Logic
         private void EndOfRound(CombatActionResult result)
         {
             TurnCount++;
+            _forcedPhase1ThisRound = false;
+
             for (int i = 0; i < SpellCooldowns.Length; i++)
             {
                 if (SpellCooldowns[i] > 0)
                     SpellCooldowns[i]--;
             }
 
+            // Check if Enrage (Frenzied Rage) is suppressing all regen
+            bool enrageActive = PlayerEffects.Any(e =>
+                e.Type == "buff" && e.TurnsLeft > 0 &&
+                string.Equals(e.Name, "Frenzied Rage", StringComparison.OrdinalIgnoreCase));
+
+            if (enrageActive)
+            {
+                result.Log.Add(new LogEntry("  🔥 Enraged! HP and resource recovery suppressed.", LogLevel.System));
+                return;
+            }
+
             int spiritBonus = (Player.Spirit / 6) * 3;
-            int effectiveManaRegen = Player.ManaRegen + spiritBonus;
+            // Warriors (Rage) generate anger by being hit, not from passive regen.
+            // Their ManaRegen is 0 in ClassDefinitions, but skip any residual just in case.
+            int effectiveManaRegen = Player.ResourceType == ResourceType.Rage ? 0 : Player.ManaRegen + spiritBonus;
             int effectiveHpRegen = Player.HpRegen + spiritBonus;
 
             if (effectiveManaRegen > 0 && Player.Mana < Player.MaxMana)
@@ -674,6 +775,13 @@ namespace AdventureRogueLikeForm.Logic
             {
                 result.Log.AddRange(evt.Context.Log);
                 evt.Context.Log.Clear();
+            }
+
+            // Flush log entries that context-less listeners (Grit, etc.) queued via GritPendingLog
+            if (GritPendingLog.Count > 0)
+            {
+                result.Log.AddRange(GritPendingLog);
+                GritPendingLog.Clear();
             }
         }
 
@@ -865,15 +973,25 @@ namespace AdventureRogueLikeForm.Logic
                         return false;
                     return casterMemory.ConsecutiveCastsOfLastSpell >= (int)condition.Value;
 
+                // These check LAST turn's values (preserved in StartTurn) so OverPower
+                // can fire on the player's NEXT turn after a dodge/parry.
                 case "AfterSuccessfulParry":
-                    return casterMemory.ParriedThisTurn;
+                    return casterMemory.WasParriedLastTurn;
 
                 case "AfterSuccessfulDodge":
-                    return casterMemory.DodgedThisTurn;
+                    return casterMemory.WasDodgedLastTurn;
+
+                case "AfterSuccessfulParryOrDodge":
+                    return casterMemory.WasParriedLastTurn || casterMemory.WasDodgedLastTurn;
 
                 case "CasterHpBelowPercent":
                     double hpPercent = (double)Player.Hp / Player.MaxHp * 100.0;
                     return hpPercent <= condition.Value;
+
+                case "TargetHpBelowPercent":
+                    if (EnemyMaxHP <= 0) return false;
+                    double targetHpPercent = (double)EnemyCurrentHP / EnemyMaxHP * 100.0;
+                    return targetHpPercent <= condition.Value;
 
                 case "TargetHasStatus":
                     return targetEffects.Any(e => e.Name.Contains(condition.Description, StringComparison.OrdinalIgnoreCase));
@@ -889,13 +1007,36 @@ namespace AdventureRogueLikeForm.Logic
         private int ComputeEnemyDamage(out bool isCrit)
         {
             int baseDmg = Enemy.Atk + _rng.Next(EnemyAtkVarianceMin, EnemyAtkVarianceMax);
+
+            // Apply armor/block modifiers from active player buff/debuff effects
+            int effectiveArmor = Player.Armor;
+            int effectiveBlock = Player.Block;
+            int extraDamageTakenPct = 0;   // positive = take more damage (e.g. Recklessness)
+            foreach (var fx in PlayerEffects)
+            {
+                if (fx.TurnsLeft <= 0) continue;
+                if (fx.ArmorModPercent != 0)
+                    effectiveArmor = (int)(effectiveArmor * (1.0 + fx.ArmorModPercent / 100.0));
+                if (fx.BlockModPercent != 0)
+                    effectiveBlock = (int)(effectiveBlock * (1.0 + fx.BlockModPercent / 100.0));
+                if (fx.DamageTakenModPercent != 0)
+                    extraDamageTakenPct += fx.DamageTakenModPercent;
+            }
+            effectiveArmor = Math.Max(0, effectiveArmor);
+            effectiveBlock = Math.Max(0, effectiveBlock);
+
             int dmg = CalculateDamage(
                 baseDmg,
                 isPhysical: true,
                 defenderLevel: Player.Level,
-                defenderArmorRating: Player.Armor,
-                defenderBlockRating: Player.Block,
+                 defenderArmorRating: effectiveArmor,
+                defenderBlockRating: effectiveBlock,
                 includeVariance: false);
+
+            // Apply Recklessness-style damage taken amplification
+            if (extraDamageTakenPct != 0)
+                dmg = (int)(dmg * (1.0 + extraDamageTakenPct / 100.0));
+
             isCrit = _rng.Next(100) < EnemyCritChance;
             if (isCrit) dmg = (int)(dmg * EnemyCritMultiplier);
             return dmg;
