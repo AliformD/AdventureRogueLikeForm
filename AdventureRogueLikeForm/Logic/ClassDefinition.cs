@@ -11,7 +11,7 @@ namespace AdventureRogueLikeForm.Logic
     public enum ResourceType
     {
         Mana,
-        Rage,
+        Anger,
         Energy,
         Focus
     }

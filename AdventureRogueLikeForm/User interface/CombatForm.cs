@@ -1010,7 +1010,7 @@ namespace AdventureRogueLikeForm
 
         private Color GetResourceColor() => _engine.Player?.ResourceType switch
         {
-            ResourceType.Rage => COL_RAGE_RED,
+            ResourceType.Anger => COL_RAGE_RED,
             ResourceType.Energy => COL_ENERGY_YEL,
             ResourceType.Focus => COL_FOCUS_GREEN,
             _ => COL_MANA_BLUE,
@@ -1018,7 +1018,7 @@ namespace AdventureRogueLikeForm
 
         private string GetResourceAbbreviation() => _engine.Player?.ResourceType switch
         {
-            ResourceType.Rage => "rg",
+            ResourceType.Anger => "rg",
             ResourceType.Energy => "en",
             ResourceType.Focus => "fp",
             _ => "mp",
