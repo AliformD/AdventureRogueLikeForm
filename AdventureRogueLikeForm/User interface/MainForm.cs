@@ -1338,9 +1338,6 @@ namespace AdventureRogueLikeForm
             // Heal 10% MaxHp on leaving rest
             int heal = Math.Max(1, _run.Player.MaxHp / 10);
             _run.Player.Hp = Math.Min(_run.Player.MaxHp, _run.Player.Hp + heal);
-            // Warriors (Rage) reset anger to 0 after resting
-            if (_run.Player.ResourceType == AdventureRogueLikeForm.Logic.ResourceType.Rage)
-                _run.Player.Mana = 0;
             _run.KillCounter = 0;
             RefreshMainMenu();
             ShowScreen(_pnlMainMenu);
