@@ -2,7 +2,7 @@
   {
     "className": "Warrior",
     "description": "A heavily armored fighter. High health and armor, lower spell power.",
-    "resourceType": "Rage",
+    "resourceType": "Anger",
     "baseStats": {
       "maxHp": 88,
       "maxMana": 65,
