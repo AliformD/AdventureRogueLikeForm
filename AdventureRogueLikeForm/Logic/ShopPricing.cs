@@ -34,10 +34,15 @@ namespace AdventureRogueLikeForm.Logic
 
         /// <summary>
         /// Gets the sell price for a gear item based on rarity and level.
+        /// Common (white) items sell for a random amount between 1–4 gold.
         /// </summary>
-        public static int GetGearSellPrice(GearItem item)
+        public static int GetGearSellPrice(GearItem item, Random rng)
         {
             int rarityIdx = RarityToIndex(item.Rarity);
+
+            if (rarityIdx == 0)
+                return rng.Next(1, 5); // 1–4 gold for Common
+
             int basePrice = BaseSellPrices[rarityIdx];
 
             int level = item.LevelRequired;

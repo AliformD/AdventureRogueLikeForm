@@ -39,7 +39,7 @@ namespace AdventureRogueLikeForm.Logic.Listeners
 
             if (hitMax)
             {
-                var enrageEffect = new ActiveEffect("Frenzied Rage", "buff", 35, 3, isBuff: true);
+                var enrageEffect = new ActiveEffect("Enraged", "buff", 35, 3, isBuff: true);
                 enrageEffect.SkipNextTick = true;
                 engine.ApplyOrRefreshEffect(engine.PlayerEffects, enrageEffect, engine.GritPendingLog);
                 engine.GritPendingLog.Add(new LogEntry(

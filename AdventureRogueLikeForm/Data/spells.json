@@ -1291,6 +1291,7 @@
     "spellRange": "Melee",
     "description": "Enter a frenzied rage (Enrage) for 3 turns, increasing damage done by 35%. While Enraged, HP regen and resource recovery are completely suppressed. An enraged warrior cannot be healed by regen effects.",
     "unlockLevel": 9,
+    "buffEffectName": "Enraged",
     "isSelfCast": true,
     "spellIsBuff": true,
     "buffDamPercent": 35,

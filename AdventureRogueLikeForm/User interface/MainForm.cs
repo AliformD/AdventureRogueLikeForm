@@ -1087,7 +1087,7 @@ namespace AdventureRogueLikeForm
                     y += 36;
                 }
 
-                // Newly unlocked spells
+                // Newly available spells (must be purchased in Spellbook)
                 if (_allSpells != null)
                 {
                     var newSpells = _allSpells
@@ -1100,16 +1100,17 @@ namespace AdventureRogueLikeForm
 
                     if (newSpells.Count > 0)
                     {
-                        Add(_pnlPostCombatContent, "New spells unlocked:", 20, y, panelWidth - 20, 32,
+                        Add(_pnlPostCombatContent, "Spells now available to purchase:", 20, y, panelWidth - 20, 32,
                             new Font("Segoe UI", 13f, FontStyle.Bold), UITheme.COL_TEXT);
                         y += 32;
 
                         foreach (var spell in newSpells)
                         {
+                            int cost = SaveSystem.GetSpellPurchaseCost(spell);
                             Add(_pnlPostCombatContent,
-                                $"✨  NEW SPELL: {spell.SpellName}  (Lv {spell.UnlockLevel})",
+                                $"📖  {spell.SpellName}  (Lv {spell.UnlockLevel}) — {cost}g  [visit Spellbook to learn]",
                                 40, y, panelWidth - 40, 32,
-                                new Font("Segoe UI", 13f, FontStyle.Bold), UITheme.COL_MANA_BLUE);
+                                new Font("Segoe UI", 13f, FontStyle.Bold), UITheme.COL_GOLD);
                             y += 36;
                         }
                     }
@@ -1420,7 +1421,7 @@ namespace AdventureRogueLikeForm
             {
                 var gear = gen.Generate(_run.Player);
                 gear.BuyPrice = ShopPricing.GetGearBuyPrice(gear, _rng);
-                gear.SellPrice = ShopPricing.GetGearSellPrice(gear);
+                gear.SellPrice = ShopPricing.GetGearSellPrice(gear, _rng);
                 _shopGearItems.Add(gear);
             }
 
@@ -1497,7 +1498,7 @@ namespace AdventureRogueLikeForm
 
             foreach (var gear in gearInBag)
             {
-                gear.SellPrice = ShopPricing.GetGearSellPrice(gear);
+                gear.SellPrice = ShopPricing.GetGearSellPrice(gear, _rng);
                 AddShopSellGearRow(_pnlShopItems, ref y, gear);
             }
 
@@ -2410,10 +2411,17 @@ namespace AdventureRogueLikeForm
             if (_run == null) return;
 
             var loadout = _run.Player.EquippedSpells ?? new List<Spell>();
-            var available = _allSpells
+            var levelAvailable = _allSpells
                 .Where(s => s.SpellClass == _run.Player.ClassType && s.UnlockLevel <= _run.Player.Level)
                 .OrderBy(s => s.UnlockLevel)
                 .ThenBy(s => s.SpellName)
+                .ToList();
+
+            var purchased = levelAvailable
+                .Where(s => SaveSystem.IsSpellUsableForPlayer(s, _run.Player, _profile))
+                .ToList();
+            var forSale = levelAvailable
+                .Where(s => !SaveSystem.IsSpellUsableForPlayer(s, _run.Player, _profile))
                 .ToList();
 
             int y = 0;
@@ -2435,20 +2443,32 @@ namespace AdventureRogueLikeForm
             }
 
             y += 10;
-            Add(_pnlSpellBookList, "Unlocked Spells: Equip/Remove while resting",
+            Add(_pnlSpellBookList, "Owned Spells: Equip/Remove while resting",
                 0, y, 900, 30, new Font("Segoe UI", 12f, FontStyle.Italic), UITheme.COL_TEXT_DIM);
             y += 30;
 
-            foreach (var spell in available)
+            foreach (var spell in purchased)
             {
                 bool isEquipped = loadout.Contains(spell);
                 AddAvailableSpellRow(_pnlSpellBookList, ref y, spell, isEquipped);
             }
 
-            if (available.Count == 0)
+            if (purchased.Count == 0)
             {
-                Add(_pnlSpellBookList, "No spells unlocked yet.", 0, y, 600, 28,
+                Add(_pnlSpellBookList, "No spells owned yet.", 0, y, 600, 28,
                     new Font("Segoe UI", 10f, FontStyle.Italic), UITheme.COL_TEXT_DIM);
+                y += 30;
+            }
+
+            if (forSale.Count > 0)
+            {
+                y += 10;
+                Add(_pnlSpellBookList, "Available to Purchase:",
+                    0, y, 900, 30, new Font("Segoe UI", 12f, FontStyle.Italic), UITheme.COL_GOLD);
+                y += 30;
+
+                foreach (var spell in forSale)
+                    AddPurchasableSpellRow(_pnlSpellBookList, ref y, spell);
             }
         }
         //            ADD LOADOUT ROW    
@@ -2566,6 +2586,56 @@ namespace AdventureRogueLikeForm
                 RefreshSpellBook();
             };
             row.Controls.Add(btnToggle);
+
+            parent.Controls.Add(row);
+            y += (SpellBookRowH + SpellBookRowGap);
+        }
+        //            ADD PURCHASABLE SPELL ROW
+        private void AddPurchasableSpellRow(Panel parent, ref int y, Spell spell)
+        {
+            DebugLogger.Log();
+            int cost = SaveSystem.GetSpellPurchaseCost(spell);
+
+            var row = new Panel
+            {
+                Location = new Point(0, y),
+                Size = new Size(SpellBookAvailableRowW, SpellBookRowH),
+                BackColor = Color.FromArgb(20, 20, 40),
+            };
+
+            string dmg = spell.Damage.HasValue && spell.Damage > 0 ? $"  [{spell.Damage} dmg]" : "";
+            string heal = spell.HealAmount.HasValue && spell.HealAmount > 0 ? $"  [+{spell.HealAmount} HP]" : "";
+            string cc = !string.IsNullOrEmpty(spell.CrowdControlEffect) ? $"  [{spell.CrowdControlEffect}]" : "";
+            string cd = $"  CD:{spell.Cooldown}t";
+
+            var lbl = new Label
+            {
+                Text = $"  {spell.SpellName} (Lv {spell.UnlockLevel})" + dmg + heal + cc + cd + $"  — {cost}g",
+                Location = new Point(4, 10),
+                Size = new Size(700, 30),
+                Font = new Font("Segoe UI", 12f),
+                ForeColor = UITheme.COL_GOLD,
+                BackColor = Color.Transparent,
+            };
+            row.Controls.Add(lbl);
+
+            bool canAfford = _run.Player.GoldCoins >= cost;
+            var btnBuy = UITheme.MakeActionButton($"Buy ({cost}g)",
+                SpellBookRowButtonX + (SpellBookArrowBtnW * 2) + (SpellBookBtnGap * 2), SpellBookBtnY,
+                SpellBookActionBtnW + 20, SpellBookActionBtnH,
+                canAfford ? UITheme.COL_MANA_BLUE : UITheme.COL_TEXT_DIM, UITheme.COL_PANEL2);
+            btnBuy.Enabled = canAfford;
+
+            var sp = spell;
+            btnBuy.Click += (s, e) =>
+            {
+                if (SaveSystem.TryPurchaseSpell(sp, _run.Player, _profile))
+                {
+                    RefreshSpellBook();
+                    ShowEventMessage($"Learned {sp.SpellName}!");
+                }
+            };
+            row.Controls.Add(btnBuy);
 
             parent.Controls.Add(row);
             y += (SpellBookRowH + SpellBookRowGap);
