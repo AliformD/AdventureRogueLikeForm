@@ -101,6 +101,18 @@ namespace AdventureRogueLikeForm.Logic
         public bool IsBuffStackable { get; set; }
         public int? BuffStackSizeMax { get; set; }
 
+        /// <summary>
+        /// When true the spell always executes in Phase 1 (before the enemy), regardless of speed.
+        /// Used by Raging Blow.
+        /// </summary>
+        public bool StrikesFirst { get; set; }
+
+        /// <summary>
+        /// When true, casting this spell removes all CC effects currently on the caster.
+        /// Used by Charge.
+        /// </summary>
+        public bool RemovesOwnCC { get; set; }
+
         public string CrowdControlEffect { get; set; } = default!;  // Example: "Stun", "Fear", etc.
         public int? CrowdControlDuration { get; set; }  // Duration in turns for CC
 
