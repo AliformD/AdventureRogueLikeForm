@@ -48,6 +48,10 @@ namespace AdventureRogueLikeForm.Logic
         public string Description { get; set; } = default!;
         public int Cooldown { get; set; }
         public int ManaCost { get; set; }
+
+        /// <summary>Alias for ManaCost — generic name for the resource cost of this spell.</summary>
+        [JsonIgnore]
+        public int ResourceCost { get => ManaCost; set => ManaCost = value; }
         public bool IsBlockable { get; set; }
         public bool IsDodgeable { get; set; }
         public bool PiercesArmor { get; set; }

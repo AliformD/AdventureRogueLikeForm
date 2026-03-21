@@ -147,6 +147,7 @@ namespace AdventureRogueLikeForm.Logic
             if (def?.BaseStats != null)
             {
                 var b = def.BaseStats;
+                c.ResourceType    = def.ResourceType;
                 c.MaxHp           = b.MaxHp;      c.Hp      = b.MaxHp;
                 c.MaxMana         = b.MaxMana;     c.Mana    = b.MaxMana;
                 c.Armor           = b.Armor;
@@ -180,38 +181,47 @@ namespace AdventureRogueLikeForm.Logic
                 {
                     // Fallback uses 0 for all rating stats — scaler floors handle the baseline.
                     case "Warrior":
+                        c.ResourceType = ResourceType.Rage;
                         c.MaxHp = 175; c.Hp = 175; c.MaxMana = 40;  c.Mana = 40;
                         c.Armor = 8;   c.Speed = 8f;
                         break;
                     case "Mage":
+                        c.ResourceType = ResourceType.Mana;
                         c.MaxHp = 110; c.Hp = 110; c.MaxMana = 200; c.Mana = 200;
                         c.Armor = 1;   c.Speed = 9f;
                         break;
                     case "Rogue":
+                        c.ResourceType = ResourceType.Energy;
                         c.MaxHp = 135; c.Hp = 135; c.MaxMana = 100; c.Mana = 100;
                         c.Armor = 3;   c.Speed = 14f;
                         break;
                     case "Shaman":
+                        c.ResourceType = ResourceType.Mana;
                         c.MaxHp = 160; c.Hp = 160; c.MaxMana = 140; c.Mana = 140;
                         c.Armor = 6;   c.Speed = 14f;
                         break;
                     case "Hunter":
+                        c.ResourceType = ResourceType.Focus;
                         c.MaxHp = 140; c.Hp = 140; c.MaxMana = 100; c.Mana = 100;
                         c.Armor = 5;   c.Speed = 14f;
                         break;
                     case "Warlock":
+                        c.ResourceType = ResourceType.Mana;
                         c.MaxHp = 120; c.Hp = 120; c.MaxMana = 100; c.Mana = 100;
                         c.Armor = 4;   c.Speed = 14f;
                         break;
                     case "Priest":
+                        c.ResourceType = ResourceType.Mana;
                         c.MaxHp = 150; c.Hp = 150; c.MaxMana = 150; c.Mana = 150;
                         c.Armor = 7;   c.Speed = 14f;
                         break;
                     case "Paladin":
+                        c.ResourceType = ResourceType.Mana;
                         c.MaxHp = 160; c.Hp = 160; c.MaxMana = 100; c.Mana = 100;
                         c.Armor = 10;  c.Speed = 14f;
                         break;
                     default: // Monk
+                        c.ResourceType = ResourceType.Energy;
                         c.MaxHp = 140; c.Hp = 140; c.MaxMana = 115; c.Mana = 115;
                         c.Armor = 5;   c.Speed = 10f;
                         break;

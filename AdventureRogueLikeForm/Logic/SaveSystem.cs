@@ -61,6 +61,7 @@ namespace AdventureRogueLikeForm.Logic
 
         public int Hp { get; set; }
         public int MaxHp { get; set; }
+        public ResourceType ResourceType { get; set; } = ResourceType.Mana;
         public int Mana { get; set; }
         public int MaxMana { get; set; }
         public int ManaRegen { get; set; }
@@ -304,6 +305,7 @@ namespace AdventureRogueLikeForm.Logic
                 EquippedSpellKeys = (c.EquippedSpells ?? new List<Spell>()).Select(s => s.GetStableKey()).ToList(),
                 Hp = c.Hp,
                 MaxHp = c.MaxHp,
+                ResourceType = c.ResourceType,
                 Mana = c.Mana,
                 MaxMana = c.MaxMana,
                 ManaRegen = c.ManaRegen,
@@ -375,6 +377,7 @@ namespace AdventureRogueLikeForm.Logic
                 InventorySize = dto.InventorySize,
                 Hp = dto.Hp,
                 MaxHp = dto.MaxHp,
+                ResourceType = dto.ResourceType,
                 Mana = dto.Mana,
                 MaxMana = dto.MaxMana,
                 ManaRegen = dto.ManaRegen,
