@@ -1506,6 +1506,7 @@ namespace AdventureRogueLikeForm
             foreach (var c in consumables)
             {
                 if (!c.IsSellable) continue;
+                   
                 AddShopSellConsumableRow(_pnlShopItems, ref y, c);
             }
 
@@ -2045,7 +2046,7 @@ namespace AdventureRogueLikeForm
                 .OrderBy(c => c.ItemName).ToList();
             if (consumablesInBag.Count > 0)
             {
-                Add(_pnlInventoryList, "CONSUMABLES", 0, y, 400, 24,
+                Add(_pnlInventoryList, "CONSUMABLES", 0, y+13, 400, 24,
                     new Font("Segoe UI", 10f, FontStyle.Bold), UITheme.COL_TEXT_DIM);
                 y += 28;
                 foreach (var c in consumablesInBag)
