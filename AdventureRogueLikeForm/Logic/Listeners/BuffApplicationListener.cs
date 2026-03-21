@@ -30,15 +30,6 @@ namespace AdventureRogueLikeForm.Logic.Listeners
                 spell.BuffDuration.Value,
                 isBuff: true);
 
-            // Carry armor/block/damage-taken modifiers from the spell into the active effect
-            effect.ArmorModPercent       = spell.BuffPercentArmor ?? 0;
-            effect.BlockModPercent       = spell.BuffPercentBlock ?? 0;
-            // Recklessness: negative armor/block means the warrior takes more damage (DamageTakenModPercent is the inverse)
-            // If armor is reduced by X%, damage taken increases by roughly X%; use the same magnitude.
-            effect.DamageTakenModPercent = spell.BuffPercentArmor.HasValue && spell.BuffPercentArmor < 0
-                ? -spell.BuffPercentArmor.Value   // e.g. -30 armor → +30 damage taken
-                : 0;
-
             // Defer the first duration tick so the caster gets full effective turns
             effect.SkipNextTick = true;
 
@@ -52,18 +43,8 @@ namespace AdventureRogueLikeForm.Logic.Listeners
 
             if (active == effect)
             {
-                // Build a human-readable summary of what this buff does
-                var parts = new System.Collections.Generic.List<string>();
-                if (magnitude != 0) parts.Add($"+{magnitude}% physical damage");
-                if (effect.ArmorModPercent > 0) parts.Add($"+{effect.ArmorModPercent}% armor");
-                if (effect.ArmorModPercent < 0) parts.Add($"{effect.ArmorModPercent}% armor");
-                if (effect.BlockModPercent > 0) parts.Add($"+{effect.BlockModPercent}% block");
-                if (effect.BlockModPercent < 0) parts.Add($"{effect.BlockModPercent}% block");
-                if (effect.DamageTakenModPercent > 0) parts.Add($"+{effect.DamageTakenModPercent}% damage taken");
-                string summary = parts.Count > 0 ? string.Join(", ", parts) : "effect";
-
                 ctx.Log.Add(new LogEntry(
-                    $"     → {spell.SpellName} active! ({summary}) for {spell.BuffDuration}t",
+                    $"     → {spell.SpellName} active! (+{magnitude}% physical damage for {spell.BuffDuration}t)",
                     LogLevel.Heal));
             }
         }
