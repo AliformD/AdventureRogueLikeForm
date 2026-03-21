@@ -210,6 +210,36 @@ namespace AdventureRogueLikeForm.Logic
             return ownership.Purchased;
         }
 
+        /// <summary>Returns the gold cost to purchase a spell: 3 × its unlock level.</summary>
+        public static int GetSpellPurchaseCost(Spell spell) => 3 * spell.UnlockLevel;
+
+        /// <summary>
+        /// Attempts to purchase a spell for the player. Deducts gold on success.
+        /// Returns true if the purchase succeeded, false if insufficient gold or already purchased.
+        /// </summary>
+        public static bool TryPurchaseSpell(Spell spell, Character player, ProfileStateDto profile)
+        {
+            DebugLogger.Log();
+            if (player.Level < spell.UnlockLevel) return false;
+
+            string key = spell.GetStableKey();
+            if (profile.SpellOwnership.TryGetValue(key, out var existing) && existing.Purchased)
+                return false; // already owned
+
+            int cost = GetSpellPurchaseCost(spell);
+            if (player.GoldCoins < cost) return false;
+
+            player.GoldCoins -= cost;
+
+            profile.SpellOwnership[key] = new SpellOwnershipDto
+            {
+                Purchased = true,
+                PurchasePrice = cost,
+                PurchasedUtc = DateTime.UtcNow
+            };
+            return true;
+        }
+
         private static ProfileStateDto BuildDefaultProfile(List<Spell> allSpells)
         {
             DebugLogger.Log();
@@ -223,10 +253,10 @@ namespace AdventureRogueLikeForm.Logic
                 string key = spell.GetStableKey();
                 if (!profile.SpellOwnership.ContainsKey(key))
                 {
+                    // Level-1 starter spells are given for free; all others must be purchased.
                     profile.SpellOwnership[key] = new SpellOwnershipDto
                     {
-                        // preserve existing behavior for now; you can flip this false when shop launches
-                        Purchased = true
+                        Purchased = spell.UnlockLevel <= 1
                     };
                 }
             }
@@ -245,7 +275,8 @@ namespace AdventureRogueLikeForm.Logic
                 string key = spell.GetStableKey();
                 if (!profile.SpellOwnership.ContainsKey(key))
                 {
-                    profile.SpellOwnership[key] = new SpellOwnershipDto { Purchased = true };
+                    // Level-1 starter spells are given for free; all others must be purchased.
+                    profile.SpellOwnership[key] = new SpellOwnershipDto { Purchased = spell.UnlockLevel <= 1 };
                 }
             }
 

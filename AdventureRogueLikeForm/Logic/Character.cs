@@ -219,6 +219,8 @@ namespace AdventureRogueLikeForm.Logic
 
                 // Haste is a raw integer stat (like Strength/Dexterity), not a percent fraction.
                 Haste            += GrowthTemplate.Haste;
+
+                HitRating        += GrowthTemplate.HitRating;
             }
             else
             {

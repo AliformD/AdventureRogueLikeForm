@@ -39,7 +39,8 @@
       "block": 4,
       "haste": 1,
       "versatility": 3,
-      "mastery": 1
+      "mastery": 1,
+      "hitRating": 2
     }
   },
   {
@@ -82,7 +83,8 @@
       "block": 5,
       "haste": 1,
       "versatility": 1,
-      "mastery": 1
+      "mastery": 1,
+      "hitRating": 2
     }
   },
   {
@@ -125,7 +127,8 @@
       "block": 1,
       "haste": 4,
       "versatility": 2,
-      "mastery": 1
+      "mastery": 1,
+      "hitRating": 3
     }
   },
   {
@@ -168,7 +171,8 @@
       "block": 2,
       "haste": 5,
       "versatility": 3,
-      "mastery": 2
+      "mastery": 2,
+      "hitRating": 2
     }
   },
   {
@@ -211,7 +215,8 @@
       "block": 2,
       "haste": 2,
       "versatility": 3,
-      "mastery": 1
+      "mastery": 1,
+      "hitRating": 1
     }
   },
   {
@@ -254,7 +259,8 @@
       "block": 2,
       "haste": 2,
       "versatility": 5,
-      "mastery": 3
+      "mastery": 3,
+      "hitRating": 1
     }
   },
   {
@@ -297,7 +303,8 @@
       "block": 2,
       "haste": 3,
       "versatility": 3,
-      "mastery": 5
+      "mastery": 5,
+      "hitRating": 3
     }
   },
   {
@@ -340,7 +347,8 @@
       "block": 3,
       "haste": 2,
       "versatility": 1,
-      "mastery": 4
+      "mastery": 4,
+      "hitRating": 1
     }
   },
   {
@@ -383,7 +391,8 @@
       "block": 3,
       "haste": 1,
       "versatility": 1,
-      "mastery": 2
+      "mastery": 2,
+      "hitRating": 1
     }
   }
 ]

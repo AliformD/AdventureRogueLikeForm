@@ -633,7 +633,7 @@ namespace AdventureRogueLikeForm.Logic
             {
                 CombatActive = false;
                 result.CombatEnded = true;
-                result.Victory = EnemyCurrentHP <= 0;
+                result.Victory = EnemyCurrentHP <= 0 && Player.Hp > 0;
                 return;
             }
 
@@ -658,10 +658,10 @@ namespace AdventureRogueLikeForm.Logic
                     SpellCooldowns[i]--;
             }
 
-            // Check if Enrage (Frenzied Rage) is suppressing all regen
+            // Check if Enraged is suppressing all regen
             bool enrageActive = PlayerEffects.Any(e =>
                 e.Type == "buff" && e.TurnsLeft > 0 &&
-                string.Equals(e.Name, "Frenzied Rage", StringComparison.OrdinalIgnoreCase));
+                string.Equals(e.Name, "Enraged", StringComparison.OrdinalIgnoreCase));
 
             if (enrageActive)
             {

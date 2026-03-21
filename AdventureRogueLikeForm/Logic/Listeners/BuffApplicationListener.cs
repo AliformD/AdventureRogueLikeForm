@@ -22,9 +22,10 @@ namespace AdventureRogueLikeForm.Logic.Listeners
                 return;
 
             int magnitude = spell.BuffDamPercent ?? 0;
+            string effectName = !string.IsNullOrEmpty(spell.BuffEffectName) ? spell.BuffEffectName : spell.SpellName;
 
             var effect = new ActiveEffect(
-                spell.SpellName,
+                effectName,
                 "buff",
                 magnitude,
                 spell.BuffDuration.Value,

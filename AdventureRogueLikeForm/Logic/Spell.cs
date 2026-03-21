@@ -84,6 +84,7 @@ namespace AdventureRogueLikeForm.Logic
 
         // Buffs for Caster or Target
         public bool SpellIsBuff { get; set; }
+        public string BuffEffectName { get; set; }  // Optional override for the ActiveEffect name (defaults to SpellName)
         public int? BuffDuration { get; set; }
         public int? BuffDamPercent { get; set; }
         public int? BuffPercentHaste { get; set; }
