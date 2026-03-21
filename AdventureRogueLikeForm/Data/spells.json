@@ -991,7 +991,7 @@
     "description": "Sharpen your weapons, increasing physical damage by 15% for 7 turns.",
     "unlockLevel": 2,
     "cooldown": 5,
-    "manaCost": 100,
+    "manaCost": 50,
     "isSelfCast": true,
     "spellIsBuff": true,
     "buffDuration": 7,
