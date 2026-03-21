@@ -494,8 +494,8 @@ namespace AdventureRogueLikeForm.Logic
        
             result.Log.Add(new LogEntry($"\n  T{TurnCount + 1} ─── Your turn ───", LogLevel.Dim));
 
-            // Warriors (Rage) generate anger by being hit, not by waiting.
-            if (Player.ResourceType != ResourceType.Rage)
+            // Warriors (Anger) generate anger by being hit, not by waiting.
+            if (Player.ResourceType != ResourceType.Anger)
             {
                 Player.Mana = Math.Min(Player.MaxMana, Player.Mana + PlayerManaRegenOnWait);
                 result.Log.Add(new LogEntry(
@@ -595,7 +595,7 @@ namespace AdventureRogueLikeForm.Logic
                             $"  You parry {Enemy.Name}'s attack! ({dmg} damage){crit}", LogLevel.Gold));
                         EmitCombatEvent(result, new CombatEvent { Type = CombatEventType.Parry, ActorIsPlayer = true, TargetIsPlayer = true, Amount = dmg, IsCritical = isCrit, SourceEngine = this });
                         // Log anger gained (warrior only)
-                        if (Player.ResourceType == ResourceType.Rage && Player.Mana != angerBefore)
+                        if (Player.ResourceType == ResourceType.Anger && Player.Mana != angerBefore)
                             result.Log.Add(new LogEntry($"  ⚡ Anger: +{Player.Mana - angerBefore} from parry. ({Player.Mana}/{Player.MaxMana})", LogLevel.Resource));
                     }
                     else
@@ -608,7 +608,7 @@ namespace AdventureRogueLikeForm.Logic
                             $"  ⚡ {Enemy.Name} attacks for {dmg} damage!{crit}", LogLevel.EnemyAttack));
                         EmitCombatEvent(result, new CombatEvent { Type = CombatEventType.DamageTaken, ActorIsPlayer = false, TargetIsPlayer = true, Amount = dmg, IsCritical = isCrit, SourceEngine = this });
                         // Log anger gained (warrior only)
-                        if (Player.ResourceType == ResourceType.Rage && Player.Mana != angerBefore)
+                        if (Player.ResourceType == ResourceType.Anger && Player.Mana != angerBefore)
                             result.Log.Add(new LogEntry($"  ⚡ Anger: +{Player.Mana - angerBefore} from {(isCrit ? "crit" : "hit")}. ({Player.Mana}/{Player.MaxMana})", LogLevel.Resource));
                     }
                 }
@@ -670,9 +670,9 @@ namespace AdventureRogueLikeForm.Logic
             }
 
             int spiritBonus = (Player.Spirit / 6) * 3;
-            // Warriors (Rage) generate anger by being hit, not from passive regen.
+            // Warriors (Anger) generate anger by being hit, not from passive regen.
             // Their ManaRegen is 0 in ClassDefinitions, but skip any residual just in case.
-            int effectiveManaRegen = Player.ResourceType == ResourceType.Rage ? 0 : Player.ManaRegen + spiritBonus;
+            int effectiveManaRegen = Player.ResourceType == ResourceType.Anger ? 0 : Player.ManaRegen + spiritBonus;
             int effectiveHpRegen = Player.HpRegen + spiritBonus;
 
             if (effectiveManaRegen > 0 && Player.Mana < Player.MaxMana)
