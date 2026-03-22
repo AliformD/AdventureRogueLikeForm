@@ -20,7 +20,20 @@ namespace AdventureRogueLikeForm.Logic.Listeners
             if (!spell.IsDamageOverTime || !spell.DotDamageDuration.HasValue)
                 return;
 
-            int dotDmg = (spell.Damage ?? 10) / spell.DotDamageDuration.Value;
+            int dotDmg;
+            if (spell.DotDamage.HasValue)
+            {
+                dotDmg = spell.DotDamage.Value;
+                if (spell.DotDamageAPModifier.HasValue)
+                    dotDmg += (int)(spell.DotDamageAPModifier.Value * ctx.Engine.Player.AttackPower);
+                if (spell.DotDamageSPModifier.HasValue)
+                    dotDmg += (int)(spell.DotDamageSPModifier.Value * ctx.Engine.Player.SpellPower);
+            }
+            else
+            {
+                dotDmg = (spell.Damage ?? 10) / spell.DotDamageDuration.Value;
+            }
+
             var effect = new ActiveEffect(
                 $"{spell.SpellName} DoT", "dot", dotDmg,
                 spell.DotDamageDuration.Value, false);

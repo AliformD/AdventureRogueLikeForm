@@ -232,17 +232,19 @@ public class ListenerTests
     // ── GuaranteedCritListener Tests ────────────────────────────────
 
     [Fact]
-    public void GuaranteedCritListener_SetsCritGuaranteedWhenTargetHasMatchingDot()
+    public void GuaranteedCritListener_SetsCritGuaranteedWhenTargetHasDifferentSpellFamilyDot()
     {
+        // Cross-spell mechanic: "Flame Shock DoT" on the target should guarantee
+        // a crit for a DIFFERENT spell that shares the "Flame" name prefix (e.g. "Flame Lash").
         var listener = new GuaranteedCritListener();
         var engine = MakeEngine();
         var caster = MakeCharacter();
         var enemy = MakeEnemy();
-        var spell = MakeSpell(name: "Flame Shock");
+        var spell = MakeSpell(name: "Flame Lash");
 
         engine.StartCombat(caster, enemy, new List<Spell> { spell });
 
-        // Add a matching DoT to enemy
+        // Add a matching DoT from a DIFFERENT spell in the same family
         engine.EnemyEffects.Add(new ActiveEffect("Flame Shock DoT", "dot", 10, 3, false));
 
         var ctx = new ActionContext
@@ -262,6 +264,41 @@ public class ListenerTests
         listener.OnEvent(CombatEventType.BeforeCritRoll, evt);
 
         Assert.True(ctx.CritGuaranteed);
+    }
+
+    [Fact]
+    public void GuaranteedCritListener_DoesNotSetCritFromOwnDot()
+    {
+        // A spell's own DoT on the target must NOT guarantee its own crits.
+        // This prevents Rend (and any other DoT spell) from always critting.
+        var listener = new GuaranteedCritListener();
+        var engine = MakeEngine();
+        var caster = MakeCharacter();
+        var enemy = MakeEnemy();
+        var spell = MakeSpell(name: "Rend");
+
+        engine.StartCombat(caster, enemy, new List<Spell> { spell });
+
+        // Add the spell's own DoT (as DotApplicationListener would create it)
+        engine.EnemyEffects.Add(new ActiveEffect("Rend DoT", "dot", 10, 3, false));
+
+        var ctx = new ActionContext
+        {
+            Caster = caster,
+            Target = enemy,
+            Spell = spell,
+            Engine = engine
+        };
+
+        var evt = new CombatEvent
+        {
+            Type = CombatEventType.BeforeCritRoll,
+            Context = ctx
+        };
+
+        listener.OnEvent(CombatEventType.BeforeCritRoll, evt);
+
+        Assert.False(ctx.CritGuaranteed);
     }
 
     [Fact]

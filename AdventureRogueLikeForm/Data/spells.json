@@ -976,6 +976,7 @@
     "debuffName": "Deep Wounds",
     "debuffDuration": 2,
     "debuffEffects": "Deep Wounds = 35 percent more damage on next two turns",
+    "debuffMagnitude": 35,
     "debuffApplicationChance": 45,
     "isDebuffStackable": true,
     "debuffStackSizeMax": 3,
