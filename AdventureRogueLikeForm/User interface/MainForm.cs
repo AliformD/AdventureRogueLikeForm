@@ -151,9 +151,9 @@ namespace AdventureRogueLikeForm
             RefreshStartupScreen();
             ShowScreen(_pnlStartup);
 
-            // Play the game start song
+            // Play the game start song — loop until the player enters a run
             if (AudioManager.IsInitialized)
-                AudioManager.Instance.PlayMusic(SoundRole.GameStartSong);
+                AudioManager.Instance.PlayMusic(SoundRole.GameStartSong, loop: true);
 
             Resize += (s, e) =>
             {
@@ -367,6 +367,8 @@ namespace AdventureRogueLikeForm
 
             RefreshMainMenu();
             RefreshStartupScreen();
+            if (AudioManager.IsInitialized)
+                AudioManager.Instance.StopMusic();
             ShowScreen(_pnlMainMenu);
         }
 
@@ -401,6 +403,8 @@ namespace AdventureRogueLikeForm
             {
                 if (_run == null) return;
                 RefreshMainMenu();
+                if (AudioManager.IsInitialized)
+                    AudioManager.Instance.StopMusic();
                 ShowScreen(_pnlMainMenu);
             };
             pnl.Controls.Add(_btnStartupContinue);
@@ -891,6 +895,8 @@ namespace AdventureRogueLikeForm
                 _run = loaded.Run;
                 RefreshMainMenu();
                 RefreshStartupScreen();
+                if (AudioManager.IsInitialized)
+                    AudioManager.Instance.StopMusic();
                 ShowScreen(_pnlMainMenu);
                 ShowEventMessage($"📂 Slot {slot} loaded successfully.");
             }

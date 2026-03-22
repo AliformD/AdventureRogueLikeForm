@@ -121,7 +121,8 @@ namespace AdventureRogueLikeForm.Logic
                         _musicOut.PlaybackStopped += OnMusicPlaybackStopped;
                     }
 
-                    _musicOut.Volume = Math.Clamp(volume, 0f, 1f);
+                    _musicOut.Volume = 1.0f;
+                    _musicReader.Volume = Math.Clamp(volume, 0f, 1f);
                     _musicOut.Play();
                 }
                 catch (Exception ex)
@@ -235,11 +236,13 @@ namespace AdventureRogueLikeForm.Logic
 
         private void UpdateAllVolumes()
         {
-            // Update music channel volume
+            // Update music channel volume via AudioFileReader (software, per-stream)
+            // WaveOutEvent.Volume maps to a global hardware device volume, so we keep it
+            // at 1.0f and control loudness through the reader's sample-level multiplier.
             lock (_musicLock)
             {
-                if (_musicOut != null)
-                    _musicOut.Volume = Math.Clamp(_settings.EffectiveVolume(AudioChannel.Music), 0f, 1f);
+                if (_musicReader != null)
+                    _musicReader.Volume = Math.Clamp(_settings.EffectiveVolume(AudioChannel.Music), 0f, 1f);
             }
 
             // SFX channels will pick up new volume on next PlaySound call.
@@ -287,7 +290,8 @@ namespace AdventureRogueLikeForm.Logic
                     _reader = new AudioFileReader(filePath);
                     _out = new WaveOutEvent();
                     _out.Init(_reader);
-                    _out.Volume = Math.Clamp(volume, 0f, 1f);
+                    _out.Volume = 1.0f;
+                    _reader.Volume = Math.Clamp(volume, 0f, 1f);
                     _out.Play();
                 }
                 catch (Exception ex)
