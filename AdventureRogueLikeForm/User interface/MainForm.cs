@@ -324,6 +324,8 @@ namespace AdventureRogueLikeForm
         {
             DebugLogger.Log();
             _lastUnlockedClass = null;
+            // Reset purchased spell unlocks — death is permanent, spells don't carry over between runs
+            SaveSystem.ResetSpellOwnership(_profile, _allSpells);
             _run = GameRun.StartNewRun(className);
 
             // Give the player their first 1 class spells as a starting kit (no level gate at run start)

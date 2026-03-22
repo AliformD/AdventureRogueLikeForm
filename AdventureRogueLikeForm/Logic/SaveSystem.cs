@@ -210,6 +210,24 @@ namespace AdventureRogueLikeForm.Logic
             return ownership.Purchased;
         }
 
+        /// <summary>
+        /// Resets all purchased spell unlocks back to defaults (starter spells only).
+        /// Called when the player starts a new run after death. Preserves UnlockedClasses.
+        /// </summary>
+        public static void ResetSpellOwnership(ProfileStateDto profile, List<Spell> allSpells)
+        {
+            DebugLogger.Log();
+            profile.SpellOwnership = new Dictionary<string, SpellOwnershipDto>();
+            foreach (var spell in allSpells)
+            {
+                string key = spell.GetStableKey();
+                profile.SpellOwnership[key] = new SpellOwnershipDto
+                {
+                    Purchased = spell.UnlockLevel <= 1
+                };
+            }
+        }
+
         /// <summary>Returns the gold cost to purchase a spell: 3 × its unlock level.</summary>
         public static int GetSpellPurchaseCost(Spell spell) => 3 * spell.UnlockLevel;
 

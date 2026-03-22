@@ -6,11 +6,18 @@ using System.Threading.Tasks;
 
 namespace AdventureRogueLikeForm.Logic
 {
+    public enum EnemyTier
+    {
+        Normal,
+        Elite,
+        Legendary,
+    }
+
     public static class EnemyGenerator
     {
         private static Random random = new Random();
 
-        public static Enemy GenerateEnemy(int worldLevel, Character player, Biome? biome = null)
+        public static Enemy GenerateEnemy(int worldLevel, Character player, Biome? biome = null, EnemyTier tier = EnemyTier.Normal)
         {
             DebugLogger.Log();
             // 1. Determine enemy class (e.g. Warrior, Shaman, etc.)
@@ -25,31 +32,38 @@ namespace AdventureRogueLikeForm.Logic
             string? prefix = random.NextDouble() < 0.08 ? GetRandomFromList(EnemyPools.Prefixes) : null;
             string? suffix = random.NextDouble() < 0.08 ? GetRandomFromList(EnemyPools.Suffixes) : null;
 
-            // 4. Possibly make the enemy elite (low chance, or increase with worldLevel)
-            bool isLegendary = random.NextDouble() < 0.01; // 1%
-            bool isElite = !isLegendary && random.NextDouble() < (0.05 + 0.01 * worldLevel);
+            // 4. Construct full enemy name based on tier passed by the caller
+            bool isElite = tier == EnemyTier.Elite || tier == EnemyTier.Legendary;
+            string name = (tier == EnemyTier.Legendary ? "Legendary " : "")
+                        + (tier == EnemyTier.Elite      ? "Elite "     : "")
+                        + (prefix != null ? prefix + " " : "")
+                        + (suffix != null ? suffix + " " : "")
+                        + enemyType + " " + enemyClass;
 
-            // 5. Construct full enemy name
-            string name = (isLegendary ? "Legendary " : "") + (isElite ? "Elite " : "") +
-                          (prefix != null ? prefix + " " : "") +
-                          (suffix != null ? suffix + " " : "") +
-                          enemyType + " " + enemyClass;
-
-            // 6. Base stats
+            // 5. Base stats
             int baseHP = 50 + 10 * worldLevel;
             int baseAtk = 10 + 2 * worldLevel;
             int baseDef = 5 + worldLevel;
             int baseSpd = 5 + random.Next(worldLevel);
 
-            // 7. Apply modifiers (if present)
+            // 6. Apply modifiers (if present)
             if (prefix != null) ApplyModifierStats(ref baseHP, ref baseAtk, ref baseDef, ref baseSpd, prefix);
             if (suffix != null) ApplyModifierStats(ref baseHP, ref baseAtk, ref baseDef, ref baseSpd, suffix);
-            if (isElite)
+
+            // 7. Apply tier stat multipliers
+            if (tier == EnemyTier.Elite)
             {
-                baseHP = (int)(baseHP * 1.5);
+                baseHP  = (int)(baseHP  * 1.5);
                 baseAtk = (int)(baseAtk * 1.5);
                 baseDef = (int)(baseDef * 1.5);
                 baseSpd += 2;
+            }
+            else if (tier == EnemyTier.Legendary)
+            {
+                baseHP  *= 2;
+                baseAtk *= 2;
+                baseDef *= 2;
+                baseSpd += 5;
             }
 
             // 8. Return the generated enemy object
