@@ -243,11 +243,12 @@ namespace AdventureRogueLikeForm.Logic
                 }
             }
 
-            // Step 6 — Base armor (weapons get no armor)
-            int armor = isWeapon ? 0 : CalculateBaseArmor(gearLevel, material);
+            // Step 6 — Base armor (weapons and rings get no armor)
+            bool isRing = slot == "Ring";
+            int armor = (isWeapon || isRing) ? 0 : CalculateBaseArmor(gearLevel, material);
 
-            // Step 7 — Roll stats based on rarity (weapons get better stat chances)
-            var stats = RollStats(rarity, gearLevel, material, player.ClassType, isWeapon);
+            // Step 7 — Roll stats based on rarity (weapons and rings get better stat chances)
+            var stats = RollStats(rarity, gearLevel, material, player.ClassType, isWeapon || isRing, isRing);
 
             // Step 8 — Gem slots (chained 12% rolls, max 4)
             int gemSlots = RollGemSlots();
@@ -364,8 +365,9 @@ namespace AdventureRogueLikeForm.Logic
 
         /// <summary>
         /// Rolls stats for the gear based on rarity, level, material, and class weights.
+        /// Rings use weapon-style stat counts and never receive the "Armor" stat.
         /// </summary>
-        private List<StatEntry> RollStats(string rarity, int gearLevel, string material, string classType, bool isWeapon = false)
+        private List<StatEntry> RollStats(string rarity, int gearLevel, string material, string classType, bool isWeapon = false, bool isRing = false)
         {
             DebugLogger.Log();
             int statCount = GetStatCount(rarity, isWeapon);
@@ -376,9 +378,13 @@ namespace AdventureRogueLikeForm.Logic
             // Get combined weights for this material's typical classes
             int[] weights = GetMaterialStatWeights(material, classType);
 
-            // Pick unique stats weighted by the class/material profile
+            // Pick unique stats weighted by the class/material profile.
+            // Rings exclude "Armor" (index 11 in GearStats) since they carry no armor value.
             var chosenStats = new List<string>();
-            var availableIndices = Enumerable.Range(0, GearStats.Length).ToList();
+            int armorStatIndex = Array.IndexOf(GearStats, "Armor");
+            var availableIndices = Enumerable.Range(0, GearStats.Length)
+                .Where(i => !isRing || i != armorStatIndex)
+                .ToList();
 
             for (int i = 0; i < statCount && availableIndices.Count > 0; i++)
             {
