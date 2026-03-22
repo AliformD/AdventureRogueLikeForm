@@ -44,6 +44,8 @@ namespace AdventureRogueLikeForm
         /// <summary>When true, the combat engine will emit detailed damage-formula
         /// debug entries into the combat log each turn. Set by MainForm before
         /// calling BeginCombat.</summary>
+        [System.ComponentModel.DesignerSerializationVisibility(
+            System.ComponentModel.DesignerSerializationVisibility.Hidden)]
         public bool DevMode { get; set; }
 
         // ── Effect badge tooltip ────────────────────────────────────
