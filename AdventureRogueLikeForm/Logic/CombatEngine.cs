@@ -178,6 +178,7 @@ namespace AdventureRogueLikeForm.Logic
         private const int EnemyAtkVarianceMax = 10;
         private const int EnemyResourceRegenPerTurn = 20;
         private const int PlayerManaRegenOnWait = 30;
+        private const int EnergyRegenPerTurn = 25;
 
         // ── Stat scaler (shared default instance) ────────────────────────
         private static readonly CombatStatScaler _scaler = CombatStatScaler.Default;
@@ -209,6 +210,94 @@ namespace AdventureRogueLikeForm.Logic
 
         public List<ActiveEffect> PlayerEffects { get; private set; } = new();
         public List<ActiveEffect> EnemyEffects { get; private set; } = new();
+
+        // ── Channeled spell state ──────────────────────────────────────────
+        /// <summary>The spell currently being channeled by the player (null if not channeling).</summary>
+        public Spell? PlayerChannelingSpell { get; private set; }
+        /// <summary>Turns remaining until the channeled spell resolves.</summary>
+        public int PlayerChannelTurnsLeft { get; private set; }
+        /// <summary>True if the player is currently channeling a spell.</summary>
+        public bool IsPlayerChanneling => PlayerChannelingSpell != null && PlayerChannelTurnsLeft > 0;
+
+        /// <summary>The spell currently being channeled by the enemy (null if not channeling).</summary>
+        public Spell? EnemyChannelingSpell { get; private set; }
+        /// <summary>Turns remaining until the enemy's channeled spell resolves.</summary>
+        public int EnemyChannelTurnsLeft { get; private set; }
+        /// <summary>True if the enemy is currently channeling a spell.</summary>
+        public bool IsEnemyChanneling => EnemyChannelingSpell != null && EnemyChannelTurnsLeft > 0;
+
+        /// <summary>
+        /// Begin channeling a spell. The caster skips their next N turns
+        /// while channeling. When channel completes, the spell is cast.
+        /// </summary>
+        public void StartChannel(Spell spell, int channelDuration, bool isPlayer)
+        {
+            if (isPlayer)
+            {
+                PlayerChannelingSpell = spell;
+                PlayerChannelTurnsLeft = channelDuration;
+                // Add a channeling effect for visual tracking and interrupt detection
+                var channelEffect = new ActiveEffect($"Channeling: {spell.SpellName}", "channeling", 0, channelDuration, isBuff: false);
+                channelEffect.Description = spell.SpellName;
+                PlayerEffects.Add(channelEffect);
+            }
+            else
+            {
+                EnemyChannelingSpell = spell;
+                EnemyChannelTurnsLeft = channelDuration;
+                var channelEffect = new ActiveEffect($"Channeling: {spell.SpellName}", "channeling", 0, channelDuration, isBuff: false);
+                channelEffect.Description = spell.SpellName;
+                EnemyEffects.Add(channelEffect);
+            }
+        }
+
+        /// <summary>
+        /// Interrupt a channel. The channeler is stunned for 2 turns and loses 50% resource.
+        /// Returns the interrupted spell (or null if not channeling).
+        /// </summary>
+        public Spell? InterruptChannel(bool isPlayer, List<LogEntry> log)
+        {
+            if (isPlayer)
+            {
+                if (PlayerChannelingSpell == null) return null;
+                var spell = PlayerChannelingSpell;
+                PlayerChannelingSpell = null;
+                PlayerChannelTurnsLeft = 0;
+
+                // Remove channeling effect
+                PlayerEffects.RemoveAll(e => e.Type == "channeling");
+
+                // Stun for 2 turns
+                var stun = new ActiveEffect("Interrupted Stun", "cc", 0, 2, isBuff: false);
+                ApplyOrRefreshEffect(PlayerEffects, stun, log);
+
+                // Lose 50% resource
+                int loss = Player.Mana / 2;
+                Player.Mana -= loss;
+                log.Add(new LogEntry($"  Channel interrupted! Stunned 2 turns, lost {loss} {Player.ResourceName.ToLower()}!", LogLevel.CC));
+                return spell;
+            }
+            else
+            {
+                if (EnemyChannelingSpell == null) return null;
+                var spell = EnemyChannelingSpell;
+                EnemyChannelingSpell = null;
+                EnemyChannelTurnsLeft = 0;
+
+                // Remove channeling effect
+                EnemyEffects.RemoveAll(e => e.Type == "channeling");
+
+                // Stun for 2 turns
+                var stun = new ActiveEffect("Interrupted Stun", "cc", 0, 2, isBuff: false);
+                ApplyOrRefreshEffect(EnemyEffects, stun, log);
+
+                // Lose 50% resource
+                int loss = EnemyCurrentResource / 2;
+                EnemyCurrentResource -= loss;
+                log.Add(new LogEntry($"  {Enemy.Name}'s channel interrupted! Stunned 2 turns, lost {loss} resource!", LogLevel.CC));
+                return spell;
+            }
+        }
 
         // Internal RNG shared across the engine.
         private readonly Random _rng = new Random();
@@ -266,6 +355,21 @@ namespace AdventureRogueLikeForm.Logic
             _dispatcher.RegisterListener(new GritListener());
             _dispatcher.RegisterListener(new SpellReflectListener());
             _dispatcher.RegisterListener(new CombatAudioListener());
+            // Monk-specific listeners
+            _dispatcher.RegisterListener(new SoothingMistListener());
+            _dispatcher.RegisterListener(new GreenChiTeaListener());
+            _dispatcher.RegisterListener(new MantraOfMantisListener());
+            _dispatcher.RegisterListener(new ExpelHarmListener());
+            _dispatcher.RegisterListener(new ComboBreakerListener());
+            _dispatcher.RegisterListener(new GazeOfLustrousJadeListener());
+            _dispatcher.RegisterListener(new OneInchPunchListener());
+            _dispatcher.RegisterListener(new VivifyListener());
+            _dispatcher.RegisterListener(new RisingSunKickListener());
+            _dispatcher.RegisterListener(new WhirlingDragonKickListener());
+            _dispatcher.RegisterListener(new SpearHandStrikeListener());
+            _dispatcher.RegisterListener(new AyurvedaHealingListener());
+            _dispatcher.RegisterListener(new TigersLustListener());
+            _dispatcher.RegisterListener(new VulnerableAmplifierListener());
         }
 
         // ── Player actions ───────────────────────────────────────────────
@@ -555,15 +659,19 @@ namespace AdventureRogueLikeForm.Logic
             result.Log.Add(new LogEntry($"\n  T{TurnCount + 1} ─── Your turn ───", LogLevel.Dim));
 
             // Warriors (Anger) generate anger by being hit, not by waiting.
-            if (Player.ResourceType != ResourceType.Anger)
+            // Energy users get flat energy regen instead of the generic mana regen on wait.
+            if (Player.ResourceType == ResourceType.Anger)
             {
-                Player.Mana = Math.Min(Player.MaxMana, Player.Mana + PlayerManaRegenOnWait);
-                result.Log.Add(new LogEntry(
-                    $"  ⏸  You wait and regenerate {PlayerManaRegenOnWait} {Player.ResourceName.ToLower()}.", LogLevel.Resource));
+                result.Log.Add(new LogEntry("  ⏸  You wait and brace for impact.", LogLevel.Dim));
             }
             else
             {
-                result.Log.Add(new LogEntry("  ⏸  You wait and brace for impact.", LogLevel.Dim));
+                int waitRegen = Player.ResourceType == ResourceType.Energy
+                    ? EnergyRegenPerTurn
+                    : PlayerManaRegenOnWait;
+                Player.Mana = Math.Min(Player.MaxMana, Player.Mana + waitRegen);
+                result.Log.Add(new LogEntry(
+                    $"  ⏸  You wait and regenerate {waitRegen} {Player.ResourceName.ToLower()}.", LogLevel.Resource));
             }
 
             EmitCombatEvent(result, new CombatEvent { Type = CombatEventType.TurnEnd, ActorIsPlayer = true });
@@ -731,8 +839,14 @@ namespace AdventureRogueLikeForm.Logic
 
             int spiritBonus = (Player.Spirit / 6) * 3;
             // Warriors (Anger) generate anger by being hit, not from passive regen.
-            // Their ManaRegen is 0 in ClassDefinitions, but skip any residual just in case.
-            int effectiveManaRegen = Player.ResourceType == ResourceType.Anger ? 0 : Player.ManaRegen + spiritBonus;
+            // Energy users (Monk, Rogue) get flat 25/turn — no spirit bonus.
+            int effectiveManaRegen;
+            if (Player.ResourceType == ResourceType.Anger)
+                effectiveManaRegen = 0;
+            else if (Player.ResourceType == ResourceType.Energy)
+                effectiveManaRegen = EnergyRegenPerTurn;
+            else
+                effectiveManaRegen = Player.ManaRegen + spiritBonus;
             int effectiveHpRegen = Player.HpRegen + spiritBonus;
 
             if (effectiveManaRegen > 0 && Player.Mana < Player.MaxMana)
@@ -798,6 +912,15 @@ namespace AdventureRogueLikeForm.Logic
                 }
                 else if (fx.Type == "hot")
                 {
+                    var hotTickEvt = new CombatEvent
+                    {
+                        Type = CombatEventType.BeforeEffectTick,
+                        Status = fx,
+                        ActorIsPlayer = true,
+                        SourceEngine = this
+                    };
+                    EmitCombatEvent(result, hotTickEvt);
+
                     Player.Hp = Math.Min(Player.MaxHp, Player.Hp + fx.Magnitude);
                     log.Add(new LogEntry(
                         $"  💚 {fx.Name}: +{fx.Magnitude} HP healed. ({Player.Hp}/{Player.MaxHp} HP)",
@@ -830,6 +953,9 @@ namespace AdventureRogueLikeForm.Logic
 
         private void EmitCombatEvent(CombatActionResult result, CombatEvent evt)
         {
+            // Ensure SourceEngine is always available for listeners
+            evt.SourceEngine ??= this;
+
             HandleActiveEffectReactions(result, evt, PlayerEffects, ownerIsPlayer: true);
             HandleActiveEffectReactions(result, evt, EnemyEffects, ownerIsPlayer: false);
             HandlePassiveModifierReactions(result, evt);
@@ -1063,6 +1189,12 @@ namespace AdventureRogueLikeForm.Logic
 
                 case "PerSpellCastStreakAtLeast":
                     return casterMemory.GetSpellStreak(condition.Description) >= (int)condition.Value;
+
+                case "CasterHasChiStacks":
+                    var casterEffects = casterIsPlayer ? PlayerEffects : EnemyEffects;
+                    var chi = casterEffects.FirstOrDefault(e =>
+                        string.Equals(e.Name, "Chi", StringComparison.OrdinalIgnoreCase));
+                    return chi != null && chi.StackCount >= (int)condition.Value;
 
                 default:
                     return true;
