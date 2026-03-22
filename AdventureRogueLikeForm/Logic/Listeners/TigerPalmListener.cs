@@ -5,14 +5,12 @@ namespace AdventureRogueLikeForm.Logic.Listeners
 {
     /// <summary>
     /// Post-resolution listener for Tiger Palm:
-    /// 1. On hit, 85% chance to reduce ALL cooldowns by 1.
-    /// 2. If Blackout Kick DoT is at max stacks on the target,
-    ///    consume it and deal bonus damage = AP * 4.5.
+    /// 1. On hit, reduce ALL cooldowns by 1.
+    /// 2. If caster has Chi buff at 3+ stacks, consume Chi
+    ///    and apply Ayurveda buff (8 turns, +20% healing received).
     /// </summary>
     public class TigerPalmListener : ICombatListener
     {
-        private readonly Random _rng = new Random();
-
         public void OnEvent(CombatEventType eventType, CombatEvent evt)
         {
             if (eventType != CombatEventType.SpellCastCompleted)
@@ -26,31 +24,33 @@ namespace AdventureRogueLikeForm.Logic.Listeners
                 StringComparison.OrdinalIgnoreCase))
                 return;
 
-            // 85% chance to reduce all cooldowns by 1
-            if (_rng.NextDouble() < 0.85)
+            // Always reduce all cooldowns by 1 when Tiger Palm connects
+            ctx.Engine.ReduceAllCooldowns(1);
+            ctx.Log.Add(new LogEntry(
+                "     → Tiger Palm: all cooldowns reduced by 1!",
+                LogLevel.System));
+
+            // Check if caster has Chi at 3+ stacks → consume and grant Ayurveda
+            var chi = ctx.Engine.PlayerEffects.FirstOrDefault(e =>
+                string.Equals(e.Name, "Chi", StringComparison.OrdinalIgnoreCase));
+
+            if (chi != null && chi.StackCount >= 3)
             {
-                ctx.Engine.ReduceAllCooldowns(1);
+                // Remove Chi buff entirely
+                ctx.Engine.PlayerEffects.Remove(chi);
                 ctx.Log.Add(new LogEntry(
-                    "     → Tiger Palm: all cooldowns reduced by 1!",
+                    $"     → Tiger Palm consumes Chi [{chi.StackCount}x]!",
                     LogLevel.System));
-            }
 
-            // Check for max-stack Blackout Kick DoT consumption
-            var bokDot = ctx.Engine.EnemyEffects.FirstOrDefault(e =>
-                string.Equals(e.Name, "Blackout Kick DoT",
-                    StringComparison.OrdinalIgnoreCase) &&
-                e.MaxStacks > 1 &&
-                e.StackCount >= e.MaxStacks);
+                // Apply Ayurveda buff: +20% healing received for 8 turns
+                var ayurveda = new ActiveEffect("Ayurveda", "buff", 20, 8, isBuff: true);
+                ayurveda.SkipNextTick = true;
+                ayurveda.Description = "Increases healing received by 20%";
 
-            if (bokDot != null)
-            {
-                ctx.Engine.EnemyEffects.Remove(bokDot);
-                int bonusDamage = (int)(ctx.Caster.AttackPower * 4.5);
-                ctx.Engine.ApplyDamageToEnemy(bonusDamage);
+                ctx.Engine.ApplyOrRefreshEffect(ctx.Engine.PlayerEffects, ayurveda, ctx.Log);
                 ctx.Log.Add(new LogEntry(
-                    $"     → Tiger Palm consumes Blackout Kick [{bokDot.StackCount}x]! " +
-                    $"Bonus damage: {bonusDamage}!",
-                    LogLevel.DamageCrit));
+                    "     → Ayurveda applied! (+20% healing received for 8 turns)",
+                    LogLevel.Heal));
             }
         }
     }
