@@ -69,25 +69,11 @@ namespace AdventureRogueLikeForm.Logic
             Character player, bool isElite, bool isLegendary, Random rng)
         {
             DebugLogger.Log();
-            var enemy = EnemyGenerator.GenerateEnemy(playerLevel, player, biome);
+            var tier = isLegendary ? EnemyTier.Legendary
+                     : isElite    ? EnemyTier.Elite
+                                  : EnemyTier.Normal;
 
-            if (isLegendary)
-            {
-                // Legendary: 2× all stats, forced elite flag
-                enemy = new Enemy(
-                    "Legendary " + enemy.Name, enemy.Class, enemy.Type,
-                    enemy.HP * 2, enemy.Atk * 2, enemy.Def * 2, enemy.Spd + 5,
-                    isElite: true);
-            }
-            else if (isElite && !enemy.IsElite)
-            {
-                // Force elite if not already (rare chance would have made some elite naturally)
-                enemy = new Enemy(
-                    "Elite " + enemy.Name, enemy.Class, enemy.Type,
-                    (int)(enemy.HP * 1.5), (int)(enemy.Atk * 1.5),
-                    (int)(enemy.Def * 1.5), enemy.Spd + 2,
-                    isElite: true);
-            }
+            var enemy = EnemyGenerator.GenerateEnemy(playerLevel, player, biome, tier);
 
             return new AdventureResult
             {

@@ -33,6 +33,9 @@ namespace AdventureRogueLikeForm
         static readonly Color COL_ENERGY_YEL = Color.FromArgb(243, 156, 18);
         static readonly Color COL_RAGE_RED = Color.FromArgb(192, 57, 43);
         static readonly Color COL_FOCUS_GREEN = Color.FromArgb(46, 204, 113);
+        // Conditional spell states
+        static readonly Color COL_SPELL_DISABLED = Color.FromArgb(28, 28, 40);
+        static readonly Color COL_SPELL_READY     = Color.FromArgb(0, 160, 130);
 
         // ── Engine & spell data ────────────────────────────────────
         private CombatEngine _engine = new CombatEngine();
@@ -80,6 +83,11 @@ namespace AdventureRogueLikeForm
 
         // Stats strip
         private Label lblStats = null!;
+
+        // Floating combat event notification
+        private Label _notifLabel = null!;
+        private WinTimer _notifTimer = null!;
+
         // Screen Size
         private int screenWidth = 1920;
         private int screenHeight = 1080;
@@ -136,6 +144,8 @@ namespace AdventureRogueLikeForm
             Font = new Font("Segoe UI", 18f);
             StartPosition = FormStartPosition.CenterScreen;
             DoubleBuffered = true;
+            KeyPreview = true;
+            KeyDown += CombatForm_KeyDown;
 
             // ── Header ───────────────────────────────────────────
             var lblTitle = MakeLabel("⚔  ADVENTURE ROGUE-LIKE", 410, 5, 1100, 80,
@@ -167,6 +177,24 @@ namespace AdventureRogueLikeForm
             var lblVS = MakeLabel("VS", (1920/2) - gap *2 , battleTop + (cardH/2) - 50 , 200, (cardH/3),
                 new Font("Segoe UI", 48f, FontStyle.Bold), COL_TEXT_DIM, ContentAlignment.MiddleCenter);
             Controls.Add(lblVS);
+
+            // ── Floating combat event notification (Crit, Parry, Dodge, Miss) ────
+            _notifLabel = new Label
+            {
+                Size = new Size(400, 70),
+                Location = new Point((1920 / 2) - 200, battleTop + cardH / 2 - 35),
+                TextAlign = ContentAlignment.MiddleCenter,
+                Font = new Font("Segoe UI", 22f, FontStyle.Bold),
+                ForeColor = COL_GOLD,
+                BackColor = Color.Transparent,
+                Text = "",
+                Visible = false,
+            };
+            Controls.Add(_notifLabel);
+            _notifLabel.BringToFront();
+
+            _notifTimer = new WinTimer { Interval = 1500 };
+            _notifTimer.Tick += (s, e) => { _notifTimer.Stop(); _notifLabel.Visible = false; };
 
             pnlEnemy = MakeCombatantPanel(rightX, battleTop, cardW, cardH, true);
             Controls.Add(pnlEnemy);
@@ -490,7 +518,11 @@ namespace AdventureRogueLikeForm
             string resAbbr = GetResourceAbbreviation();
             string cost = spell.ResourceCost > 0 ? $"  [{spell.ResourceCost}{resAbbr}]" : "";
             string cd = spell.Cooldown > 0 ? $"\nCD: {spell.Cooldown}t" : "";
-            return $"{spell.SpellName}{dmg}{heal}{cost}{cc}{cd}";
+            // Show condition hint when the spell has reactive requirements
+            string condition = (spell.Conditions != null && spell.Conditions.Count > 0 && !string.IsNullOrEmpty(spell.SpellCondition))
+                ? $"\n⚑ {spell.SpellCondition}"
+                : "";
+            return $"{spell.SpellName}{dmg}{heal}{cost}{cc}{cd}{condition}";
         }
 
         private void SpellButton_Click(object? sender, EventArgs e)
@@ -864,21 +896,48 @@ namespace AdventureRogueLikeForm
             {
                 if (i >= _engine.PlayerLoadout.Count) continue;
 
+                var spell = _engine.PlayerLoadout[i];
                 int cd = _engine.SpellCooldowns[i];
                 if (cd > 0)
                 {
                     _spellButtons[i].Enabled = false;
+                    _spellButtons[i].BackColor = COL_PANEL2;
+                    _spellButtons[i].ForeColor = COL_TEXT_DIM;
                     _spellCDLabels[i].Text = $"CD: {cd}t";
                     _spellCDLabels[i].Visible = true;
                 }
                 else
                 {
-                    // Enable only if it's the player's input phase AND they can afford it
-                    bool canAfford = _engine.Player == null
-                        || _engine.Player.Mana >= _engine.PlayerLoadout[i].ResourceCost;
-                    _spellButtons[i].Enabled = _playerInputEnabled && canAfford;
                     _spellCDLabels[i].Visible = false;
                     _spellCDLabels[i].Text = "";
+
+                    bool canAfford = _engine.Player == null
+                        || _engine.Player.Mana >= spell.ResourceCost;
+
+                    bool hasConditions = spell.Conditions != null && spell.Conditions.Count > 0;
+                    bool conditionsMet = !hasConditions || (_engine.Enemy != null && _engine.AreConditionsMet(spell, true));
+
+                    if (hasConditions && !conditionsMet)
+                    {
+                        // Condition not met — grey out; cannot cast
+                        _spellButtons[i].Enabled = false;
+                        _spellButtons[i].BackColor = COL_SPELL_DISABLED;
+                        _spellButtons[i].ForeColor = Color.FromArgb(90, 90, 90);
+                    }
+                    else if (hasConditions && conditionsMet)
+                    {
+                        // Condition just became available — highlight teal
+                        _spellButtons[i].Enabled = _playerInputEnabled && canAfford;
+                        _spellButtons[i].BackColor = COL_SPELL_READY;
+                        _spellButtons[i].ForeColor = Color.White;
+                    }
+                    else
+                    {
+                        // Normal spell — standard colours
+                        _spellButtons[i].Enabled = _playerInputEnabled && canAfford;
+                        _spellButtons[i].BackColor = COL_PANEL2;
+                        _spellButtons[i].ForeColor = COL_TEXT;
+                    }
                 }
             }
         }
@@ -987,7 +1046,37 @@ namespace AdventureRogueLikeForm
         private void FlushLog(List<LogEntry> entries)
         {
             foreach (var entry in entries)
+            {
                 LogMessage(entry.Text, LogLevelToColor(entry.Level));
+
+                // Trigger floating notifications for key combat events
+                switch (entry.Level)
+                {
+                    case LogLevel.DamageCrit:
+                        ShowCombatNotification("CRITICAL HIT!", COL_GOLD_LIGHT);
+                        break;
+                    case LogLevel.Miss:
+                        ShowCombatNotification("MISS!", COL_TEXT_DIM);
+                        break;
+                    case LogLevel.Parry:
+                        ShowCombatNotification("PARRY!", Color.FromArgb(100, 200, 255));
+                        break;
+                    case LogLevel.Dodge:
+                        ShowCombatNotification("DODGED!", COL_HP_GREEN);
+                        break;
+                }
+            }
+        }
+
+        /// <summary>Shows a brief floating notification label over the battlefield for important combat events.</summary>
+        private void ShowCombatNotification(string text, Color color)
+        {
+            _notifTimer.Stop();
+            _notifLabel.Text = text;
+            _notifLabel.ForeColor = color;
+            _notifLabel.Visible = true;
+            _notifLabel.BringToFront();
+            _notifTimer.Start();
         }
 
         private Color LogLevelToColor(LogLevel level) => level switch
@@ -1005,6 +1094,8 @@ namespace AdventureRogueLikeForm
             LogLevel.Mana => COL_MANA_BLUE,
             LogLevel.Resource => GetResourceColor(),
             LogLevel.System => COL_BORDER,
+            LogLevel.Parry => Color.FromArgb(100, 200, 255),
+            LogLevel.Dodge => COL_HP_GREEN,
             _ => COL_TEXT,
         };
 
@@ -1175,6 +1266,31 @@ namespace AdventureRogueLikeForm
             btn.FlatAppearance.BorderSize = 1;
             btn.FlatAppearance.MouseOverBackColor = Color.FromArgb(35, 35, 50);
             return btn;
+        }
+
+        // ══════════════════════════════════════════════════════════
+        //  KEYBOARD INPUT
+        // ══════════════════════════════════════════════════════════
+        private void CombatForm_KeyDown(object? sender, KeyEventArgs e)
+        {
+            if (!_playerInputEnabled || !_engine.CombatActive) return;
+
+            int slot = e.KeyCode switch
+            {
+                Keys.D1 or Keys.NumPad1 => 0,
+                Keys.D2 or Keys.NumPad2 => 1,
+                Keys.D3 or Keys.NumPad3 => 2,
+                Keys.D4 or Keys.NumPad4 => 3,
+                Keys.D5 or Keys.NumPad5 => 4,
+                Keys.D6 or Keys.NumPad6 => 5,
+                _ => -1,
+            };
+
+            if (slot < 0 || slot >= _engine.PlayerLoadout.Count) return;
+            if (!_spellButtons[slot].Enabled) return;
+
+            e.Handled = true;
+            _spellButtons[slot].PerformClick();
         }
     }
 

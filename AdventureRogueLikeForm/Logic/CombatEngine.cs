@@ -9,7 +9,7 @@ namespace AdventureRogueLikeForm.Logic
     public enum LogLevel
     {
         Dim, Header, Damage, DamageCrit, Heal, DoT, CC, Miss,
-        EnemyAttack, Gold, Mana, Resource, System
+        EnemyAttack, Gold, Mana, Resource, System, Parry, Dodge
     }
 
     public enum CombatEventType
@@ -254,7 +254,7 @@ namespace AdventureRogueLikeForm.Logic
             _dispatcher.RegisterListener(new TigerPalmListener());
             _dispatcher.RegisterListener(new BlackoutKickListener());
             _dispatcher.RegisterListener(new DebuffApplicationListener());
-            _dispatcher.RegisterListener(new VulnerableAmplifierListener());
+            _dispatcher.RegisterListener(new EnemyDebuffAmplifierListener());
             _dispatcher.RegisterListener(new BuffApplicationListener());
             _dispatcher.RegisterListener(new PhysicalDamageBuffListener());
             _dispatcher.RegisterListener(new WarriorAngerListener());
@@ -577,7 +577,7 @@ namespace AdventureRogueLikeForm.Logic
                 if (_rng.NextDouble() < dodgeChance)
                 {
                     PlayerMemory.DodgedThisTurn = true;
-                    result.Log.Add(new LogEntry($"  You dodge {Enemy.Name}'s attack!", LogLevel.Heal));
+                    result.Log.Add(new LogEntry($"  You dodge {Enemy.Name}'s attack!", LogLevel.Dodge));
                     EmitCombatEvent(result, new CombatEvent { Type = CombatEventType.Dodge, ActorIsPlayer = true, TargetIsPlayer = true });
                 }
                 else
@@ -592,7 +592,7 @@ namespace AdventureRogueLikeForm.Logic
                         Player.Hp = Math.Max(0, Player.Hp - dmg);
                         string crit = isCrit ? " ★ CRITICAL!" : "";
                         result.Log.Add(new LogEntry(
-                            $"  You parry {Enemy.Name}'s attack! ({dmg} damage){crit}", LogLevel.Gold));
+                            $"  You parry {Enemy.Name}'s attack! ({dmg} damage){crit}", LogLevel.Parry));
                         EmitCombatEvent(result, new CombatEvent { Type = CombatEventType.Parry, ActorIsPlayer = true, TargetIsPlayer = true, Amount = dmg, IsCritical = isCrit, SourceEngine = this });
                         // Log anger gained (warrior only)
                         if (Player.ResourceType == ResourceType.Anger && Player.Mana != angerBefore)
@@ -953,7 +953,7 @@ namespace AdventureRogueLikeForm.Logic
                 e.Name.Contains(statusKey, StringComparison.OrdinalIgnoreCase));
         }
 
-        private bool AreConditionsMet(Spell spell, bool casterIsPlayer)
+        public bool AreConditionsMet(Spell spell, bool casterIsPlayer)
         {
             if (spell.Conditions == null || spell.Conditions.Count == 0)
                 return true;
