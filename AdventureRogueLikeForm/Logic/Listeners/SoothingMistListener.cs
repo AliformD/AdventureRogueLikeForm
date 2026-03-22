@@ -18,7 +18,7 @@ namespace AdventureRogueLikeForm.Logic.Listeners
                 return;
 
             var fx = evt.Status;
-            if (fx == null || !string.Equals(fx.Name, "Soothing Mist",
+            if (fx == null || !string.Equals(fx.Name, "Soothing Mist HoT",
                     StringComparison.OrdinalIgnoreCase))
                 return;
 
