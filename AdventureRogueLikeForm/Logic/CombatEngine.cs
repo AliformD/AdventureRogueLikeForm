@@ -607,10 +607,9 @@ namespace AdventureRogueLikeForm.Logic
                 if (spell.IsHealOverTime && spell.HotHealDuration.HasValue &&
                     (spell.HealAmount.HasValue || spell.HealPercentMaxHp.HasValue))
                 {
-                    int totalHeal = spell.HealPercentMaxHp.HasValue
-                        ? (int)(Player.MaxHp * spell.HealPercentMaxHp.Value / 100.0)
-                        : spell.HealAmount!.Value;
-                    int hotHeal = Math.Max(1, totalHeal / spell.HotHealDuration.Value);
+                    int hotHeal = spell.HealPercentMaxHp.HasValue
+                        ? Math.Max(1, (int)(Player.MaxHp * spell.HealPercentMaxHp.Value / 100.0))
+                        : Math.Max(1, spell.HealAmount!.Value / spell.HotHealDuration.Value);
                     var effect = new ActiveEffect($"{spell.SpellName} HoT", "hot", hotHeal, spell.HotHealDuration.Value, true);
                     effect.Description = spell.Description ?? string.Empty;
                     var activeHot = ApplyOrRefreshEffect(PlayerEffects, effect, result.Log);

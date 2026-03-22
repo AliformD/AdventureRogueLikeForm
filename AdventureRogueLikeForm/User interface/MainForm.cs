@@ -1397,12 +1397,17 @@ namespace AdventureRogueLikeForm
             if (_run == null) return;
             if (AudioManager.IsInitialized)
                 AudioManager.Instance.PlaySound(SoundRole.LeaveRestMenu);
-            // Heal 10% MaxHp on leaving rest
-            int heal = Math.Max(1, _run.Player.MaxHp / 10);
+            // Heal 40% MaxHp on leaving rest
+            int heal = Math.Max(1, (int)(_run.Player.MaxHp * 0.40));
             _run.Player.Hp = Math.Min(_run.Player.MaxHp, _run.Player.Hp + heal);
-            // Warriors (Anger) reset anger to 0 after resting
+            // Warriors (Anger) reset anger to 0 after resting; others restore 40% resource
             if (_run.Player.ResourceType == AdventureRogueLikeForm.Logic.ResourceType.Anger)
                 _run.Player.Mana = 0;
+            else
+            {
+                int resourceRestore = Math.Max(1, (int)(_run.Player.MaxMana * 0.40));
+                _run.Player.Mana = Math.Min(_run.Player.MaxMana, _run.Player.Mana + resourceRestore);
+            }
             _run.KillCounter = 0;
             RefreshMainMenu();
             ShowScreen(_pnlMainMenu);
