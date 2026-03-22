@@ -41,6 +41,11 @@ namespace AdventureRogueLikeForm
         private CombatEngine _engine = new CombatEngine();
         private List<Spell> _allSpells = new();
 
+        /// <summary>When true, the combat engine will emit detailed damage-formula
+        /// debug entries into the combat log each turn. Set by MainForm before
+        /// calling BeginCombat.</summary>
+        public bool DevMode { get; set; }
+
         // ── Effect badge tooltip ────────────────────────────────────
         private readonly ToolTip _effectTooltip = new ToolTip
         {
@@ -432,6 +437,7 @@ namespace AdventureRogueLikeForm
                 : _allSpells.Where(s => s.SpellClass == player.ClassType).Take(6).ToList();
 
             // Hand everything to the engine
+            _engine.DevMode = DevMode;
             _engine.StartCombat(player, enemy, loadout);
 
             if (btnNewBattle != null) btnNewBattle.Visible = false;
@@ -937,8 +943,8 @@ namespace AdventureRogueLikeForm
                         _spellButtons[i].BackColor = COL_SPELL_READY;
                         _spellButtons[i].ForeColor = Color.White;
 
-                        // Play sound on false→true transition
-                        if (!_prevConditionalReady[i] && AudioManager.IsInitialized)
+                        // Play sound on false→true transition — only if player can also afford it
+                        if (!_prevConditionalReady[i] && canAfford && AudioManager.IsInitialized)
                             AudioManager.Instance.PlaySound(SoundRole.ConditionalSpellReady);
                     }
                     else
@@ -1109,6 +1115,7 @@ namespace AdventureRogueLikeForm
             LogLevel.System => COL_BORDER,
             LogLevel.Parry => Color.FromArgb(100, 200, 255),
             LogLevel.Dodge => COL_HP_GREEN,
+            LogLevel.Debug => Color.FromArgb(110, 110, 150),
             _ => COL_TEXT,
         };
 

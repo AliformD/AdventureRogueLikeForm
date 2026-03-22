@@ -23,12 +23,16 @@ namespace AdventureRogueLikeForm.Logic.Listeners
             if (ctx == null)
                 return;
 
-            // Check if the target has any DoT from the same spell family
-            // (e.g., "Flame Shock DoT" would guarantee crit for "Flame Shock" spells)
+            // Check if the target has a DoT from a DIFFERENT spell in the same family
+            // (e.g., "Flame Shock DoT" would guarantee crit for "Flame Lash" spells).
+            // We intentionally exclude a spell's own DoT so that a DoT spell does not
+            // guarantee its own crits on re-application (e.g. Rend must not always crit).
             var targetEffects = ctx.Engine.EnemyEffects;
+            string ownDotName = $"{ctx.Spell.SpellName} DoT";
             bool hasMatchingStatus = targetEffects.Any(e =>
                 e.Type == "dot" &&
-                e.Name.Contains(ctx.Spell.SpellName, StringComparison.OrdinalIgnoreCase));
+                e.Name.Contains(ctx.Spell.SpellName, StringComparison.OrdinalIgnoreCase) &&
+                !string.Equals(e.Name, ownDotName, StringComparison.OrdinalIgnoreCase));
 
             if (hasMatchingStatus)
             {
