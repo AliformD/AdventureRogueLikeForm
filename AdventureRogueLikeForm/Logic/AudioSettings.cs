@@ -7,10 +7,10 @@ namespace AdventureRogueLikeForm.Logic
     /// <summary>Volume levels for each audio channel. All values range 0.0–1.0.</summary>
     public class AudioSettingsDto
     {
-        public float MasterVolume { get; set; } = 0.8f;
-        public float MusicVolume  { get; set; } = 0.6f;
-        public float CombatVolume { get; set; } = 0.8f;
-        public float UIVolume     { get; set; } = 0.7f;
+        public float MasterVolume { get; set; } = 0.4f;
+        public float MusicVolume  { get; set; } = 0.4f;
+        public float CombatVolume { get; set; } = 0.4f;
+        public float UIVolume     { get; set; } = 0.4f;
 
         /// <summary>Returns the effective volume for a channel (Master × Channel).</summary>
         public float EffectiveVolume(AudioChannel channel) => MasterVolume * channel switch
