@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using Newtonsoft.Json;
 // Character lives in the parent namespace; bring it in explicitly
@@ -77,6 +78,22 @@ namespace AdventureRogueLikeForm.Logic
         [JsonIgnore]
         public bool IsSellable { get; set; } = true;
 
+        // ── Material-tier restriction lookup ───────────────────────────────
+        // Defines the highest material tier each class is permitted to equip.
+        // Cloth=0, Leather=1, Chainmail=2, Plate=3.
+        // Note: Druid (Leather tier) can be added here when the class is introduced.
+        private static readonly Dictionary<string, int> ClassMaxMaterialTier =
+            new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase)
+            {
+                { "Mage",    0 }, { "Priest",  0 }, { "Warlock", 0 },
+                { "Rogue",   1 }, { "Monk",    1 },
+                { "Hunter",  2 }, { "Shaman",  2 },
+                { "Warrior", 3 }, { "Paladin", 3 }
+            };
+
+        private static readonly string[] MaterialTierOrder =
+            { "Cloth", "Leather", "Chainmail", "Plate" };
+
         // ── Equip / Unequip ────────────────────────────────────────────────
         public bool CanEquip(Character player)
         {
@@ -84,6 +101,18 @@ namespace AdventureRogueLikeForm.Logic
             if (LevelRequired > player.Level) return false;
             if (IsWeapon && AllowedClasses != null && AllowedClasses.Count > 0)
                 return AllowedClasses.Contains(player.ClassType);
+
+            // Material-tier restriction for non-weapon, non-ring armor pieces.
+            // Rings and weapons bypass this check; all other slots are subject to it.
+            if (!IsWeapon
+                && !string.Equals(Slot, "Ring", StringComparison.OrdinalIgnoreCase)
+                && !string.IsNullOrEmpty(Material)
+                && ClassMaxMaterialTier.TryGetValue(player.ClassType ?? "", out int maxTier))
+            {
+                int itemTier = Array.IndexOf(MaterialTierOrder, Material);
+                if (itemTier > maxTier) return false;
+            }
+
             return true;
         }
 

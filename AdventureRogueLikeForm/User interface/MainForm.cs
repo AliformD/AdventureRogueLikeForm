@@ -1894,69 +1894,7 @@ namespace AdventureRogueLikeForm
             y += 32;
 
             // ── Equipped comparison ──
-            var div2 = new Panel { BackColor = UITheme.COL_BORDER, Location = new Point(10, y), Size = new Size(w - 20, 4) };
-            _pnlShopDetail.Controls.Add(div2);
-            y += 10;
-
-            _pnlShopDetail.Controls.Add(UITheme.MakeLabel("EQUIPPED IN THIS SLOT", 20, y, w - 40, 24,
-                new Font("Segoe UI", 10f, FontStyle.Bold), UITheme.COL_TEXT_DIM, ContentAlignment.TopLeft));
-            y += 28;
-
-            var equipped = _run?.Player?.EquippedGear?.FirstOrDefault(e =>
-                string.Equals(e.Slot, item.Slot, StringComparison.OrdinalIgnoreCase));
-
-            if (equipped == null)
-            {
-                _pnlShopDetail.Controls.Add(UITheme.MakeLabel("Nothing equipped in this slot", 20, y, w - 40, 28,
-                    new Font("Segoe UI", 11f, FontStyle.Italic), UITheme.COL_TEXT_DIM, ContentAlignment.TopLeft));
-            }
-            else
-            {
-                var lblEquipName = new Label
-                {
-                    Text = equipped.ItemName, Location = new Point(20, y), Size = new Size(w - 40, 28),
-                    Font = new Font("Segoe UI", 12f, FontStyle.Bold), ForeColor = UITheme.RarityColor(equipped.Rarity),
-                    BackColor = Color.Transparent, AutoSize = true, MaximumSize = new Size(w - 40, 0),
-                };
-                _pnlShopDetail.Controls.Add(lblEquipName);
-                y += lblEquipName.Height + 6;
-
-                // Collect all stat names from both items
-                var allStatNames = new System.Collections.Generic.HashSet<string>(StringComparer.OrdinalIgnoreCase);
-                if (item.Armor > 0 || equipped.Armor > 0) allStatNames.Add("Armor");
-                foreach (var s in item.Stats ?? new System.Collections.Generic.List<StatEntry>())
-                    if (!string.IsNullOrWhiteSpace(s.Stat)) allStatNames.Add(s.Stat);
-                foreach (var s in equipped.Stats ?? new System.Collections.Generic.List<StatEntry>())
-                    if (!string.IsNullOrWhiteSpace(s.Stat)) allStatNames.Add(s.Stat);
-
-                foreach (var statName in allStatNames)
-                {
-                    int shopVal = GetGearStatValue(item, statName);
-                    int equippedVal = GetGearStatValue(equipped, statName);
-                    int delta = shopVal - equippedVal;
-
-                    string deltaText = delta == 0 ? "" : (delta > 0 ? $"  (+{delta})" : $"  ({delta})");
-                    Color deltaColor = delta > 0 ? Color.LimeGreen : (delta < 0 ? Color.Tomato : UITheme.COL_TEXT);
-
-                    var row = new Panel { Location = new Point(20, y), Size = new Size(w - 40, 28), BackColor = Color.Transparent };
-                    var lblStat = new Label
-                    {
-                        Text = $"{statName}:  {shopVal}", Location = new Point(0, 0), Size = new Size((int)((w - 40) * 0.65), 28),
-                        Font = new Font("Segoe UI", 12f, FontStyle.Bold), ForeColor = UITheme.COL_TEXT,
-                        BackColor = Color.Transparent, TextAlign = ContentAlignment.MiddleLeft,
-                    };
-                    var lblDelta = new Label
-                    {
-                        Text = deltaText, Location = new Point((int)((w - 40) * 0.65), 0), Size = new Size((int)((w - 40) * 0.35), 28),
-                        Font = new Font("Segoe UI", 12f, FontStyle.Bold), ForeColor = deltaColor,
-                        BackColor = Color.Transparent, TextAlign = ContentAlignment.MiddleLeft,
-                    };
-                    row.Controls.Add(lblStat);
-                    row.Controls.Add(lblDelta);
-                    _pnlShopDetail.Controls.Add(row);
-                    y += 30;
-                }
-            }
+            AppendGearComparison(_pnlShopDetail, item, ref y, w);
         }
 
         private int GetGearStatValue(GearItem item, string statName)
@@ -1965,6 +1903,77 @@ namespace AdventureRogueLikeForm
                 return item.Armor;
             var match = item.Stats?.FirstOrDefault(s => string.Equals(s.Stat, statName, StringComparison.OrdinalIgnoreCase));
             return match?.Value ?? 0;
+        }
+
+        /// <summary>
+        /// Appends a "EQUIPPED IN THIS SLOT" comparison section to the given panel,
+        /// showing per-stat deltas (green = gain, red = loss) vs. the currently equipped item
+        /// in the same slot. Used by both the shop detail panel and the inventory detail panel.
+        /// </summary>
+        private void AppendGearComparison(Panel panel, GearItem item, ref int y, int w)
+        {
+            var div = new Panel { BackColor = UITheme.COL_BORDER, Location = new Point(10, y), Size = new Size(w - 20, 4) };
+            panel.Controls.Add(div);
+            y += 10;
+
+            panel.Controls.Add(UITheme.MakeLabel("EQUIPPED IN THIS SLOT", 20, y, w - 40, 24,
+                new Font("Segoe UI", 10f, FontStyle.Bold), UITheme.COL_TEXT_DIM, ContentAlignment.TopLeft));
+            y += 28;
+
+            var equipped = _run?.Player?.EquippedGear?.FirstOrDefault(e =>
+                string.Equals(e.Slot, item.Slot, StringComparison.OrdinalIgnoreCase));
+
+            if (equipped == null)
+            {
+                panel.Controls.Add(UITheme.MakeLabel("Nothing equipped in this slot", 20, y, w - 40, 28,
+                    new Font("Segoe UI", 11f, FontStyle.Italic), UITheme.COL_TEXT_DIM, ContentAlignment.TopLeft));
+                return;
+            }
+
+            var lblEquipName = new Label
+            {
+                Text = equipped.ItemName, Location = new Point(20, y), Size = new Size(w - 40, 28),
+                Font = new Font("Segoe UI", 12f, FontStyle.Bold), ForeColor = UITheme.RarityColor(equipped.Rarity),
+                BackColor = Color.Transparent, AutoSize = true, MaximumSize = new Size(w - 40, 0),
+            };
+            panel.Controls.Add(lblEquipName);
+            y += lblEquipName.Height + 6;
+
+            // Collect all stat names from both items
+            var allStatNames = new System.Collections.Generic.HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            if (item.Armor > 0 || equipped.Armor > 0) allStatNames.Add("Armor");
+            foreach (var s in item.Stats ?? new System.Collections.Generic.List<StatEntry>())
+                if (!string.IsNullOrWhiteSpace(s.Stat)) allStatNames.Add(s.Stat);
+            foreach (var s in equipped.Stats ?? new System.Collections.Generic.List<StatEntry>())
+                if (!string.IsNullOrWhiteSpace(s.Stat)) allStatNames.Add(s.Stat);
+
+            foreach (var statName in allStatNames)
+            {
+                int newVal = GetGearStatValue(item, statName);
+                int equippedVal = GetGearStatValue(equipped, statName);
+                int delta = newVal - equippedVal;
+
+                string deltaText = delta == 0 ? "" : (delta > 0 ? $"  (+{delta})" : $"  ({delta})");
+                Color deltaColor = delta > 0 ? Color.LimeGreen : (delta < 0 ? Color.Tomato : UITheme.COL_TEXT);
+
+                var row = new Panel { Location = new Point(20, y), Size = new Size(w - 40, 28), BackColor = Color.Transparent };
+                var lblStat = new Label
+                {
+                    Text = $"{statName}:  {newVal}", Location = new Point(0, 0), Size = new Size((int)((w - 40) * 0.65), 28),
+                    Font = new Font("Segoe UI", 12f, FontStyle.Bold), ForeColor = UITheme.COL_TEXT,
+                    BackColor = Color.Transparent, TextAlign = ContentAlignment.MiddleLeft,
+                };
+                var lblDelta = new Label
+                {
+                    Text = deltaText, Location = new Point((int)((w - 40) * 0.65), 0), Size = new Size((int)((w - 40) * 0.35), 28),
+                    Font = new Font("Segoe UI", 12f, FontStyle.Bold), ForeColor = deltaColor,
+                    BackColor = Color.Transparent, TextAlign = ContentAlignment.MiddleLeft,
+                };
+                row.Controls.Add(lblStat);
+                row.Controls.Add(lblDelta);
+                panel.Controls.Add(row);
+                y += 30;
+            }
         }
 
         private void ShowShopMsg(string msg)
@@ -2072,10 +2081,9 @@ namespace AdventureRogueLikeForm
                 Add(_pnlInventoryList, "EQUIPPED", 0, y, 400, 30,
                     new Font("Segoe UI", 10f, FontStyle.Bold), UITheme.COL_TEXT_DIM);
                 y += 28;
+                var equippedSlotOrder = new[] { "Helm", "Chest", "Gloves", "Pants", "Boots", "Weapon", "Ring" };
                 foreach (var g in _run.Player.EquippedGear
-                    .OrderBy(g => g.LevelRequired)
-                    .ThenBy(g => g.Slot)
-                    .ThenByDescending(g => g.RarityTier)
+                    .OrderBy(g => { int i = System.Array.IndexOf(equippedSlotOrder, g.Slot); return i < 0 ? 99 : i; })
                     .ThenBy(g => g.ItemName))
                 {
                     AddItemRow(_pnlInventoryList, ref y, g, equipped: true);
@@ -2434,7 +2442,12 @@ namespace AdventureRogueLikeForm
                 var lblSrc = UITheme.MakeLabel(extra, 22, y, w - 20, 30,
                     new Font("Segoe UI", 11f, FontStyle.Italic), UITheme.COL_TEXT_DIM, ContentAlignment.TopLeft);
                 _pnlItemDetail.Controls.Add(lblSrc);
+                y += 34;
             }
+
+            // ── Comparison vs. equipped item (bag items only) ──
+            if (!item.IsEquipped)
+                AppendGearComparison(_pnlItemDetail, item, ref y, w);
         }
 
         // ── SPELL BOOK ────────────────────────────────────────────────────
