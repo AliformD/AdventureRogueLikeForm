@@ -656,7 +656,7 @@ namespace AdventureRogueLikeForm
                 new Font("Segoe UI", 12f), UITheme.COL_GOLD, ContentAlignment.MiddleLeft);
             pnl.Controls.Add(_lblMMBiome);
 
-            _lblMMPlayer = UITheme.MakeLabel("— select class —", 40, 170, 600, 45,
+            _lblMMPlayer = UITheme.MakeLabel("— select class —", 60, 170, 850, 45,
                 new Font("Segoe UI", 12f), UITheme.COL_GOLD, ContentAlignment.MiddleLeft);
             pnl.Controls.Add(_lblMMPlayer);
 
@@ -787,6 +787,7 @@ namespace AdventureRogueLikeForm
             _lblMMPlayer.Text = $"{_run.Player.Name}  ·  {_run.Player.ClassType}  Lv.{_run.Player.Level}" +
                                 $"  ·  HP {_run.Player.Hp}/{_run.Player.MaxHp}" +
                                 $"  ·  {xpText}" +
+                                $"  ·  {_run.Player.ResourceName} {_run.Player.Mana}/{_run.Player.MaxMana}" +
                                 $"  ·  Gold {_run.Player.GoldCoins}";
             _lblMMKills.Text = _run.CanRest
                 ? $"Camp ready  ✓ ({_run.KillCounter} kills)"
@@ -2054,7 +2055,12 @@ namespace AdventureRogueLikeForm
 
             var btnDone = UITheme.MakeActionButton("← Done", 40, 12, 140, 40,
                 UITheme.COL_GOLD, UITheme.COL_PANEL2);
-            btnDone.Click += (s, e) => ShowScreen(_inventoryReturnScreen ?? _pnlRest);
+            btnDone.Click += (s, e) =>
+            {
+                var target = _inventoryReturnScreen ?? _pnlRest;
+                if (target == _pnlMainMenu) RefreshMainMenu();
+                ShowScreen(target);
+            };
             footer.Controls.Add(btnDone);
 
             return pnl;
