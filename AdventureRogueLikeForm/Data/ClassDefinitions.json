@@ -111,7 +111,7 @@
       "intellect": 0,
       "strength": 0,
       "dexterity": 0,
-      "hitRating": 0
+      "hitRating": 6
     },
     "levelUpGrowth": {
       "hp": 5,
@@ -128,7 +128,7 @@
       "haste": 4,
       "versatility": 2,
       "mastery": 1,
-      "hitRating": 3
+      "hitRating": 1
     }
   },
   {
@@ -155,7 +155,7 @@
       "intellect": 3,
       "strength": 2,
       "dexterity": 2,
-      "hitRating": 3
+      "hitRating": 5
     },
     "levelUpGrowth": {
       "hp": 6,
@@ -199,7 +199,7 @@
       "intellect": 0,
       "strength": 0,
       "dexterity": 0,
-      "hitRating": 0
+      "hitRating": 7
     },
     "levelUpGrowth": {
       "hp": 5,
@@ -216,7 +216,7 @@
       "haste": 2,
       "versatility": 3,
       "mastery": 1,
-      "hitRating": 1
+      "hitRating":2
     }
   },
   {
@@ -243,7 +243,7 @@
       "intellect": 0,
       "strength": 0,
       "dexterity": 0,
-      "hitRating": 0
+      "hitRating": 4
     },
     "levelUpGrowth": {
       "hp": 6,
@@ -260,7 +260,7 @@
       "haste": 2,
       "versatility": 5,
       "mastery": 3,
-      "hitRating": 1
+      "hitRating": 3
     }
   },
   {
@@ -287,7 +287,7 @@
       "intellect": 0,
       "strength": 0,
       "dexterity": 0,
-      "hitRating": 0
+      "hitRating": 2
     },
     "levelUpGrowth": {
       "hp": 5,
@@ -331,7 +331,7 @@
       "intellect": 0,
       "strength": 0,
       "dexterity": 0,
-      "hitRating": 0
+      "hitRating": 7
     },
     "levelUpGrowth": {
       "hp": 4,
@@ -375,7 +375,7 @@
       "intellect": 0,
       "strength": 0,
       "dexterity": 0,
-      "hitRating": 0
+      "hitRating": 6
     },
     "levelUpGrowth": {
       "hp": 12,
