@@ -1001,6 +1001,7 @@ namespace AdventureRogueLikeForm
         {
             DebugLogger.Log();
             var combatForm = new CombatForm();
+            combatForm.DevMode = _debugModeEnabled;
             combatForm.LoadSpellsForCombat(_allSpells);
             combatForm.BeginCombat(_run.Player, enemy);
             combatForm.ShowDialog(this);
@@ -2879,6 +2880,7 @@ namespace AdventureRogueLikeForm
                 AudioManager.Instance.PlayMusic(SoundRole.BossBattleTheme, loop: true);
 
             var combatForm = new CombatForm();
+            combatForm.DevMode = _debugModeEnabled;
             combatForm.LoadSpellsForCombat(_allSpells);
             combatForm.BeginCombat(_run.Player, boss);
             combatForm.ShowDialog(this);

@@ -9,7 +9,8 @@ namespace AdventureRogueLikeForm.Logic
     public enum LogLevel
     {
         Dim, Header, Damage, DamageCrit, Heal, DoT, CC, Miss,
-        EnemyAttack, Gold, Mana, Resource, System, Parry, Dodge
+        EnemyAttack, Gold, Mana, Resource, System, Parry, Dodge,
+        Debug
     }
 
     public enum CombatEventType
@@ -196,6 +197,10 @@ namespace AdventureRogueLikeForm.Logic
         public bool CombatActive { get; private set; }
         public int TurnCount { get; private set; }
 
+        /// <summary>When true, detailed damage formula breakdowns are appended to the
+        /// combat log each turn. Controlled by the Dev Mode toggle on the main menu.</summary>
+        public bool DevMode { get; set; }
+
         public CombatMemory PlayerMemory { get; private set; } = new();
         public CombatMemory EnemyMemory { get; private set; } = new();
 
@@ -335,7 +340,13 @@ namespace AdventureRogueLikeForm.Logic
             EmitCombatEvent(result, new CombatEvent { Type = CombatEventType.BeforeHitRoll, ActorIsPlayer = true, TargetIsPlayer = false, Spell = spell, Context = ctx });
 
             double hitChance = _scaler.GetHitChance(Player.Level, Player.HitRating);
-            ctx.IsHit = ctx.CanMiss ? _rng.NextDouble() < hitChance : true;
+            double hitRoll = _rng.NextDouble();
+            ctx.IsHit = ctx.CanMiss ? hitRoll < hitChance : true;
+
+            if (DevMode && ctx.CanMiss)
+                result.Log.Add(new LogEntry(
+                    $"  [DBG] Hit roll: {hitRoll:F3} vs {hitChance:F3} → {(ctx.IsHit ? "HIT" : "MISS")}",
+                    LogLevel.Debug));
 
             EmitCombatEvent(result, new CombatEvent { Type = CombatEventType.AfterHitResolved, ActorIsPlayer = true, TargetIsPlayer = false, Spell = spell, Context = ctx });
 
@@ -361,12 +372,34 @@ namespace AdventureRogueLikeForm.Logic
                     else if (!ctx.IsPhysical)
                         scaledDamage += (int)(spell.ScalingModifier * Player.SpellPower);
                     ctx.BaseDamage = scaledDamage;
+
+                    if (DevMode)
+                    {
+                        float apMod = spell.AttackPowerModifier ?? (ctx.IsPhysical ? spell.ScalingModifier : 0f);
+                        float spMod = spell.SpellPowerModifier ?? (!ctx.IsPhysical ? spell.ScalingModifier : 0f);
+                        string scalingStr = ctx.IsPhysical
+                            ? $"base {spell.Damage} + AP({Player.AttackPower})×{apMod:F2}"
+                            : $"base {spell.Damage} + SP({Player.SpellPower})×{spMod:F2}";
+                        result.Log.Add(new LogEntry(
+                            $"  [DBG] {spell.SpellName} scaled: {scalingStr} = {ctx.BaseDamage}",
+                            LogLevel.Debug));
+                    }
+
+                    double mitigation = ctx.IsPhysical
+                        ? _scaler.GetArmorMitigation(Player.Level, Enemy.Def)
+                        : _scaler.GetBlockMitigation(Player.Level, Enemy.Def);
                     int dmg = CalculateDamage(
                         ctx.BaseDamage,
                         ctx.IsPhysical,
                         defenderLevel: Player.Level,
                         defenderArmorRating: Enemy.Def,
                         defenderBlockRating: Enemy.Def);
+
+                    if (DevMode)
+                        result.Log.Add(new LogEntry(
+                            $"  [DBG] Variance (±25%) + {(ctx.IsPhysical ? "armor" : "block")} mit ({mitigation:P1}): {ctx.BaseDamage} → {dmg}",
+                            LogLevel.Debug));
+
                     // ── Heroic Strike: double damage when caster is below 40% HP ──
                     if (string.Equals(spell.SpellName, "Heroic Strike", StringComparison.OrdinalIgnoreCase))
                     {
@@ -378,28 +411,54 @@ namespace AdventureRogueLikeForm.Logic
                         }
                     }
 
-                    
                     // ── Crit resolution ─────────────────────────────────
                     EmitCombatEvent(result, new CombatEvent { Type = CombatEventType.BeforeCritRoll, ActorIsPlayer = true, TargetIsPlayer = false, Spell = spell, Context = ctx });
 
                     double critChance = _scaler.GetCritChance(Player.Level, Player.CritRating) + ctx.BonusCritChance;
-                    ctx.IsCrit = ctx.CritGuaranteed || _rng.NextDouble() < critChance;
+                    double critRoll = _rng.NextDouble();
+                    ctx.IsCrit = ctx.CritGuaranteed || critRoll < critChance;
+
+                    if (DevMode)
+                    {
+                        string critSource = ctx.CritGuaranteed ? " (GUARANTEED)" : $" (roll {critRoll:F3} vs {critChance:F3})";
+                        result.Log.Add(new LogEntry(
+                            $"  [DBG] Crit: {(ctx.IsCrit ? "YES" : "no")}{critSource}",
+                            LogLevel.Debug));
+                    }
 
                     EmitCombatEvent(result, new CombatEvent { Type = CombatEventType.AfterCritResolved, ActorIsPlayer = true, TargetIsPlayer = false, Spell = spell, Context = ctx });
 
                     if (ctx.IsCrit)
                     {
                         double critMult = _scaler.GetCritEffectMultiplier(Player.Level, Player.CritEffectRating);
+                        int preCritDmg = dmg;
                         dmg = (int)(dmg * critMult);
+                        if (DevMode)
+                            result.Log.Add(new LogEntry(
+                                $"  [DBG] Crit ×{critMult:F2}: {preCritDmg} → {dmg}",
+                                LogLevel.Debug));
                     }
 
                     // ── Final damage calculation ────────────────────────
                     ctx.FinalDamage = dmg;
                     EmitCombatEvent(result, new CombatEvent { Type = CombatEventType.BeforeDamageCalculated, ActorIsPlayer = true, TargetIsPlayer = false, Spell = spell, Context = ctx });
+                    if (DevMode && ctx.FinalDamage != dmg)
+                        result.Log.Add(new LogEntry(
+                            $"  [DBG] Buff/debuff listeners: {dmg} → {ctx.FinalDamage}",
+                            LogLevel.Debug));
                     dmg = ctx.FinalDamage; // listeners may have modified it
 
                     EmitCombatEvent(result, new CombatEvent { Type = CombatEventType.AfterDamageCalculated, ActorIsPlayer = true, TargetIsPlayer = false, Spell = spell, Context = ctx });
+                    if (DevMode && ctx.FinalDamage != dmg)
+                        result.Log.Add(new LogEntry(
+                            $"  [DBG] AfterDamageCalculated listeners: {dmg} → {ctx.FinalDamage}",
+                            LogLevel.Debug));
                     dmg = ctx.FinalDamage; // listeners may have modified it again
+
+                    if (DevMode)
+                        result.Log.Add(new LogEntry(
+                            $"  [DBG] Final damage applied: {dmg}",
+                            LogLevel.Debug));
 
                     // ── Apply damage ────────────────────────────────────
                     EnemyCurrentHP = Math.Max(0, EnemyCurrentHP - dmg);
@@ -712,11 +771,16 @@ namespace AdventureRogueLikeForm.Logic
                     };
                     EmitCombatEvent(result, tickEvt);
 
+                    int variance = _rng.Next(-2, 4);
                     int baseDot = tickEvt.DamageOverride.HasValue
                         ? tickEvt.DamageOverride.Value
-                        : (int)(Math.Max(1, fx.Magnitude + _rng.Next(-2, 4)) * tickEvt.DamageMultiplier);
+                        : (int)(Math.Max(1, fx.Magnitude + variance) * tickEvt.DamageMultiplier);
                     int dot = baseDot;
                     string stackInfo = fx.StackCount > 1 ? $" [{fx.StackCount}x]" : "";
+                    if (DevMode)
+                        log.Add(new LogEntry(
+                            $"  [DBG] DoT tick '{fx.Name}': base {fx.Magnitude} + variance({variance:+#;-#;0}) × mult({tickEvt.DamageMultiplier:F2}) = {dot}",
+                            LogLevel.Debug));
                     if (affectsPlayer)
                     {
                         Player.Hp = Math.Max(0, Player.Hp - dot);
