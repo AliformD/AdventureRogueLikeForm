@@ -34,6 +34,10 @@ namespace AdventureRogueLikeForm
         private Panel _pnlRunEnd = null!;
         private Panel _pnlShop = null!;
         private Panel _pnlSaveSlots = null!;
+        private Panel _pnlSettings = null!;
+
+        /// <summary>Tracks which screen opened the settings panel so Back returns correctly.</summary>
+        private Panel? _settingsReturnScreen;
 
         // Save slot state
         private int _activeSaveSlot = 0; // 0 = none, 1–3 = active slot
@@ -69,6 +73,10 @@ namespace AdventureRogueLikeForm
         private int _killsAtLastShopRefresh = -5; // force generation on first visit
 
         private readonly ToolTip _itemTooltip = new ToolTip { ShowAlways = true, AutoPopDelay = 8000, InitialDelay = 300, ReshowDelay = 100 };
+
+        // Tooltip hover sound cooldown to prevent rapid-fire spam
+        private DateTime _lastTooltipSoundTime = DateTime.MinValue;
+        private const int TooltipSoundCooldownMs = 200;
        
         // SpellBook layout constants
         private const int SpellBookListX = 40;
@@ -133,12 +141,19 @@ namespace AdventureRogueLikeForm
             KeyDown += MainForm_KeyDown;
 
             LoadGameData();
+            InitializeAudio();
             BuildAllScreens();
+
+            FormClosing += (s, e) => { if (AudioManager.IsInitialized) AudioManager.Instance.Dispose(); };
 
             // Attempt to auto-load a saved profile/run at boot.
             TryAutoLoadGame();
             RefreshStartupScreen();
             ShowScreen(_pnlStartup);
+
+            // Play the game start song
+            if (AudioManager.IsInitialized)
+                AudioManager.Instance.PlayMusic(SoundRole.GameStartSong);
 
             Resize += (s, e) =>
             {
@@ -243,10 +258,11 @@ namespace AdventureRogueLikeForm
             _pnlBossIntro = BuildBossIntroScreen();
             _pnlRunEnd = BuildRunEndScreen();
             _pnlShop = BuildShopScreen();
+            _pnlSettings = BuildSettingsScreen();
 
             foreach (var p in new[] {
                 _pnlClassSelect, _pnlStartup, _pnlSaveSlots, _pnlMainMenu, _pnlPostCombat, _pnlRest,
-                _pnlInventory, _pnlSpellBook, _pnlStats, _pnlBossIntro, _pnlRunEnd, _pnlShop })
+                _pnlInventory, _pnlSpellBook, _pnlStats, _pnlBossIntro, _pnlRunEnd, _pnlShop, _pnlSettings })
             {
                 p.Dock = DockStyle.Fill;
                 p.Visible = false;
@@ -395,12 +411,16 @@ namespace AdventureRogueLikeForm
             btnNewGame.Click += (s, e) => OnNewGameClicked();
             pnl.Controls.Add(btnNewGame);
 
-            // ── Settings button (top right, stub) ────────────────────────────
+            // ── Settings button (top right) ────────────────────────────────
             var btnSettings = UITheme.MakeActionButton("⚙  Settings", ScreenWidth - 220, 80, 180, 40,
                 UITheme.COL_TEXT_DIM, UITheme.COL_PANEL2);
             btnSettings.Click += (s, e) =>
-                MessageBox.Show("Settings are coming in a future update.", "Settings",
-                    MessageBoxButtons.OK, MessageBoxIcon.Information);
+            {
+                if (AudioManager.IsInitialized)
+                    AudioManager.Instance.PlaySound(SoundRole.OpenSettingsMenu);
+                _settingsReturnScreen = _pnlStartup;
+                ShowScreen(_pnlSettings);
+            };
             pnl.Controls.Add(btnSettings);
 
             // ── Load Run button — anchored to bottom ──────────────────────────
@@ -644,6 +664,17 @@ namespace AdventureRogueLikeForm
                 UITheme.COL_TEXT_DIM, UITheme.COL_PANEL2);
             _btnDevModeToggle.Click += (s, e) => ToggleDevMode();
             pnl.Controls.Add(_btnDevModeToggle);
+
+            var btnMMSettings = UITheme.MakeActionButton("⚙  Settings", ScreenWidth - 220, 80, 180, 40,
+                UITheme.COL_TEXT_DIM, UITheme.COL_PANEL2);
+            btnMMSettings.Click += (s, e) =>
+            {
+                if (AudioManager.IsInitialized)
+                    AudioManager.Instance.PlaySound(SoundRole.OpenSettingsMenu);
+                _settingsReturnScreen = _pnlMainMenu;
+                ShowScreen(_pnlSettings);
+            };
+            pnl.Controls.Add(btnMMSettings);
 
             var sep = new Panel { BackColor = UITheme.COL_BORDER, Location = new Point(0, 120), Size = new Size(ScreenWidth, 4) };
             pnl.Controls.Add(sep);
@@ -919,6 +950,13 @@ namespace AdventureRogueLikeForm
                 case AdventureOutcomeType.StandardCombat:
                 case AdventureOutcomeType.EliteCombat:
                 case AdventureOutcomeType.LegendaryCombat:
+                    if (AudioManager.IsInitialized)
+                    {
+                        if (result.OutcomeType == AdventureOutcomeType.LegendaryCombat)
+                            AudioManager.Instance.PlayMusic(SoundRole.LegendaryEnemyEnters);
+                        else if (result.OutcomeType == AdventureOutcomeType.EliteCombat)
+                            AudioManager.Instance.PlayMusic(SoundRole.EliteEnemyEnters);
+                    }
                     StartCombat(result.Enemy, result.IsElite);
                     break;
 
@@ -984,6 +1022,8 @@ namespace AdventureRogueLikeForm
             }
             else
             {
+                if (AudioManager.IsInitialized)
+                    AudioManager.Instance.PlayMusic(SoundRole.PlayerDeathSong);
                 ShowRunEnd(false);
             }
         }
@@ -1044,6 +1084,8 @@ namespace AdventureRogueLikeForm
             // ── LEVEL UP CELEBRATION ─────────────────────────────────────
             if (levelAfter > levelBefore)
             {
+                if (AudioManager.IsInitialized)
+                    AudioManager.Instance.PlayMusic(SoundRole.PlayerLevelUpSong);
                 int levelsGained = levelAfter - levelBefore;
                 y += 8;
                 Add(_pnlPostCombatContent,
@@ -1140,7 +1182,7 @@ namespace AdventureRogueLikeForm
                         TextAlign = ContentAlignment.MiddleLeft,
                     };
                     string tipText = BuildItemTooltipText(item);
-                    lbl.MouseEnter += (s, e) => _itemTooltip.Show(tipText, lbl, 0, lbl.Height);
+                    lbl.MouseEnter += (s, e) => { PlayTooltipSound(); _itemTooltip.Show(tipText, lbl, 0, lbl.Height); };
                     lbl.MouseLeave += (s, e) => _itemTooltip.Hide(lbl);
                     _pnlPostCombatContent.Controls.Add(lbl);
                     y += 48;
@@ -1277,6 +1319,8 @@ namespace AdventureRogueLikeForm
         {
             DebugLogger.Log();
             if (_run == null || !_run.CanRest) return;
+            if (AudioManager.IsInitialized)
+                AudioManager.Instance.PlaySound(SoundRole.EnterRestMenu);
             ShowScreen(_pnlRest);
         }
 
@@ -1343,6 +1387,8 @@ namespace AdventureRogueLikeForm
         {
             DebugLogger.Log();
             if (_run == null) return;
+            if (AudioManager.IsInitialized)
+                AudioManager.Instance.PlaySound(SoundRole.LeaveRestMenu);
             // Heal 10% MaxHp on leaving rest
             int heal = Math.Max(1, _run.Player.MaxHp / 10);
             _run.Player.Hp = Math.Min(_run.Player.MaxHp, _run.Player.Hp + heal);
@@ -1568,6 +1614,8 @@ namespace AdventureRogueLikeForm
                 var purchased = potion.Clone();
                 InventoryHelper.TryAddConsumable(_run.Player, purchased);
                 _lblShopGold.Text = $"Gold: {_run.Player.GoldCoins}";
+                if (AudioManager.IsInitialized)
+                    AudioManager.Instance.PlaySound(SoundRole.PurchaseItem);
                 ShowShopMsg($"Purchased {potion.ItemName}!");
             };
             row.Controls.Add(btnBuy);
@@ -1621,6 +1669,8 @@ namespace AdventureRogueLikeForm
                 InventoryHelper.TryAddItem(_run.Player, gear);
                 _shopGearItems.Remove(gear);
                 _lblShopGold.Text = $"Gold: {_run.Player.GoldCoins}";
+                if (AudioManager.IsInitialized)
+                    AudioManager.Instance.PlaySound(SoundRole.PurchaseItem);
                 ShowShopMsg($"Purchased {gear.ItemName}!");
                 btnBuy.Enabled = false;
                 btnBuy.Text = "Sold";
@@ -2105,6 +2155,8 @@ namespace AdventureRogueLikeForm
             btnUse.Click += (s, e) =>
             {
                 InventoryHelper.UseConsumable(_run.Player, item);
+                if (AudioManager.IsInitialized)
+                    AudioManager.Instance.PlaySound(SoundRole.UseConsumable);
                 RefreshInventory();
             };
             row.Controls.Add(btnUse);
@@ -2221,9 +2273,9 @@ namespace AdventureRogueLikeForm
 
             // Hover tooltip with stats – use Show() overload to avoid AutoScroll coordinate bug
             string tipText = BuildItemTooltipText(item);
-            name.MouseEnter += (s, e) => _itemTooltip.Show(tipText, name, 0, name.Height);
+            name.MouseEnter += (s, e) => { PlayTooltipSound(); _itemTooltip.Show(tipText, name, 0, name.Height); };
             name.MouseLeave += (s, e) => _itemTooltip.Hide(name);
-            slot.MouseEnter += (s, e) => _itemTooltip.Show(tipText, slot, 0, slot.Height);
+            slot.MouseEnter += (s, e) => { PlayTooltipSound(); _itemTooltip.Show(tipText, slot, 0, slot.Height); };
             slot.MouseLeave += (s, e) => _itemTooltip.Hide(slot);
 
             string btnLabel = equipped ? "Unequip" : (item.CanEquip(_run.Player) ? "Equip" : "Can't equip");
@@ -2234,6 +2286,8 @@ namespace AdventureRogueLikeForm
             {
                 if (equipped) InventoryHelper.UnequipGearItem(_run.Player, item);
                 else InventoryHelper.EquipGearItem(_run.Player, item);
+                if (AudioManager.IsInitialized)
+                    AudioManager.Instance.PlaySound(SoundRole.EquipGear);
                 RefreshInventory();
             };
             row.Controls.Add(btnAct);
@@ -2633,6 +2687,8 @@ namespace AdventureRogueLikeForm
             {
                 if (SaveSystem.TryPurchaseSpell(sp, _run.Player, _profile))
                 {
+                    if (AudioManager.IsInitialized)
+                        AudioManager.Instance.PlaySound(SoundRole.PurchaseItem);
                     RefreshSpellBook();
                     ShowEventMessage($"Learned {sp.SpellName}!");
                 }
@@ -2812,10 +2868,18 @@ namespace AdventureRogueLikeForm
                 ? BossRegistry.GetFinalBoss()
                 : BossRegistry.GetBoss(_run.CurrentBiome.Type, _run.WorldBossesDefeated + 1);
 
+            // Play boss battle theme (looping), replaces any other music
+            if (AudioManager.IsInitialized)
+                AudioManager.Instance.PlayMusic(SoundRole.BossBattleTheme, loop: true);
+
             var combatForm = new CombatForm();
             combatForm.LoadSpellsForCombat(_allSpells);
             combatForm.BeginCombat(_run.Player, boss);
             combatForm.ShowDialog(this);
+
+            // Stop boss music after combat ends
+            if (AudioManager.IsInitialized)
+                AudioManager.Instance.StopMusic();
 
             var res = combatForm.LastCombatResult;
             if (res == null) return;
@@ -2847,6 +2911,8 @@ namespace AdventureRogueLikeForm
             }
             else
             {
+                if (AudioManager.IsInitialized)
+                    AudioManager.Instance.PlayMusic(SoundRole.PlayerDeathSong);
                 ShowRunEnd(false);
             }
         }
@@ -2924,6 +2990,136 @@ namespace AdventureRogueLikeForm
             _lblRunEndSummary.ForeColor = hdrColor;
 
             ShowScreen(_pnlRunEnd);
+        }
+
+        // ══════════════════════════════════════════════════════════════════
+        //  AUDIO SYSTEM
+        // ══════════════════════════════════════════════════════════════════
+
+        private void InitializeAudio()
+        {
+            string configPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Data", "audio_config.json");
+            var audioConfig = AudioConfigLoader.Load(configPath);
+            var audioSettings = AudioSettingsStore.Load();
+            AudioManager.Initialize(audioConfig, audioSettings);
+        }
+
+        private Panel BuildSettingsScreen()
+        {
+            var pnl = MakeScreenPanel();
+
+            AddTitle(pnl, "SETTINGS", 15);
+
+            var sep = new Panel { BackColor = UITheme.COL_BORDER, Location = new Point(0, 100), Size = new Size(ScreenWidth, 4) };
+            pnl.Controls.Add(sep);
+
+            int sliderX = 350, sliderW = 600, labelW = 250, pctW = 80;
+            int startY = 180, rowH = 80;
+
+            var settings = AudioManager.IsInitialized
+                ? AudioManager.Instance.GetCurrentSettings()
+                : new AudioSettingsDto();
+
+            AddVolumeRow(pnl, "Master Volume", sliderX, startY, sliderW, labelW, pctW,
+                (int)(settings.MasterVolume * 100), v =>
+                {
+                    if (AudioManager.IsInitialized) AudioManager.Instance.SetMasterVolume(v / 100f);
+                });
+
+            AddVolumeRow(pnl, "Music", sliderX, startY + rowH, sliderW, labelW, pctW,
+                (int)(settings.MusicVolume * 100), v =>
+                {
+                    if (AudioManager.IsInitialized) AudioManager.Instance.SetChannelVolume(AudioChannel.Music, v / 100f);
+                });
+
+            AddVolumeRow(pnl, "Combat Sounds", sliderX, startY + rowH * 2, sliderW, labelW, pctW,
+                (int)(settings.CombatVolume * 100), v =>
+                {
+                    if (AudioManager.IsInitialized) AudioManager.Instance.SetChannelVolume(AudioChannel.Combat, v / 100f);
+                });
+
+            AddVolumeRow(pnl, "UI Sounds", sliderX, startY + rowH * 3, sliderW, labelW, pctW,
+                (int)(settings.UIVolume * 100), v =>
+                {
+                    if (AudioManager.IsInitialized) AudioManager.Instance.SetChannelVolume(AudioChannel.UI, v / 100f);
+                });
+
+            var btnBack = UITheme.MakeActionButton("Back", (ScreenWidth - 200) / 2, startY + rowH * 4 + 40, 200, 50,
+                UITheme.COL_GOLD, UITheme.COL_PANEL2);
+            btnBack.Click += (s, e) =>
+            {
+                // Persist settings on leaving
+                if (AudioManager.IsInitialized)
+                    AudioSettingsStore.Save(AudioManager.Instance.GetCurrentSettings());
+                ShowScreen(_settingsReturnScreen ?? _pnlStartup);
+            };
+            pnl.Controls.Add(btnBack);
+
+            return pnl;
+        }
+
+        private void AddVolumeRow(Panel parent, string label, int sliderX, int y,
+            int sliderW, int labelW, int pctW, int initialValue, Action<int> onValueChanged)
+        {
+            var lbl = UITheme.MakeLabel(label, sliderX - labelW - 20, y + 8, labelW, 30,
+                new Font("Segoe UI", 14f), UITheme.COL_TEXT, ContentAlignment.MiddleRight);
+            parent.Controls.Add(lbl);
+
+            var pctLabel = UITheme.MakeLabel($"{initialValue}%", sliderX + sliderW + 10, y + 8, pctW, 30,
+                new Font("Segoe UI", 14f), UITheme.COL_GOLD, ContentAlignment.MiddleLeft);
+            parent.Controls.Add(pctLabel);
+
+            var slider = new TrackBar
+            {
+                Minimum = 0,
+                Maximum = 100,
+                Value = initialValue,
+                TickFrequency = 10,
+                SmallChange = 1,
+                LargeChange = 10,
+                Location = new Point(sliderX, y),
+                Size = new Size(sliderW, 45),
+                BackColor = UITheme.COL_BG,
+            };
+            slider.Scroll += (s, e) =>
+            {
+                int val = slider.Value;
+                pctLabel.Text = $"{val}%";
+                onValueChanged(val);
+            };
+            parent.Controls.Add(slider);
+        }
+
+        /// <summary>Adds a general hover sound to a button (for buttons without specific hover sounds).</summary>
+        private void WireHoverSound(Button btn)
+        {
+            btn.MouseEnter += (s, e) =>
+            {
+                if (AudioManager.IsInitialized)
+                    AudioManager.Instance.PlaySound(SoundRole.ButtonHover);
+            };
+        }
+
+        /// <summary>Plays the tooltip hover sound with a cooldown to prevent rapid-fire spam.</summary>
+        private void PlayTooltipSound()
+        {
+            if (!AudioManager.IsInitialized) return;
+            var now = DateTime.UtcNow;
+            if ((now - _lastTooltipSoundTime).TotalMilliseconds >= TooltipSoundCooldownMs)
+            {
+                _lastTooltipSoundTime = now;
+                AudioManager.Instance.PlaySound(SoundRole.TooltipHover);
+            }
+        }
+
+        /// <summary>Adds a general click sound to a button (for buttons without specific click sounds).</summary>
+        private void WireClickSound(Button btn)
+        {
+            btn.Click += (s, e) =>
+            {
+                if (AudioManager.IsInitialized)
+                    AudioManager.Instance.PlaySound(SoundRole.MenuButtonClick);
+            };
         }
 
         // ══════════════════════════════════════════════════════════════════

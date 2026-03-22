@@ -83,6 +83,19 @@ namespace AdventureRogueLikeForm.Logic
             btn.FlatAppearance.BorderColor            = borderColor;
             btn.FlatAppearance.BorderSize             = 1;
             btn.FlatAppearance.MouseOverBackColor     = Color.FromArgb(35, 35, 50);
+
+            // Wire general audio feedback on all action buttons
+            btn.MouseEnter += (s, e) =>
+            {
+                if (AudioManager.IsInitialized)
+                    AudioManager.Instance.PlaySound(SoundRole.ButtonHover);
+            };
+            btn.Click += (s, e) =>
+            {
+                if (AudioManager.IsInitialized)
+                    AudioManager.Instance.PlaySound(SoundRole.MenuButtonClick);
+            };
+
             return btn;
         }
 
