@@ -51,6 +51,9 @@ namespace AdventureRogueLikeForm
         /// <summary>True while it is the player's input phase (buttons active).</summary>
         private bool _playerInputEnabled = false;
 
+        /// <summary>Tracks previous conditional-spell-ready state per slot to detect false→true transitions.</summary>
+        private readonly bool[] _prevConditionalReady = new bool[6];
+
         // ── UI Controls ────────────────────────────────────────────
         // Player panel
         private Panel pnlPlayer = null!;
@@ -421,6 +424,7 @@ namespace AdventureRogueLikeForm
         {
             DebugLogger.Log();
             rtbLog.Clear();
+            Array.Clear(_prevConditionalReady, 0, _prevConditionalReady.Length);
 
             // Build the spell loadout for this player
             var loadout = (player.EquippedSpells != null && player.EquippedSpells.Count > 0)
@@ -539,6 +543,8 @@ namespace AdventureRogueLikeForm
 
             if (result.NotEnoughResource)
             {
+                if (AudioManager.IsInitialized)
+                    AudioManager.Instance.PlaySound(SoundRole.SpellButtonUnavailable);
                 SetPlayerInputEnabled(true);  // return the turn; no enemy action
                 return;
             }
@@ -930,6 +936,10 @@ namespace AdventureRogueLikeForm
                         _spellButtons[i].Enabled = _playerInputEnabled && canAfford;
                         _spellButtons[i].BackColor = COL_SPELL_READY;
                         _spellButtons[i].ForeColor = Color.White;
+
+                        // Play sound on false→true transition
+                        if (!_prevConditionalReady[i] && AudioManager.IsInitialized)
+                            AudioManager.Instance.PlaySound(SoundRole.ConditionalSpellReady);
                     }
                     else
                     {
@@ -938,6 +948,9 @@ namespace AdventureRogueLikeForm
                         _spellButtons[i].BackColor = COL_PANEL2;
                         _spellButtons[i].ForeColor = COL_TEXT;
                     }
+
+                    // Track state for next call's transition detection
+                    _prevConditionalReady[i] = hasConditions && conditionsMet;
                 }
             }
         }

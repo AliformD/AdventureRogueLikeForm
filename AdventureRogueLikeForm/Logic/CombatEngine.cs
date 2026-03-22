@@ -260,6 +260,7 @@ namespace AdventureRogueLikeForm.Logic
             _dispatcher.RegisterListener(new WarriorAngerListener());
             _dispatcher.RegisterListener(new GritListener());
             _dispatcher.RegisterListener(new SpellReflectListener());
+            _dispatcher.RegisterListener(new CombatAudioListener());
         }
 
         // ── Player actions ───────────────────────────────────────────────
