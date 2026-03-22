@@ -209,6 +209,11 @@ namespace AdventureRogueLikeForm.Logic
 
             // Step 2 — Roll rarity
             string rarity = RollRarity();
+
+            // Early-game cap: levels 1–4 drop Common or Uncommon only
+            if (gearLevel < 5)
+                rarity = CapRarityToUncommon(rarity);
+
             int rarityTier = Array.IndexOf(Rarities, rarity) + 1;
 
             // Step 3 — Roll material
@@ -284,7 +289,7 @@ namespace AdventureRogueLikeForm.Logic
         private int DetermineGearLevel(int playerLevel)
         {
             DebugLogger.Log();
-            if (playerLevel < 6) return 5;
+            if (playerLevel < 5) return Math.Max(1, playerLevel);
 
             int lowerTier = (playerLevel / 5) * 5;
             if (lowerTier < 5) lowerTier = 5;
@@ -297,6 +302,17 @@ namespace AdventureRogueLikeForm.Logic
                 return upperTier;
 
             return lowerTier;
+        }
+
+        /// <summary>
+        /// Clamps rarity to Uncommon for early-game gear (gear levels 1–4).
+        /// Rare, Epic, and Legendary rolls are demoted to Uncommon.
+        /// </summary>
+        private string CapRarityToUncommon(string rarity)
+        {
+            int tier = Array.IndexOf(Rarities, rarity);
+            // Index: 0=Common, 1=Uncommon, 2=Rare, 3=Epic, 4=Legendary
+            return tier > 1 ? "Uncommon" : rarity;
         }
 
         /// <summary>
