@@ -187,8 +187,8 @@ namespace AdventureRogueLikeForm.Logic
         public Character Player { get; private set; } = null!;
         public Enemy Enemy { get; private set; } = null!;
         public List<Spell> PlayerLoadout { get; private set; } = new();
-        public int EnemyCurrentHP { get; private set; }
-        public int EnemyMaxHP { get; private set; }
+        public int EnemyCurrentHP { get; set; }
+        public int EnemyMaxHP { get; set; }
         public int EnemyCurrentResource { get; private set; }
 
         /// <summary>True if the player is the Phase-1 actor this combat.
@@ -210,6 +210,9 @@ namespace AdventureRogueLikeForm.Logic
 
         public List<ActiveEffect> PlayerEffects { get; private set; } = new();
         public List<ActiveEffect> EnemyEffects { get; private set; } = new();
+
+        /// <summary>Manages active Shaman totems. Null for non-Shaman classes.</summary>
+        public ShamanTotemManager? TotemManager { get; private set; }
 
         // ── Channeled spell state ──────────────────────────────────────────
         /// <summary>The spell currently being channeled by the player (null if not channeling).</summary>
@@ -339,6 +342,9 @@ namespace AdventureRogueLikeForm.Logic
             EnemyMemory = new CombatMemory();
             _forcedPhase1ThisRound = false;
 
+            // Initialize Shaman totem manager if applicable
+            TotemManager = player.ResourceType == ResourceType.Mana ? new ShamanTotemManager() : null;
+
             // Register default listeners
             _dispatcher.ClearListeners();
             _dispatcher.RegisterListener(new SelfCastListener());
@@ -370,6 +376,29 @@ namespace AdventureRogueLikeForm.Logic
             _dispatcher.RegisterListener(new AyurvedaHealingListener());
             _dispatcher.RegisterListener(new TigersLustListener());
             _dispatcher.RegisterListener(new VulnerableAmplifierListener());
+            // Shaman-specific listeners
+            _dispatcher.RegisterListener(new ShamanTotemTickListener());
+            _dispatcher.RegisterListener(new ShamanEchoListener());
+            _dispatcher.RegisterListener(new ShamanFlameshockListener());
+            _dispatcher.RegisterListener(new ShamanLavaBurstListener());
+            _dispatcher.RegisterListener(new ShamanLightningBoltListener());
+            _dispatcher.RegisterListener(new ShamanEarthshockListener());
+            _dispatcher.RegisterListener(new ShamanFrostShockListener());
+            _dispatcher.RegisterListener(new ShamanIcefuryListener());
+            _dispatcher.RegisterListener(new ShamanHealingSurgeListener());
+            _dispatcher.RegisterListener(new ShamanHexListener());
+            _dispatcher.RegisterListener(new ShamanDownWindListener());
+            _dispatcher.RegisterListener(new ShamanEarthquakeListener());
+            _dispatcher.RegisterListener(new ShamanPurgeListener());
+            _dispatcher.RegisterListener(new ShamanHailListener());
+            _dispatcher.RegisterListener(new ShamanHealingRainListener());
+            _dispatcher.RegisterListener(new ShamanRollingThunderListener());
+            _dispatcher.RegisterListener(new ShamanHealingTotemListener());
+            _dispatcher.RegisterListener(new ShamanEarthbindTotemListener());
+            _dispatcher.RegisterListener(new ShamanCapacitorTotemListener());
+            _dispatcher.RegisterListener(new ShamanTremorTotemListener());
+            _dispatcher.RegisterListener(new ShamanBulwarkTotemListener());
+            _dispatcher.RegisterListener(new ShamanEchoingStreamsTotemListener());
         }
 
         // ── Player actions ───────────────────────────────────────────────
@@ -731,7 +760,8 @@ namespace AdventureRogueLikeForm.Logic
 
             // TODO: Migrate to listener — enemy stun check
             bool stunned = EnemyEffects.Any(e => e.Type == "cc" &&
-                (e.Name == "Stun" || e.Name == "Incapacitate" || e.Name == "Knockdown"));
+                (e.Name == "Stun" || e.Name == "Incapacitate" || e.Name == "Knockdown" ||
+                 e.Name == "Hex" || e.Name == "Frozen" || e.Name == "Paralyzed"));
 
             if (stunned)
             {
@@ -740,6 +770,31 @@ namespace AdventureRogueLikeForm.Logic
             }
             else
             {
+                // Shaman totem targeting: 20% chance per totem that enemy attacks a totem instead
+                if (TotemManager != null && TotemManager.ActiveTotems.Count > 0)
+                {
+                    bool attackedTotem = false;
+                    foreach (var totem in TotemManager.ActiveTotems.ToList())
+                    {
+                        if (_rng.NextDouble() < 0.20)
+                        {
+                            int totemDmg = ComputeEnemyDamage(out bool totemCrit);
+                            result.Log.Add(new LogEntry(
+                                $"  {Enemy.Name} targets {totem.Name}!", LogLevel.EnemyAttack));
+                            TotemManager.DamageTotem(totem.Name, totemDmg, this, result.Log);
+                            attackedTotem = true;
+                            break;
+                        }
+                    }
+                    if (attackedTotem)
+                    {
+                        EnemyCurrentResource = Math.Min(100, EnemyCurrentResource + EnemyResourceRegenPerTurn);
+                        EmitCombatEvent(result, new CombatEvent { Type = CombatEventType.TurnEnd, ActorIsPlayer = false });
+                        ApplyPostActionChecks(result, EnemyEffects, isPlayerEffects: false);
+                        return result;
+                    }
+                }
+
                 double dodgeChance = _scaler.GetDodgeChance(Player.Level, Player.DodgeRating);
                 if (_rng.NextDouble() < dodgeChance)
                 {
@@ -1233,7 +1288,11 @@ namespace AdventureRogueLikeForm.Logic
             if (extraDamageTakenPct != 0)
                 dmg = (int)(dmg * (1.0 + extraDamageTakenPct / 100.0));
 
-            isCrit = _rng.Next(100) < EnemyCritChance;
+            // Bulwark Shield prevents enemy crits
+            bool bulwarkActive = PlayerEffects.Any(e =>
+                string.Equals(e.Name, "Bulwark Shield", StringComparison.OrdinalIgnoreCase) &&
+                e.TurnsLeft > 0);
+            isCrit = !bulwarkActive && _rng.Next(100) < EnemyCritChance;
             if (isCrit) dmg = (int)(dmg * EnemyCritMultiplier);
             return dmg;
         }
