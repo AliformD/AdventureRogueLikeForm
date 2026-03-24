@@ -6,6 +6,7 @@ using System.Linq;
 using System.Text;
 using System.Windows.Forms;
 using AdventureRogueLikeForm.Logic;
+using AdventureRogueLikeForm.Logic.Controllers;
 
 namespace AdventureRogueLikeForm
 {
@@ -20,6 +21,13 @@ namespace AdventureRogueLikeForm
         private List<Spell> _allSpells = new();
         private ProfileStateDto _profile = new ProfileStateDto();
         private readonly Random _rng = new();
+
+        // ── Controllers ────────────────────────────────────────────────────
+        private readonly ShopController _shopController = new();
+        private readonly InventoryController _inventoryController = new();
+        private readonly SpellBookController _spellBookController = new();
+        private readonly CombatOrchestrator _combatOrchestrator = new();
+        private readonly RunFlowController _runFlowController = new();
 
         // ── Screen panels ──────────────────────────────────────────────────
         private Panel _pnlClassSelect = null!;
@@ -68,9 +76,6 @@ namespace AdventureRogueLikeForm
         private Panel _pnlShopDetail = null!;
         private Label _lblShopGold = null!;
         private bool _shopSellMode;
-        private List<GearItem> _shopGearItems = new();
-        private List<ConsumableItem> _shopPotionItems = new();
-        private int _killsAtLastShopRefresh = -5; // force generation on first visit
 
         private readonly ToolTip _itemTooltip = new ToolTip { ShowAlways = true, AutoPopDelay = 8000, InitialDelay = 300, ReshowDelay = 100 };
 
@@ -340,24 +345,9 @@ namespace AdventureRogueLikeForm
         {
             DebugLogger.Log();
             _lastUnlockedClass = null;
-            // Reset purchased spell unlocks — death is permanent, spells don't carry over between runs
-            SaveSystem.ResetSpellOwnership(_profile, _allSpells);
-            _run = GameRun.StartNewRun(className);
-
-            // Give the player their first 1 class spells as a starting kit (no level gate at run start)
-            var classSpells = _allSpells
-                .Where(s => s.SpellClass == className)
-                .OrderBy(s => s.UnlockLevel)
-                .Take(1)
-                .ToList();
-            _run.Player.EquippedSpells = classSpells;
-            InventoryHelper.TryAddConsumable(_run.Player, new ConsumableItem {ItemName = "Lesser Health Potion",Description = "Restores 40 HP.",ItemType = ConsumableType.HealthPotion,HealAmount = 40,BuyPrice = 25,SellPrice = 3,MinPlayerLevel = 0});
-            InventoryHelper.TryAddConsumable(_run.Player, new ConsumableItem { ItemName = "Lesser Health Potion", Description = "Restores 40 HP.", ItemType = ConsumableType.HealthPotion, HealAmount = 40, BuyPrice = 25, SellPrice = 31, MinPlayerLevel = 0 });
-            InventoryHelper.TryAddConsumable(_run.Player, new ConsumableItem { ItemName = "Lesser Health Potion", Description = "Restores 40 HP.", ItemType = ConsumableType.HealthPotion, HealAmount = 40, BuyPrice = 25, SellPrice = 3, MinPlayerLevel = 0 });
-            InventoryHelper.TryAddConsumable(_run.Player, new ConsumableItem { ItemName = "Lesser Health Potion", Description = "Restores 40 HP.", ItemType = ConsumableType.HealthPotion, HealAmount = 40, BuyPrice = 25, SellPrice = 3, MinPlayerLevel = 0 });
-            InventoryHelper.TryAddConsumable(_run.Player, new ConsumableItem { ItemName = "Lesser Mana Potion", Description = "Restores 40 HP.", ItemType = ConsumableType.ManaPotion, ManaAmount = 40, BuyPrice = 25, SellPrice = 3, MinPlayerLevel = 0 });
-            InventoryHelper.TryAddConsumable(_run.Player, new ConsumableItem { ItemName = "Lesser Mana Potion", Description = "Restores 40 HP.", ItemType = ConsumableType.ManaPotion, ManaAmount = 40, BuyPrice = 25, SellPrice = 3, MinPlayerLevel = 0 });
-            InventoryHelper.TryAddConsumable(_run.Player, new ConsumableItem { ItemName = "Lesser Mana Potion", Description = "Restores 40 HP.", ItemType = ConsumableType.ManaPotion, ManaAmount = 40, BuyPrice = 25, SellPrice = 3, MinPlayerLevel = 0 });
+            _run = _runFlowController.StartNewRun(className, _allSpells, _profile);
+            // Reset shop so it reflects the new run's player level
+            _shopController.GenerateInventory(_run, _rng);
             // Immediately persist to the chosen slot so the run survives a restart
             if (_activeSaveSlot >= 1 && _activeSaveSlot <= 3)
             {
@@ -1012,21 +1002,12 @@ namespace AdventureRogueLikeForm
 
             if (res.Victory)
             {
-                _run.KillCounter++;
-                _run.TotalKills++;
                 var loot = LootTable.GenerateLoot(enemy, _run.Player.Level, isElite, _rng, _run.Player);
-                int levelBefore = _run.Player.Level;
-                _run.Player.GainXP(loot.XPGained);
-                int levelAfter = _run.Player.Level;
-                _run.Player.GoldCoins += loot.GoldGained;
-                foreach (var item in loot.DroppedItems)
-                    InventoryHelper.TryAddItem(_run.Player, item);
-
-                // Every 5 kills, 90% chance to refresh the shop inventory
-                if (_run.TotalKills - _killsAtLastShopRefresh >= 5 && _rng.NextDouble() < 0.90)
-                    GenerateShopInventory();
-
-                ShowPostCombat(enemy, loot, levelBefore, levelAfter, res.CombatLogRtf);
+                var outcome = _combatOrchestrator.HandleCombatVictory(
+                    _run, enemy, isElite, loot, _rng, _shopController.KillsAtLastRefresh);
+                if (outcome.ShouldRefreshShop)
+                    _shopController.GenerateInventory(_run, _rng);
+                ShowPostCombat(enemy, outcome.Loot, outcome.LevelBefore, outcome.LevelAfter, res.CombatLogRtf);
             }
             else
             {
@@ -1397,18 +1378,7 @@ namespace AdventureRogueLikeForm
             if (_run == null) return;
             if (AudioManager.IsInitialized)
                 AudioManager.Instance.PlaySound(SoundRole.LeaveRestMenu);
-            // Heal 40% MaxHp on leaving rest
-            int heal = Math.Max(1, (int)(_run.Player.MaxHp * 0.40));
-            _run.Player.Hp = Math.Min(_run.Player.MaxHp, _run.Player.Hp + heal);
-            // Warriors (Anger) reset anger to 0 after resting; others restore 40% resource
-            if (_run.Player.ResourceType == AdventureRogueLikeForm.Logic.ResourceType.Anger)
-                _run.Player.Mana = 0;
-            else
-            {
-                int resourceRestore = Math.Max(1, (int)(_run.Player.MaxMana * 0.40));
-                _run.Player.Mana = Math.Min(_run.Player.MaxMana, _run.Player.Mana + resourceRestore);
-            }
-            _run.KillCounter = 0;
+            _runFlowController.ExecuteRest(_run);
             RefreshMainMenu();
             ShowScreen(_pnlMainMenu);
         }
@@ -1466,27 +1436,7 @@ namespace AdventureRogueLikeForm
         private void GenerateShopInventory()
         {
             if (_run == null) return;
-
-            _shopPotionItems.Clear();
-            _shopGearItems.Clear();
-
-            var available = ConsumableDefinitions.GetAvailablePotions(_run.Player.Level);
-            for (int i = 0; i < 6; i++)
-            {
-                var template = available[_rng.Next(available.Count)];
-                _shopPotionItems.Add(template.Clone());
-            }
-
-            var gen = new LootGenerator(_rng);
-            for (int i = 0; i < 6; i++)
-            {
-                var gear = gen.Generate(_run.Player);
-                gear.BuyPrice = ShopPricing.GetGearBuyPrice(gear, _rng);
-                gear.SellPrice = ShopPricing.GetGearSellPrice(gear, _rng);
-                _shopGearItems.Add(gear);
-            }
-
-            _killsAtLastShopRefresh = _run.TotalKills;
+            _shopController.GenerateInventory(_run, _rng);
         }
 
         private void RefreshShop()
@@ -1496,7 +1446,7 @@ namespace AdventureRogueLikeForm
             if (_run == null) return;
 
             // Generate inventory on first visit or if not yet populated
-            if (_shopGearItems.Count == 0 && _shopPotionItems.Count == 0)
+            if (_shopController.ShopGear.Count == 0 && _shopController.ShopPotions.Count == 0)
                 GenerateShopInventory();
 
             _lblShopGold.Text = $"Gold: {_run.Player.GoldCoins}";
@@ -1525,7 +1475,7 @@ namespace AdventureRogueLikeForm
                 new Font("Segoe UI", 11f, FontStyle.Bold), UITheme.COL_TEXT_DIM);
             y += 32;
 
-            foreach (var potion in _shopPotionItems)
+            foreach (var potion in _shopController.ShopPotions)
                 AddShopPotionRow(_pnlShopItems, ref y, potion);
             y += 16;
 
@@ -1534,7 +1484,7 @@ namespace AdventureRogueLikeForm
                 new Font("Segoe UI", 11f, FontStyle.Bold), UITheme.COL_TEXT_DIM);
             y += 32;
 
-            foreach (var gear in _shopGearItems)
+            foreach (var gear in _shopController.ShopGear)
                 AddShopGearRow(_pnlShopItems, ref y, gear);
 
             ResetShopDetailPanel();
@@ -1613,23 +1563,14 @@ namespace AdventureRogueLikeForm
                 UITheme.COL_HP_GREEN, UITheme.COL_PANEL2);
             btnBuy.Click += (s, e) =>
             {
-                if (_run.Player.GoldCoins < potion.BuyPrice)
+                var result = _shopController.TryBuyPotion(_run, potion);
+                ShowShopMsg(result.Message);
+                if (result.Success)
                 {
-                    ShowShopMsg("Not enough gold!");
-                    return;
+                    _lblShopGold.Text = $"Gold: {result.NewGoldBalance}";
+                    if (AudioManager.IsInitialized)
+                        AudioManager.Instance.PlaySound(SoundRole.PurchaseItem);
                 }
-                if (InventoryHelper.BagIsFull(_run.Player) && !HasExistingStack(potion.ItemName))
-                {
-                    ShowShopMsg("Inventory is full!");
-                    return;
-                }
-                _run.Player.GoldCoins -= potion.BuyPrice;
-                var purchased = potion.Clone();
-                InventoryHelper.TryAddConsumable(_run.Player, purchased);
-                _lblShopGold.Text = $"Gold: {_run.Player.GoldCoins}";
-                if (AudioManager.IsInitialized)
-                    AudioManager.Instance.PlaySound(SoundRole.PurchaseItem);
-                ShowShopMsg($"Purchased {potion.ItemName}!");
             };
             row.Controls.Add(btnBuy);
 
@@ -1668,25 +1609,16 @@ namespace AdventureRogueLikeForm
                 UITheme.COL_HP_GREEN, UITheme.COL_PANEL2);
             btnBuy.Click += (s, e) =>
             {
-                if (_run.Player.GoldCoins < gear.BuyPrice)
+                var result = _shopController.TryBuyGear(_run, gear);
+                ShowShopMsg(result.Message);
+                if (result.Success)
                 {
-                    ShowShopMsg("Not enough gold!");
-                    return;
+                    _lblShopGold.Text = $"Gold: {result.NewGoldBalance}";
+                    if (AudioManager.IsInitialized)
+                        AudioManager.Instance.PlaySound(SoundRole.PurchaseItem);
+                    btnBuy.Enabled = false;
+                    btnBuy.Text = "Sold";
                 }
-                if (InventoryHelper.BagIsFull(_run.Player))
-                {
-                    ShowShopMsg("Inventory is full!");
-                    return;
-                }
-                _run.Player.GoldCoins -= gear.BuyPrice;
-                InventoryHelper.TryAddItem(_run.Player, gear);
-                _shopGearItems.Remove(gear);
-                _lblShopGold.Text = $"Gold: {_run.Player.GoldCoins}";
-                if (AudioManager.IsInitialized)
-                    AudioManager.Instance.PlaySound(SoundRole.PurchaseItem);
-                ShowShopMsg($"Purchased {gear.ItemName}!");
-                btnBuy.Enabled = false;
-                btnBuy.Text = "Sold";
             };
             row.Controls.Add(btnBuy);
 
@@ -1727,9 +1659,8 @@ namespace AdventureRogueLikeForm
                     UITheme.COL_GOLD, UITheme.COL_PANEL2);
                 btnSell.Click += (s, e) =>
                 {
-                    _run.Player.GoldCoins += gear.SellPrice;
-                    _run.Player.Bag.Remove(gear);
-                    _lblShopGold.Text = $"Gold: {_run.Player.GoldCoins}";
+                    var result = _shopController.SellGear(_run, gear);
+                    _lblShopGold.Text = $"Gold: {result.NewGoldBalance}";
                     _shopSellMode = true;
                     RefreshShop();
                 };
@@ -1772,10 +1703,8 @@ namespace AdventureRogueLikeForm
                 UITheme.COL_GOLD, UITheme.COL_PANEL2);
             btnSell.Click += (s, e) =>
             {
-                _run.Player.GoldCoins += item.SellPrice;
-                item.StackCount--;
-                if (item.StackCount <= 0) _run.Player.Bag.Remove(item);
-                _lblShopGold.Text = $"Gold: {_run.Player.GoldCoins}";
+                var result = _shopController.SellConsumable(_run, item);
+                _lblShopGold.Text = $"Gold: {result.NewGoldBalance}";
                 _shopSellMode = true;
                 RefreshShop();
             };
@@ -1783,12 +1712,6 @@ namespace AdventureRogueLikeForm
 
             parent.Controls.Add(row);
             y += 44;
-        }
-
-        private bool HasExistingStack(string itemName)
-        {
-            return _run.Player.Bag.OfType<ConsumableItem>()
-                .Any(c => c.ItemName == itemName && c.StackCount < c.MaxStack);
         }
 
         private void ShowConsumableShopDetail(ConsumableItem item)
@@ -2180,7 +2103,7 @@ namespace AdventureRogueLikeForm
                 UITheme.COL_HP_GREEN, UITheme.COL_PANEL2);
             btnUse.Click += (s, e) =>
             {
-                InventoryHelper.UseConsumable(_run.Player, item);
+                _inventoryController.UseConsumable(_run.Player, item);
                 if (AudioManager.IsInitialized)
                     AudioManager.Instance.PlaySound(SoundRole.UseConsumable);
                 RefreshInventory();
@@ -2196,7 +2119,7 @@ namespace AdventureRogueLikeForm
                     "Confirm Delete", MessageBoxButtons.YesNo, MessageBoxIcon.Warning);
                 if (confirm == DialogResult.Yes)
                 {
-                    _run.Player.Bag.Remove(item);
+                    _inventoryController.DeleteConsumable(_run.Player, item);
                     RefreshInventory();
                 }
             };
@@ -2310,8 +2233,8 @@ namespace AdventureRogueLikeForm
             btnAct.Enabled = item.CanEquip(_run.Player) || equipped;
             btnAct.Click += (s, e) =>
             {
-                if (equipped) InventoryHelper.UnequipGearItem(_run.Player, item);
-                else InventoryHelper.EquipGearItem(_run.Player, item);
+                if (equipped) _inventoryController.UnequipGear(_run.Player, item);
+                else _inventoryController.EquipGear(_run.Player, item);
                 if (AudioManager.IsInitialized)
                     AudioManager.Instance.PlaySound(SoundRole.EquipGear);
                 RefreshInventory();
@@ -2332,7 +2255,7 @@ namespace AdventureRogueLikeForm
                         MessageBoxIcon.Warning);
                     if (confirm == DialogResult.Yes)
                     {
-                        _run.Player.Bag.Remove(item);
+                        _inventoryController.DeleteGear(_run.Player, item);
                         if (_pnlItemDetail != null)
                         {
                             _pnlItemDetail.Controls.Clear();
@@ -2586,8 +2509,7 @@ namespace AdventureRogueLikeForm
             btnUp.Enabled = index > 0;
             btnUp.Click += (s, e) =>
             {
-                (loadout[index - 1], loadout[index]) = (loadout[index], loadout[index - 1]);
-                _run.Player.EquippedSpells = loadout;
+                _spellBookController.MoveSpellUp(_run.Player, index);
                 RefreshSpellBook();
             };
             row.Controls.Add(btnUp);
@@ -2597,8 +2519,7 @@ namespace AdventureRogueLikeForm
             btnDown.Enabled = index < loadout.Count - 1;
             btnDown.Click += (s, e) =>
             {
-                (loadout[index + 1], loadout[index]) = (loadout[index], loadout[index + 1]);
-                _run.Player.EquippedSpells = loadout;
+                _spellBookController.MoveSpellDown(_run.Player, index);
                 RefreshSpellBook();
             };
             row.Controls.Add(btnDown);
@@ -2610,12 +2531,8 @@ namespace AdventureRogueLikeForm
             btnRemove.Enabled = canRemove;
             btnRemove.Click += (s, e) =>
             {
-                if (loadout.Count > 2)
-                {
-                    loadout.Remove(sp);
-                    _run.Player.EquippedSpells = loadout;
-                    RefreshSpellBook();
-                }
+                _spellBookController.RemoveSpell(_run.Player, sp);
+                RefreshSpellBook();
             };
             row.Controls.Add(btnRemove);
 
@@ -2661,15 +2578,7 @@ namespace AdventureRogueLikeForm
             var sp = spell;
             btnToggle.Click += (s, e) =>
             {
-                var loadout = _run.Player.EquippedSpells ?? new List<Spell>();
-                if (loadout.Contains(sp))
-                {
-                    if (loadout.Count > 2)
-                        loadout.Remove(sp);
-                }
-                else if (loadout.Count < 6)
-                    loadout.Add(sp);
-                _run.Player.EquippedSpells = loadout;
+                _spellBookController.ToggleSpell(_run.Player, sp);
                 RefreshSpellBook();
             };
             row.Controls.Add(btnToggle);
@@ -2716,12 +2625,13 @@ namespace AdventureRogueLikeForm
             var sp = spell;
             btnBuy.Click += (s, e) =>
             {
-                if (SaveSystem.TryPurchaseSpell(sp, _run.Player, _profile))
+                var result = _spellBookController.TryPurchaseSpell(_run.Player, _profile, sp);
+                if (result.Success)
                 {
                     if (AudioManager.IsInitialized)
                         AudioManager.Instance.PlaySound(SoundRole.PurchaseItem);
                     RefreshSpellBook();
-                    ShowEventMessage($"Learned {sp.SpellName}!");
+                    ShowEventMessage($"Learned {result.SpellName}!");
                 }
             };
             row.Controls.Add(btnBuy);
@@ -2921,25 +2831,12 @@ namespace AdventureRogueLikeForm
                 var loot = isFinal
                     ? LootTable.GenerateFinalBossLoot(_run.Player.Level, _rng, _run.Player)
                     : LootTable.GenerateBossLoot(_run.Player.Level, _run.WorldBossesDefeated + 1, _rng, _run.Player);
-                int levelBefore = _run.Player.Level;
-                _run.Player.GainXP(loot.XPGained);
-                int levelAfter = _run.Player.Level;
-                _run.Player.GoldCoins += loot.GoldGained;
-                foreach (var item in loot.DroppedItems)
-                    InventoryHelper.TryAddItem(_run.Player, item);
-
-                if (isFinal)
-                {
-                    _run.FinalBossDefeated = true;
-                    _lastUnlockedClass = GameRun.UnlockNextClassFromLockedPool();
+                var outcome = _combatOrchestrator.HandleBossVictory(_run, boss, loot, isFinal);
+                _lastUnlockedClass = outcome.NewlyUnlockedClass;
+                if (outcome.FinalBossDefeated)
                     ShowRunEnd(true);
-                }
                 else
-                {
-                    _run.WorldBossesDefeated++;
-                    if (_run.CurrentBiomeIndex < 2) _run.CurrentBiomeIndex++;
-                    ShowPostCombat(boss, loot, levelBefore, levelAfter);
-                }
+                    ShowPostCombat(boss, outcome.Loot, outcome.LevelBefore, outcome.LevelAfter);
             }
             else
             {

@@ -1,4 +1,5 @@
 using AdventureRogueLikeForm.Logic;
+using AdventureRogueLikeForm.Logic.Listeners;
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -440,7 +441,7 @@ namespace AdventureRogueLikeForm
 
             // Hand everything to the engine
             _engine.DevMode = DevMode;
-            _engine.StartCombat(player, enemy, loadout);
+            _engine.StartCombat(player, enemy, loadout, new[] { new CombatAudioListener() });
 
             if (btnNewBattle != null) btnNewBattle.Visible = false;
 
