@@ -263,7 +263,7 @@ namespace AdventureRogueLikeForm.Logic
             DebugLogger.Log();
             var profile = new ProfileStateDto
             {
-                UnlockedClasses = new List<string>(GameRun.UnlockedClasses)
+                UnlockedClasses = new List<string>(GameRun.BaseUnlockedClasses)
             };
 
             foreach (var spell in allSpells)
@@ -285,16 +285,22 @@ namespace AdventureRogueLikeForm.Logic
         private static void NormalizeProfile(ProfileStateDto profile, List<Spell> allSpells)
         {
             DebugLogger.Log();
+
             profile.UnlockedClasses ??= new List<string>();
             profile.SpellOwnership ??= new Dictionary<string, SpellOwnershipDto>();
+
+            if (profile.UnlockedClasses.Count == 0)
+                profile.UnlockedClasses = new List<string>(GameRun.BaseUnlockedClasses);
 
             foreach (var spell in allSpells)
             {
                 string key = spell.GetStableKey();
                 if (!profile.SpellOwnership.ContainsKey(key))
                 {
-                    // Level-1 starter spells are given for free; all others must be purchased.
-                    profile.SpellOwnership[key] = new SpellOwnershipDto { Purchased = spell.UnlockLevel <= 1 };
+                    profile.SpellOwnership[key] = new SpellOwnershipDto
+                    {
+                        Purchased = spell.UnlockLevel <= 1
+                    };
                 }
             }
 
