@@ -324,7 +324,8 @@ namespace AdventureRogueLikeForm.Logic
         public void UnregisterListener(ICombatListener listener) => _dispatcher.UnregisterListener(listener);
 
         // ── Initialization ───────────────────────────────────────────────
-        public void StartCombat(Character player, Enemy enemy, List<Spell> loadout)
+        public void StartCombat(Character player, Enemy enemy, List<Spell> loadout,
+            IEnumerable<ICombatListener>? extraListeners = null)
         {
             Player = player;
             Enemy = enemy;
@@ -360,7 +361,6 @@ namespace AdventureRogueLikeForm.Logic
             _dispatcher.RegisterListener(new WarriorAngerListener());
             _dispatcher.RegisterListener(new GritListener());
             _dispatcher.RegisterListener(new SpellReflectListener());
-            _dispatcher.RegisterListener(new CombatAudioListener());
             // Monk-specific listeners
             _dispatcher.RegisterListener(new SoothingMistListener());
             _dispatcher.RegisterListener(new GreenChiTeaListener());
@@ -399,6 +399,13 @@ namespace AdventureRogueLikeForm.Logic
             _dispatcher.RegisterListener(new ShamanTremorTotemListener());
             _dispatcher.RegisterListener(new ShamanBulwarkTotemListener());
             _dispatcher.RegisterListener(new ShamanEchoingStreamsTotemListener());
+            // Extra listeners injected by the caller (e.g. audio, tests).
+            // Note: these are registered after ClearListeners() has already run inside
+            // this method, so any listener registered externally before StartCombat is called
+            // will have been cleared. Always pass extra listeners via this parameter.
+            if (extraListeners != null)
+                foreach (var l in extraListeners)
+                    _dispatcher.RegisterListener(l);
         }
 
         // ── Player actions ───────────────────────────────────────────────

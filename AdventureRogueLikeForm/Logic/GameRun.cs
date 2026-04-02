@@ -15,8 +15,8 @@ namespace AdventureRogueLikeForm.Logic
         /// <summary>Classes always available at the start of a fresh profile/session.</summary>
         public static readonly List<string> BaseUnlockedClasses = new List<string>
         {
-            "Monk", "Warrior", "Mage"
-            
+            "Monk", "Warrior", "Mage","Shaman","Warlock"
+
         };
 
         /// <summary>
@@ -24,7 +24,7 @@ namespace AdventureRogueLikeForm.Logic
         /// </summary>
         public static readonly List<string> LockedClassCandidates = new List<string>
         {
-            "Mage","Warlock", "Shaman","Hunter", "Priest"
+            "Hunter", "Priest"
         };
 
         /// <summary>Classes currently unlocked for selection. More are added by meta-progression.</summary>
