@@ -77,6 +77,7 @@ namespace AdventureRogueLikeForm.Logic
         public float? DotDamageSPModifier { get; set; } // SP scaling for DoT ticks
         public bool IsDotStackable { get; set; }        // Can the DoT stack?
         public int? MaxDotStackSize { get; set; }       // Max DoT stacks
+        public bool DotRampsEachTick { get; set; }      // DoT gains a stack every tick (e.g. Bane of Agony); damage = per-tick × stacks
         public int? HealAmount { get; set; }  // Nullable int for healing (optional)
         public int? HealPercentMaxHp { get; set; }  // Heal as % of caster max HP (e.g. 50 = 50%)
         public bool IsHealOverTime { get; set; }  // Flag for HoT

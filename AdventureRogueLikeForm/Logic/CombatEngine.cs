@@ -116,8 +116,41 @@ namespace AdventureRogueLikeForm.Logic
         /// <summary>Alias — prefer this over NotEnoughMana for new code.</summary>
         [Newtonsoft.Json.JsonIgnore]
         public bool NotEnoughResource { get => NotEnoughMana; set => NotEnoughMana = value; }
-        /// <summary>True when a StrikesFirst spell was cast, overriding normal phase order this round.</summary>
-        public bool SpellForcedPhase1 { get; set; }
+        /// <summary>
+        /// The round split into steps ("beats") so the screen can play it back slowly.
+        /// Each beat points at a slice of Log and holds the HP/resource values after that step.
+        /// </summary>
+        public List<CombatBeat> Beats { get; } = new();
+    }
+
+    /// <summary>HP and resource values at one moment, for animating the health bars.</summary>
+    public class CombatSnapshot
+    {
+        public int PlayerHp, PlayerMaxHp, PlayerResource, PlayerMaxResource;
+        public int EnemyHp, EnemyMaxHp, EnemyResource;
+    }
+
+    /// <summary>One step of a round: the log lines it added and the state after it.</summary>
+    public class CombatBeat
+    {
+        public int LogStart;
+        public int LogCount;
+        public CombatSnapshot Snapshot = new();
+    }
+
+    public enum PlayerActionKind { CastSpell, Wait, Flee, UseConsumable }
+
+    /// <summary>What the player chose for this round.</summary>
+    public class PlayerAction
+    {
+        public PlayerActionKind Kind { get; private set; }
+        public int SlotIndex { get; private set; } = -1;
+        public ConsumableItem? Item { get; private set; }
+
+        public static PlayerAction Cast(int slotIndex) => new() { Kind = PlayerActionKind.CastSpell, SlotIndex = slotIndex };
+        public static PlayerAction Wait() => new() { Kind = PlayerActionKind.Wait };
+        public static PlayerAction Flee() => new() { Kind = PlayerActionKind.Flee };
+        public static PlayerAction UseItem(ConsumableItem item) => new() { Kind = PlayerActionKind.UseConsumable, Item = item };
     }
 
     // ── Active effect (DoT / HoT / CC) ────────────────────────────────────
@@ -131,6 +164,12 @@ namespace AdventureRogueLikeForm.Logic
         public int StackCount = 1;
         public int MaxStacks = 1;
         public string Description = string.Empty;
+
+        /// <summary>
+        /// Ramping DoT (e.g. Bane of Agony): gains a stack each tick, and each tick deals
+        /// Magnitude × StackCount. Re-applying refreshes the duration but keeps the stacks.
+        /// </summary>
+        public bool RampsEachTick;
 
         /// <summary>
         /// When true, the next TickEffects pass will skip decrementing TurnsLeft for this effect.
@@ -191,9 +230,9 @@ namespace AdventureRogueLikeForm.Logic
         public int EnemyMaxHP { get; set; }
         public int EnemyCurrentResource { get; private set; }
 
-        /// <summary>True if the player is the Phase-1 actor this combat.
-        /// Set once from speed at StartCombat and never changed.</summary>
-        public bool PlayerGoesFirst { get; private set; }
+        /// <summary>True when the player's speed is at least the enemy's (before slows).
+        /// Shown on the combat screen; the real order is decided each round.</summary>
+        public bool PlayerIsFaster => Player.EffectiveSpeed >= Enemy.Spd;
 
         public bool CombatActive { get; private set; }
         public int TurnCount { get; private set; }
@@ -322,11 +361,10 @@ namespace AdventureRogueLikeForm.Logic
         // Event dispatcher for modular listener-based mechanics.
         private readonly CombatEventDispatcher _dispatcher = new();
         
-        /// <summary>
-        /// When true (set by StrikesFirst spells like Raging Blow), this round the player is treated
-        /// as Phase 1 regardless of normal speed-based ordering. Reset in EndOfRound.
-        /// </summary>
-        private bool _forcedPhase1ThisRound;
+        // Who has already acted this round. A CC that lands on a side that already
+        // acted skips its first countdown, so a 2-turn stun always costs 2 turns.
+        private bool _playerActedThisRound;
+        private bool _enemyActedThisRound;
 
         /// <summary>
         /// Listeners that fire from DamageTaken events (which have no ActionContext) can append
@@ -347,7 +385,6 @@ namespace AdventureRogueLikeForm.Logic
             EnemyMaxHP = enemy.HP;
             EnemyCurrentHP = enemy.HP;
             EnemyCurrentResource = 100;
-            PlayerGoesFirst = player.EffectiveSpeed >= enemy.Spd;
             CombatActive = true;
             TurnCount = 0;
             SpellCooldowns = new int[6];
@@ -355,7 +392,8 @@ namespace AdventureRogueLikeForm.Logic
             EnemyEffects = new List<ActiveEffect>();
             PlayerMemory = new CombatMemory();
             EnemyMemory = new CombatMemory();
-            _forcedPhase1ThisRound = false;
+            _playerActedThisRound = false;
+            _enemyActedThisRound = false;
             _playerCcDr.Clear();
             _enemyCcDr.Clear();
 
@@ -424,47 +462,228 @@ namespace AdventureRogueLikeForm.Logic
                     _dispatcher.RegisterListener(l);
         }
 
-        // ── Player actions ───────────────────────────────────────────────
-        public CombatActionResult ExecutePlayerSpell(int slotIndex)
+        // ══════════════════════════════════════════════════════════════
+        //  ROUND FLOW (Pokémon style)
+        //  1. The player picks an action.
+        //  2. Priority actions go first (flee, items, "strikes first" spells),
+        //     otherwise the faster side goes first. A slowed side counts as half speed.
+        //  3. Each side acts. Death is checked after every action.
+        //  4. End of round: effects tick on the faster side first, then the
+        //     slower side (death checked after every tick), then cooldowns and regen.
+        // ══════════════════════════════════════════════════════════════
+        public CombatActionResult ExecuteRound(PlayerAction action)
         {
             var result = new CombatActionResult();
-            EmitCombatEvent(result, new CombatEvent { Type = CombatEventType.TurnStart, ActorIsPlayer = true });
-            PlayerMemory.StartTurn();
+            if (!CombatActive) return result;
 
-            if (slotIndex < 0 || slotIndex >= PlayerLoadout.Count)
+            // An invalid choice does not use up the round — the player picks again.
+            if (!IsValidChoice(action, result.Log))
             {
-                result.Log.Add(new LogEntry("  ✗ Invalid spell slot!", LogLevel.System));
-                result.NotEnoughMana = true;
-                return result;
-            }
-
-            var spell = PlayerLoadout[slotIndex];
-            if (!AreConditionsMet(spell, true))
-            {
-                result.Log.Add(new LogEntry($"  ✗ Conditions not met for {spell.SpellName}.", LogLevel.System));
-                result.NotEnoughMana = true;
-                return result;
-            }
-
-            if (Player.Mana < spell.ResourceCost)
-            {
-                string resName = Player.ResourceName.ToLower();
-                result.Log.Add(new LogEntry(
-                    $"  ✗ Not enough {resName} to cast {spell.SpellName}! ({Player.Mana}/{spell.ResourceCost} {resName} needed)",
-                    LogLevel.Resource));
                 result.NotEnoughResource = true;
                 return result;
             }
 
+            _playerActedThisRound = false;
+            _enemyActedThisRound = false;
+
+            result.Log.Add(new LogEntry($"\n  ══════ Round {TurnCount + 1} ══════", LogLevel.Header));
+
+            bool fasterIsPlayer = PlayerIsFasterThisRound();
+            bool playerFirst = PlayerActsFirst(action, fasterIsPlayer, out string orderReason);
+            if (!string.IsNullOrEmpty(orderReason))
+                result.Log.Add(new LogEntry(orderReason, LogLevel.Dim));
+            MarkBeat(result);
+
+            // ── Actions ──
+            for (int i = 0; i < 2; i++)
+            {
+                bool playerTurn = (i == 0) == playerFirst;
+                if (playerTurn) PlayerActs(action, result);
+                else EnemyActs(result);
+                MarkBeat(result);
+
+                if (result.Fled || CheckForDeath(result))
+                    return result;
+            }
+
+            // ── End of round: effects tick in speed order ──
+            result.Log.Add(new LogEntry("  ── End of round ──", LogLevel.Dim));
+            foreach (bool playerSide in new[] { fasterIsPlayer, !fasterIsPlayer })
+            {
+                var effects = playerSide ? PlayerEffects : EnemyEffects;
+                result.Log.AddRange(TickEffects(result, effects, affectsPlayer: playerSide));
+                MarkBeat(result);
+                if (CheckForDeath(result))
+                    return result;
+            }
+
+            EndOfRound(result);
+            MarkBeat(result);
+            return result;
+        }
+
+        /// <summary>Checks the player's choice before the round starts.</summary>
+        private bool IsValidChoice(PlayerAction action, List<LogEntry> log)
+        {
+            switch (action.Kind)
+            {
+                case PlayerActionKind.CastSpell:
+                {
+                    int slot = action.SlotIndex;
+                    if (slot < 0 || slot >= PlayerLoadout.Count)
+                    {
+                        log.Add(new LogEntry("  ✗ Invalid spell slot!", LogLevel.System));
+                        return false;
+                    }
+                    var spell = PlayerLoadout[slot];
+                    if (slot < SpellCooldowns.Length && SpellCooldowns[slot] > 0)
+                    {
+                        log.Add(new LogEntry($"  ✗ {spell.SpellName} is on cooldown ({SpellCooldowns[slot]}t).", LogLevel.System));
+                        return false;
+                    }
+                    if (!AreConditionsMet(spell, true))
+                    {
+                        log.Add(new LogEntry($"  ✗ Conditions not met for {spell.SpellName}.", LogLevel.System));
+                        return false;
+                    }
+                    if (Player.Mana < spell.ResourceCost)
+                    {
+                        string resName = Player.ResourceName.ToLower();
+                        log.Add(new LogEntry(
+                            $"  ✗ Not enough {resName} to cast {spell.SpellName}! ({Player.Mana}/{spell.ResourceCost} {resName} needed)",
+                            LogLevel.Resource));
+                        return false;
+                    }
+                    return true;
+                }
+                case PlayerActionKind.UseConsumable:
+                    if (action.Item == null || !Player.Bag.Contains(action.Item) || action.Item.StackCount <= 0)
+                    {
+                        log.Add(new LogEntry("  ✗ You don't have that item.", LogLevel.System));
+                        return false;
+                    }
+                    return true;
+                default:
+                    return true;
+            }
+        }
+
+        /// <summary>Speed with slows applied: a slowed side counts as half speed.</summary>
+        private float PlayerSpeedThisRound()
+            => IsSlowed(PlayerEffects) ? Player.EffectiveSpeed / 2f : Player.EffectiveSpeed;
+
+        private float EnemySpeedThisRound()
+            => IsSlowed(EnemyEffects) ? Enemy.Spd / 2f : Enemy.Spd;
+
+        private static bool IsSlowed(List<ActiveEffect> effects)
+            => effects.Any(e => e.Type == "cc" && e.TurnsLeft > 0 && CrowdControl.GetFamily(e.Name) == CcFamily.Slow);
+
+        /// <summary>Faster side by speed only (ties go to the player). Used for end-of-round order.</summary>
+        private bool PlayerIsFasterThisRound()
+            => PlayerSpeedThisRound() >= EnemySpeedThisRound();
+
+        /// <summary>
+        /// Who acts first this round. Priority beats speed, like Quick Attack in Pokémon:
+        /// fleeing, using an item, and "strikes first" spells always go first.
+        /// </summary>
+        private bool PlayerActsFirst(PlayerAction action, bool playerIsFaster, out string reason)
+        {
+            reason = string.Empty;
+            switch (action.Kind)
+            {
+                case PlayerActionKind.Flee:
+                case PlayerActionKind.UseConsumable:
+                    return true;
+                case PlayerActionKind.CastSpell when PlayerLoadout[action.SlotIndex].StrikesFirst:
+                    reason = $"  ⚡ {PlayerLoadout[action.SlotIndex].SpellName} is a priority move — you strike first!";
+                    return true;
+            }
+
+            if (!playerIsFaster)
+                reason = IsSlowed(PlayerEffects)
+                    ? $"  You are slowed — {Enemy.Name} acts first."
+                    : $"  {Enemy.Name} is faster and acts first.";
+            else if (IsSlowed(EnemyEffects) && Player.EffectiveSpeed < Enemy.Spd)
+                reason = $"  {Enemy.Name} is slowed — you act first.";
+            return playerIsFaster;
+        }
+
+        /// <summary>Ends the combat if either side is at 0 HP. Returns true if it ended.</summary>
+        private bool CheckForDeath(CombatActionResult result)
+        {
+            if (EnemyCurrentHP > 0 && Player.Hp > 0)
+                return false;
+
+            CombatActive = false;
+            result.CombatEnded = true;
+            result.Victory = EnemyCurrentHP <= 0 && Player.Hp > 0;
+            return true;
+        }
+
+        /// <summary>Closes the current beat: everything logged since the last beat, plus a snapshot.</summary>
+        private void MarkBeat(CombatActionResult result)
+        {
+            int start = result.Beats.Count == 0 ? 0 : result.Beats[^1].LogStart + result.Beats[^1].LogCount;
+            int count = result.Log.Count - start;
+            if (count <= 0) return;
+
+            result.Beats.Add(new CombatBeat
+            {
+                LogStart = start,
+                LogCount = count,
+                Snapshot = new CombatSnapshot
+                {
+                    PlayerHp = Player.Hp, PlayerMaxHp = Player.MaxHp,
+                    PlayerResource = Player.Mana, PlayerMaxResource = Player.MaxMana,
+                    EnemyHp = EnemyCurrentHP, EnemyMaxHp = EnemyMaxHP,
+                    EnemyResource = EnemyCurrentResource
+                }
+            });
+        }
+
+        // ── Player turn ──────────────────────────────────────────────────
+        private void PlayerActs(PlayerAction action, CombatActionResult result)
+        {
+            EmitCombatEvent(result, new CombatEvent { Type = CombatEventType.TurnStart, ActorIsPlayer = true });
+            result.Log.Add(new LogEntry("\n  ─── Your turn ───", LogLevel.Dim));
+
+            // CC works on the player too: stun, incapacitate, fear and freeze cost the turn.
+            var blockingCC = PlayerEffects.FirstOrDefault(e => CrowdControl.PreventsAction(e));
+            if (blockingCC != null)
+            {
+                string state = CrowdControl.Describe(CrowdControl.GetFamily(blockingCC.Name));
+                result.Log.Add(new LogEntry(
+                    $"  You are {state} ({blockingCC.Name}) and lose your turn!", LogLevel.CC));
+            }
+            else
+            {
+                switch (action.Kind)
+                {
+                    case PlayerActionKind.CastSpell:     PerformPlayerSpell(action.SlotIndex, result); break;
+                    case PlayerActionKind.Wait:          PerformPlayerWait(result); break;
+                    case PlayerActionKind.Flee:          PerformPlayerFlee(result); break;
+                    case PlayerActionKind.UseConsumable: PerformPlayerConsumable(action.Item!, result); break;
+                }
+            }
+
+            EmitCombatEvent(result, new CombatEvent { Type = CombatEventType.TurnEnd, ActorIsPlayer = true });
+            _playerActedThisRound = true;
+        }
+
+        private void PerformPlayerSpell(int slotIndex, CombatActionResult result)
+        {
+            var spell = PlayerLoadout[slotIndex];
+
+            // Resource may have changed since the choice was made (e.g. drained by the enemy).
+            if (Player.Mana < spell.ResourceCost)
+            {
+                result.Log.Add(new LogEntry(
+                    $"  ✗ Not enough {Player.ResourceName.ToLower()} — {spell.SpellName} fizzles!", LogLevel.Resource));
+                return;
+            }
+
             Player.Mana -= spell.ResourceCost;
             PlayerMemory.RecordSpellCast(spell.GetStableKey());
-
-            // ── Raging Blow / StrikesFirst ──────────────────────────────────
-            if (spell.StrikesFirst)
-            {
-                _forcedPhase1ThisRound = true;
-                result.SpellForcedPhase1 = true;
-            }
 
             // ── Charge — remove own CC effects ──────────────────────────────
             if (spell.RemovesOwnCC)
@@ -488,7 +707,6 @@ namespace AdventureRogueLikeForm.Logic
                 Engine = this
             };
 
-            result.Log.Add(new LogEntry($"\n  T{TurnCount + 1} ─── Your turn ───", LogLevel.Dim));
             result.Log.Add(new LogEntry($"  ⚡ You cast {spell.SpellName}!  [-{spell.ResourceCost} {Player.ResourceName.ToLower()}]", LogLevel.Damage));
             EmitCombatEvent(result, new CombatEvent { Type = CombatEventType.SpellCastStarted, ActorIsPlayer = true, TargetIsPlayer = false, Spell = spell, Context = ctx });
 
@@ -698,20 +916,10 @@ namespace AdventureRogueLikeForm.Logic
 
             if (spell.Cooldown > 0)
                 SpellCooldowns[slotIndex] = spell.Cooldown;
-
-            EmitCombatEvent(result, new CombatEvent { Type = CombatEventType.TurnEnd, ActorIsPlayer = true });
-            ApplyPostActionChecks(result, PlayerEffects, isPlayerEffects: true);
-            return result;
         }
 
-        public CombatActionResult ExecutePlayerWait()
+        private void PerformPlayerWait(CombatActionResult result)
         {
-            var result = new CombatActionResult();
-            EmitCombatEvent(result, new CombatEvent { Type = CombatEventType.TurnStart, ActorIsPlayer = true });
-            PlayerMemory.StartTurn();
-       
-            result.Log.Add(new LogEntry($"\n  T{TurnCount + 1} ─── Your turn ───", LogLevel.Dim));
-
             // Warriors (Anger) generate anger by being hit, not by waiting.
             // Energy users get flat energy regen instead of the generic mana regen on wait.
             if (Player.ResourceType == ResourceType.Anger)
@@ -727,72 +935,42 @@ namespace AdventureRogueLikeForm.Logic
                 result.Log.Add(new LogEntry(
                     $"  ⏸  You wait and regenerate {waitRegen} {Player.ResourceName.ToLower()}.", LogLevel.Resource));
             }
-
-            EmitCombatEvent(result, new CombatEvent { Type = CombatEventType.TurnEnd, ActorIsPlayer = true });
-            ApplyPostActionChecks(result, PlayerEffects, isPlayerEffects: true);
-            return result;
         }
 
-        public CombatActionResult ExecutePlayerConsumable(string itemName, string effectDescription)
+        private void PerformPlayerConsumable(ConsumableItem item, CombatActionResult result)
         {
-            var result = new CombatActionResult();
-            EmitCombatEvent(result, new CombatEvent { Type = CombatEventType.TurnStart, ActorIsPlayer = true });
-            PlayerMemory.StartTurn();
-
-            result.Log.Add(new LogEntry($"\n  T{TurnCount + 1} ─── Your turn ───", LogLevel.Dim));
-            result.Log.Add(new LogEntry($"  🧪 You used {itemName}! {effectDescription}", LogLevel.Heal));
-
-            EmitCombatEvent(result, new CombatEvent { Type = CombatEventType.TurnEnd, ActorIsPlayer = true });
-            ApplyPostActionChecks(result, PlayerEffects, isPlayerEffects: true);
-            return result;
+            string effectDescription = item.Use(Player);
+            if (item.StackCount <= 0)
+                Player.Bag.Remove(item);
+            result.Log.Add(new LogEntry($"  🧪 You used {item.ItemName}! {effectDescription}", LogLevel.Heal));
         }
 
-        public CombatActionResult ExecutePlayerFlee()
+        private void PerformPlayerFlee(CombatActionResult result)
         {
-            var result = new CombatActionResult();
-            EmitCombatEvent(result, new CombatEvent { Type = CombatEventType.TurnStart, ActorIsPlayer = true });
-            PlayerMemory.StartTurn();
-
-            // A slowed (snared) enemy has half speed, so it is easier to run from.
-            bool enemySlowed = EnemyEffects.Any(e =>
-                e.Type == "cc" && e.TurnsLeft > 0 && CrowdControl.GetFamily(e.Name) == CcFamily.Slow);
-            float enemySpeed = enemySlowed ? Enemy.Spd / 2f : Enemy.Spd;
-
+            // Speeds include slows: a slowed enemy is easier to run from.
             float fleeChance = Math.Clamp(
-                0.4f + (Player.EffectiveSpeed - enemySpeed) * 0.01f, 0.15f, 0.75f);
+                0.4f + (PlayerSpeedThisRound() - EnemySpeedThisRound()) * 0.01f, 0.15f, 0.75f);
 
             if (_rng.NextDouble() < fleeChance)
             {
                 CombatActive = false;
                 result.Fled = true;
                 result.CombatEnded = true;
-                result.Log.Add(new LogEntry("\n  ↩  You successfully fled from battle!", LogLevel.Heal));
+                result.Log.Add(new LogEntry("  ↩  You successfully fled from battle!", LogLevel.Heal));
             }
             else
             {
-                result.Log.Add(new LogEntry("\n  ↩  You failed to flee!", LogLevel.EnemyAttack));
+                result.Log.Add(new LogEntry("  ↩  You failed to flee!", LogLevel.EnemyAttack));
             }
-
-            EmitCombatEvent(result, new CombatEvent { Type = CombatEventType.TurnEnd, ActorIsPlayer = true });
-
-            // A failed flee still uses up your turn, so run the normal end-of-turn step
-            // (effects tick, and the round ends if you are the slower side).
-            if (!result.Fled)
-                ApplyPostActionChecks(result, PlayerEffects, isPlayerEffects: true);
-            return result;
         }
 
         // ── Enemy turn ───────────────────────────────────────────────────
-        public CombatActionResult ExecuteEnemyTurn()
+        private void EnemyActs(CombatActionResult result)
         {
-            var result = new CombatActionResult();
-            if (!CombatActive) return result;
-
             EmitCombatEvent(result, new CombatEvent { Type = CombatEventType.TurnStart, ActorIsPlayer = false });
-            EnemyMemory.StartTurn();
 
             result.Log.Add(new LogEntry(
-                $"\n  T{TurnCount + 1} ─── {Enemy.Name}'s turn ───", LogLevel.EnemyAttack));
+                $"\n  ─── {Enemy.Name}'s turn ───", LogLevel.EnemyAttack));
 
             // Any CC whose family stops actions (stun, incapacitate, fear, freeze) skips the turn.
             var blockingCC = EnemyEffects.FirstOrDefault(e => CrowdControl.PreventsAction(e));
@@ -825,8 +1003,8 @@ namespace AdventureRogueLikeForm.Logic
                     {
                         EnemyCurrentResource = Math.Min(100, EnemyCurrentResource + EnemyResourceRegenPerTurn);
                         EmitCombatEvent(result, new CombatEvent { Type = CombatEventType.TurnEnd, ActorIsPlayer = false });
-                        ApplyPostActionChecks(result, EnemyEffects, isPlayerEffects: false);
-                        return result;
+                        _enemyActedThisRound = true;
+                        return;
                     }
                 }
 
@@ -875,40 +1053,18 @@ namespace AdventureRogueLikeForm.Logic
             }
 
             EmitCombatEvent(result, new CombatEvent { Type = CombatEventType.TurnEnd, ActorIsPlayer = false });
-            ApplyPostActionChecks(result, EnemyEffects, isPlayerEffects: false);
-            return result;
+            _enemyActedThisRound = true;
         }
 
         // ── Private helpers ──────────────────────────────────────────────
-        private void ApplyPostActionChecks(
-            CombatActionResult result,
-            List<ActiveEffect> effects,
-            bool isPlayerEffects)
-        {
-            result.Log.AddRange(TickEffects(result, effects, isPlayerEffects));
-
-            if (EnemyCurrentHP <= 0 || Player.Hp <= 0)
-            {
-                CombatActive = false;
-                result.CombatEnded = true;
-                result.Victory = EnemyCurrentHP <= 0 && Player.Hp > 0;
-                return;
-            }
-
-            // _forcedPhase1ThisRound makes the player act as Phase 1 this round regardless of speed.
-            bool effectivePlayerGoesFirst = PlayerGoesFirst || _forcedPhase1ThisRound;
-            bool isPhase2 =
-                (isPlayerEffects && !effectivePlayerGoesFirst) ||
-                (!isPlayerEffects && effectivePlayerGoesFirst);
-
-            if (isPhase2)
-                EndOfRound(result);
-        }
-
         private void EndOfRound(CombatActionResult result)
         {
             TurnCount++;
-            _forcedPhase1ThisRound = false;
+
+            // Shift "this turn" combat memory (dodged / parried) into "last turn",
+            // so reactive spells like OverPower can check it next round.
+            PlayerMemory.StartTurn();
+            EnemyMemory.StartTurn();
 
             for (int i = 0; i < SpellCooldowns.Length; i++)
             {
@@ -964,6 +1120,10 @@ namespace AdventureRogueLikeForm.Logic
 
             foreach (var fx in effects)
             {
+                // Death is checked after every tick: once someone is down, stop ticking.
+                if (Player.Hp <= 0 || EnemyCurrentHP <= 0)
+                    break;
+
                 if (fx.Type == "dot")
                 {
                     var tickEvt = new CombatEvent
@@ -980,6 +1140,8 @@ namespace AdventureRogueLikeForm.Logic
                         ? tickEvt.DamageOverride.Value
                         : (int)(Math.Max(1, fx.Magnitude + variance) * tickEvt.DamageMultiplier);
                     int dot = baseDot;
+                    if (fx.RampsEachTick)
+                        dot = baseDot * Math.Max(1, fx.StackCount);
                     string stackInfo = fx.StackCount > 1 ? $" [{fx.StackCount}x]" : "";
                     if (DevMode)
                         log.Add(new LogEntry(
@@ -998,7 +1160,19 @@ namespace AdventureRogueLikeForm.Logic
                         log.Add(new LogEntry(
                             $"  🔥 {fx.Name}{stackInfo}: {Enemy.Name} takes {dot} damage. ({EnemyCurrentHP}/{EnemyMaxHP} HP)",
                             LogLevel.DoT));
+
+                        // Leech heals from your DoTs too.
+                        int leechHeal = GetLeechHealing(dot);
+                        if (leechHeal > 0 && Player.Hp > 0)
+                        {
+                            Player.Hp = Math.Min(Player.MaxHp, Player.Hp + leechHeal);
+                            log.Add(new LogEntry($"     → Leech: +{leechHeal} HP restored.", LogLevel.Heal));
+                        }
                     }
+
+                    // Ramping DoTs grow one stack per tick, up to the cap.
+                    if (fx.RampsEachTick && fx.StackCount < fx.MaxStacks)
+                        fx.StackCount++;
                 }
                 else if (fx.Type == "hot")
                 {
@@ -1039,6 +1213,14 @@ namespace AdventureRogueLikeForm.Logic
             }
 
             return log;
+        }
+
+        /// <summary>Leech healing for a given amount of damage the player dealt.</summary>
+        private int GetLeechHealing(int damage)
+        {
+            if (Player.Leech <= 0 || damage <= 0) return 0;
+            double leechPct = _scaler.GetLeechPercent(Player.Level, Player.Leech);
+            return Math.Max(0, (int)(damage * leechPct));
         }
 
         private void EmitCombatEvent(CombatActionResult result, CombatEvent evt)
@@ -1226,6 +1408,14 @@ namespace AdventureRogueLikeForm.Logic
                     }
                     newEffect.TurnsLeft = turns;
                 }
+
+                // If the target already acted this round, don't let the end-of-round
+                // countdown eat the first turn of the CC.
+                bool targetAlreadyActed =
+                    (ReferenceEquals(effectList, EnemyEffects) && _enemyActedThisRound) ||
+                    (ReferenceEquals(effectList, PlayerEffects) && _playerActedThisRound);
+                if (targetAlreadyActed && CrowdControl.PreventsAction(family))
+                    newEffect.SkipNextTick = true;
             }
 
             var existing = effectList.FirstOrDefault(e =>
@@ -1235,8 +1425,16 @@ namespace AdventureRogueLikeForm.Logic
             {
                 existing.TurnsLeft = Math.Max(existing.TurnsLeft, newEffect.TurnsLeft);
                 existing.Magnitude = newEffect.Magnitude;
+                existing.SkipNextTick |= newEffect.SkipNextTick;
 
-                if (existing.MaxStacks > 1 && existing.StackCount < existing.MaxStacks)
+                // Ramping DoTs (Bane of Agony) keep their stacks; re-casting only refreshes.
+                if (existing.RampsEachTick)
+                {
+                    log.Add(new LogEntry(
+                        $"  ↻ {existing.Name} duration refreshed to {existing.TurnsLeft}t ({existing.StackCount} stacks kept).",
+                        LogLevel.System));
+                }
+                else if (existing.MaxStacks > 1 && existing.StackCount < existing.MaxStacks)
                 {
                     existing.StackCount++;
                     log.Add(new LogEntry(
