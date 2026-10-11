@@ -6,7 +6,8 @@ namespace AdventureRogueLikeForm.Logic.Listeners
     /// <summary>
     /// Hex listener:
     /// - StatusApplied: when Hex is applied, also apply +10% damage taken debuff
-    /// - BeforeEffectTick: if a DoT ticks on a Hexed target, break the Hex
+    /// - StatusConsumed: when Hex ends, remove the vulnerability debuff.
+    /// Damage breaking Hex is handled by the engine for every Incapacitate.
     /// </summary>
     public class ShamanHexListener : ICombatListener
     {
@@ -14,8 +15,8 @@ namespace AdventureRogueLikeForm.Logic.Listeners
         {
             if (eventType == CombatEventType.StatusApplied)
                 HandleHexApplied(evt);
-            else if (eventType == CombatEventType.BeforeEffectTick)
-                HandleDotBreaksHex(evt);
+            else if (eventType == CombatEventType.StatusConsumed)
+                HandleHexEnded(evt);
         }
 
         private void HandleHexApplied(CombatEvent evt)
@@ -38,35 +39,22 @@ namespace AdventureRogueLikeForm.Logic.Listeners
             };
             engine.ApplyOrRefreshEffect(engine.EnemyEffects, vuln, log);
             log.Add(new LogEntry(
-                $"     → Hex: target takes 10% more damage and cannot regenerate!", LogLevel.CC));
+                $"     → Hex: target takes 10% more damage!", LogLevel.CC));
         }
 
-        private void HandleDotBreaksHex(CombatEvent evt)
+        private void HandleHexEnded(CombatEvent evt)
         {
             var fx = evt.Status;
-            if (fx == null || fx.Type != "dot") return;
-
-            // Check if this DoT is on the enemy (ActorIsPlayer == true means player applied it)
-            if (!evt.ActorIsPlayer) return;
+            if (fx == null || fx.Type != "cc" ||
+                !string.Equals(fx.Name, "Hex", StringComparison.OrdinalIgnoreCase))
+                return;
 
             var engine = evt.SourceEngine;
             if (engine == null) return;
 
-            var hex = engine.EnemyEffects.FirstOrDefault(e =>
-                string.Equals(e.Name, "Hex", StringComparison.OrdinalIgnoreCase) && e.Type == "cc");
-            if (hex == null) return;
-
-            var log = evt.Context?.Log ?? new System.Collections.Generic.List<LogEntry>();
-
-            engine.EnemyEffects.Remove(hex);
-            log.Add(new LogEntry(
-                "     → DoT damage breaks Hex!", LogLevel.CC));
-
-            // Also remove Hex Vulnerability
-            var vuln = engine.EnemyEffects.FirstOrDefault(e =>
+            // Hex is gone (faded or broken by damage), so the vulnerability goes too.
+            engine.EnemyEffects.RemoveAll(e =>
                 string.Equals(e.Name, "Hex Vulnerability", StringComparison.OrdinalIgnoreCase));
-            if (vuln != null)
-                engine.EnemyEffects.Remove(vuln);
         }
     }
 }

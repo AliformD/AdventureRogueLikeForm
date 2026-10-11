@@ -46,7 +46,7 @@ namespace AdventureRogueLikeForm.Logic.Listeners
             ctx.Log.Add(new LogEntry(
                 $"     → {ctx.Target.Name} is Frosted! (-30% haste, 2t)", LogLevel.CC));
 
-            // 20% chance for Frozen (stun)
+            // 20% chance for Frozen (a root: melee enemies can't reach you)
             if (_rng.NextDouble() < 0.20)
             {
                 int freezeDuration = _rng.Next(2, 6); // 2-5 turns

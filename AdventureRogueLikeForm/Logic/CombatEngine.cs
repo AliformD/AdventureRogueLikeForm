@@ -171,6 +171,18 @@ namespace AdventureRogueLikeForm.Logic
         /// </summary>
         public bool RampsEachTick;
 
+        /// <summary>Interrupt only: the spell school the target is locked out of.</summary>
+        public SpellSchool? LockedSchool;
+
+        /// <summary>True once damage has broken this CC. It is removed right after.</summary>
+        public bool Broken;
+
+        /// <summary>Damage taken while this CC was active. A Fear breaks once this gets too high.</summary>
+        public int DamageTakenWhileActive;
+
+        /// <summary>When true, damage never breaks this CC (for a future talent or gear set bonus).</summary>
+        public bool UnbreakableByDamage;
+
         /// <summary>
         /// When true, the next TickEffects pass will skip decrementing TurnsLeft for this effect.
         /// Used for debuffs and self-buffs so the caster gets full effective turns before decay starts.
@@ -500,6 +512,7 @@ namespace AdventureRogueLikeForm.Logic
                 bool playerTurn = (i == 0) == playerFirst;
                 if (playerTurn) PlayerActs(action, result);
                 else EnemyActs(result);
+                RemoveBrokenEffects(result);
                 MarkBeat(result);
 
                 if (result.Fled || CheckForDeath(result))
@@ -508,10 +521,12 @@ namespace AdventureRogueLikeForm.Logic
 
             // ── End of round: effects tick in speed order ──
             result.Log.Add(new LogEntry("  ── End of round ──", LogLevel.Dim));
+            HealIncapacitated(result);
             foreach (bool playerSide in new[] { fasterIsPlayer, !fasterIsPlayer })
             {
                 var effects = playerSide ? PlayerEffects : EnemyEffects;
                 result.Log.AddRange(TickEffects(result, effects, affectsPlayer: playerSide));
+                RemoveBrokenEffects(result);
                 MarkBeat(result);
                 if (CheckForDeath(result))
                     return result;
@@ -546,6 +561,12 @@ namespace AdventureRogueLikeForm.Logic
                         log.Add(new LogEntry($"  ✗ Conditions not met for {spell.SpellName}.", LogLevel.System));
                         return false;
                     }
+                    string? ccReason = GetPlayerCcBlockReason(spell);
+                    if (ccReason != null)
+                    {
+                        log.Add(new LogEntry($"  ✗ {ccReason}", LogLevel.CC));
+                        return false;
+                    }
                     if (Player.Mana < spell.ResourceCost)
                     {
                         string resName = Player.ResourceName.ToLower();
@@ -575,8 +596,7 @@ namespace AdventureRogueLikeForm.Logic
         private float EnemySpeedThisRound()
             => IsSlowed(EnemyEffects) ? Enemy.Spd / 2f : Enemy.Spd;
 
-        private static bool IsSlowed(List<ActiveEffect> effects)
-            => effects.Any(e => e.Type == "cc" && e.TurnsLeft > 0 && CrowdControl.GetFamily(e.Name) == CcFamily.Slow);
+        private static bool IsSlowed(List<ActiveEffect> effects) => HasCc(effects, CcFamily.Slow);
 
         /// <summary>Faster side by speed only (ties go to the player). Used for end-of-round order.</summary>
         private bool PlayerIsFasterThisRound()
@@ -647,16 +667,30 @@ namespace AdventureRogueLikeForm.Logic
             EmitCombatEvent(result, new CombatEvent { Type = CombatEventType.TurnStart, ActorIsPlayer = true });
             result.Log.Add(new LogEntry("\n  ─── Your turn ───", LogLevel.Dim));
 
-            // CC works on the player too: stun, incapacitate, fear and freeze cost the turn.
+            // CC works on the player too: stun, incapacitate and fear cost the turn.
             var blockingCC = PlayerEffects.FirstOrDefault(e => CrowdControl.PreventsAction(e));
+            var charm = FindActiveCc(PlayerEffects, CcFamily.Charm);
             if (blockingCC != null)
             {
                 string state = CrowdControl.Describe(CrowdControl.GetFamily(blockingCC.Name));
                 result.Log.Add(new LogEntry(
                     $"  You are {state} ({blockingCC.Name}) and lose your turn!", LogLevel.CC));
             }
+            else if (charm != null)
+            {
+                // Charmed: you attack yourself instead.
+                int selfDamage = Math.Max(1, (int)(Player.MaxHp * 0.10));
+                Player.Hp = Math.Max(0, Player.Hp - selfDamage);
+                result.Log.Add(new LogEntry(
+                    $"  You are charmed ({charm.Name}) and attack yourself for {selfDamage} damage!", LogLevel.CC));
+                OnDamaged(toPlayer: true, selfDamage, result.Log);
+            }
             else
             {
+                // Disoriented (Blind): you don't get to pick. A random move happens instead.
+                if (HasCc(PlayerEffects, CcFamily.Disorient))
+                    action = PickRandomAction(result.Log);
+
                 switch (action.Kind)
                 {
                     case PlayerActionKind.CastSpell:     PerformPlayerSpell(action.SlotIndex, result); break;
@@ -679,6 +713,14 @@ namespace AdventureRogueLikeForm.Logic
             {
                 result.Log.Add(new LogEntry(
                     $"  ✗ Not enough {Player.ResourceName.ToLower()} — {spell.SpellName} fizzles!", LogLevel.Resource));
+                return;
+            }
+
+            // A CC may have landed since the choice was made (e.g. the enemy rooted you first).
+            string? ccReason = GetPlayerCcBlockReason(spell);
+            if (ccReason != null)
+            {
+                result.Log.Add(new LogEntry($"  ✗ {ccReason}", LogLevel.CC));
                 return;
             }
 
@@ -714,6 +756,8 @@ namespace AdventureRogueLikeForm.Logic
             EmitCombatEvent(result, new CombatEvent { Type = CombatEventType.BeforeHitRoll, ActorIsPlayer = true, TargetIsPlayer = false, Spell = spell, Context = ctx });
 
             double hitChance = _scaler.GetHitChance(Player.Level, Player.HitRating);
+            if (HasCc(PlayerEffects, CcFamily.Disorient))
+                hitChance -= CrowdControl.DisorientMissChance;   // Blind: harder to hit
             double hitRoll = _rng.NextDouble();
             ctx.IsHit = ctx.CanMiss ? hitRoll < hitChance : true;
 
@@ -785,6 +829,13 @@ namespace AdventureRogueLikeForm.Logic
                         }
                     }
 
+                    // Disarmed: weapon (Physical) attacks deal half damage.
+                    if (spell.School == SpellSchool.Physical && HasCc(PlayerEffects, CcFamily.Disarm))
+                    {
+                        dmg = Math.Max(1, dmg / 2);
+                        result.Log.Add(new LogEntry("     → You are disarmed — half damage.", LogLevel.CC));
+                    }
+
                     // ── Crit resolution ─────────────────────────────────
                     EmitCombatEvent(result, new CombatEvent { Type = CombatEventType.BeforeCritRoll, ActorIsPlayer = true, TargetIsPlayer = false, Spell = spell, Context = ctx });
 
@@ -841,6 +892,7 @@ namespace AdventureRogueLikeForm.Logic
                     result.Log.Add(new LogEntry(
                         $"     → {dmg} damage dealt to {Enemy.Name}.{critStr}",
                         ctx.IsCrit ? LogLevel.DamageCrit : LogLevel.Damage));
+                    OnDamaged(toPlayer: false, dmg, result.Log);
 
                     EmitCombatEvent(result, new CombatEvent { Type = CombatEventType.SpellHit, ActorIsPlayer = true, TargetIsPlayer = false, Spell = spell, Amount = dmg, IsCritical = ctx.IsCrit, Context = ctx });
                     if (ctx.IsCrit)
@@ -893,7 +945,13 @@ namespace AdventureRogueLikeForm.Logic
                 }
 
                 // TODO: Migrate to listener — CC application
-                if (!string.IsNullOrEmpty(spell.CrowdControlEffect) && spell.CrowdControlDuration.HasValue)
+                bool hasCc = !string.IsNullOrEmpty(spell.CrowdControlEffect) && spell.CrowdControlDuration.HasValue;
+                var ccFamily = hasCc ? CrowdControl.GetFamily(spell.CrowdControlEffect) : CcFamily.None;
+                if (ccFamily == CcFamily.Interrupt)
+                {
+                    InterruptEnemy(spell, ctx, result);
+                }
+                else if (hasCc)
                 {
                     var effect = new ActiveEffect(spell.CrowdControlEffect, "cc", 0, spell.CrowdControlDuration.Value, false);
                     effect.Description = spell.Description ?? string.Empty;
@@ -903,7 +961,7 @@ namespace AdventureRogueLikeForm.Logic
                         if (activeCC == effect)
                         {
                             result.Log.Add(new LogEntry(
-                                $"     → {Enemy.Name} is {spell.CrowdControlEffect} for {activeCC.TurnsLeft}t!",
+                                $"     → {Enemy.Name} is {CrowdControl.Describe(ccFamily)} ({spell.CrowdControlEffect}) for {activeCC.TurnsLeft}t!",
                                 LogLevel.CC));
                         }
                         EmitCombatEvent(result, new CombatEvent { Type = CombatEventType.StatusApplied, ActorIsPlayer = true, TargetIsPlayer = false, Spell = spell, Status = activeCC, Context = ctx });
@@ -972,14 +1030,39 @@ namespace AdventureRogueLikeForm.Logic
             result.Log.Add(new LogEntry(
                 $"\n  ─── {Enemy.Name}'s turn ───", LogLevel.EnemyAttack));
 
-            // Any CC whose family stops actions (stun, incapacitate, fear, freeze) skips the turn.
+            // Stun, incapacitate and fear skip the turn.
             var blockingCC = EnemyEffects.FirstOrDefault(e => CrowdControl.PreventsAction(e));
+            var charm = FindActiveCc(EnemyEffects, CcFamily.Charm);
 
             if (blockingCC != null)
             {
                 string state = CrowdControl.Describe(CrowdControl.GetFamily(blockingCC.Name));
                 result.Log.Add(new LogEntry(
                     $"  {Enemy.Name} is {state} ({blockingCC.Name}) and cannot act!", LogLevel.CC));
+            }
+            else if (charm != null)
+            {
+                // Charmed: the enemy hits itself (its own armor still counts).
+                int selfDamage = CalculateDamage(Enemy.Atk, isPhysical: true, Player.Level, Enemy.Def, Enemy.Def, includeVariance: false);
+                EnemyCurrentHP = Math.Max(0, EnemyCurrentHP - selfDamage);
+                result.Log.Add(new LogEntry(
+                    $"  {Enemy.Name} is charmed ({charm.Name}) and attacks itself for {selfDamage} damage!", LogLevel.CC));
+                OnDamaged(toPlayer: false, selfDamage, result.Log);
+            }
+            else if (Enemy.Style == AttackStyle.Melee && IsRooted(EnemyEffects))
+            {
+                // Root: a melee enemy can't reach you. Casters and archers still attack.
+                result.Log.Add(new LogEntry(
+                    $"  {Enemy.Name} is {RootWord(EnemyEffects)} and can't reach you!", LogLevel.CC));
+            }
+            else if (Enemy.IsCaster && HasCc(EnemyEffects, CcFamily.Silence))
+            {
+                result.Log.Add(new LogEntry($"  {Enemy.Name} is silenced and can't cast!", LogLevel.CC));
+            }
+            else if (Enemy.IsCaster && IsLockedOut(EnemyEffects, Enemy.AttackSchool))
+            {
+                result.Log.Add(new LogEntry(
+                    $"  {Enemy.Name} is locked out of {Enemy.AttackSchool} spells and can't cast!", LogLevel.CC));
             }
             else
             {
@@ -1008,8 +1091,11 @@ namespace AdventureRogueLikeForm.Logic
                     }
                 }
 
-                double dodgeChance = _scaler.GetDodgeChance(Player.Level, Player.DodgeRating);
-                if (_rng.NextDouble() < dodgeChance)
+                if (HasCc(EnemyEffects, CcFamily.Disorient) && _rng.NextDouble() < CrowdControl.DisorientMissChance)
+                {
+                    result.Log.Add(new LogEntry($"  {Enemy.Name} is disoriented and misses you!", LogLevel.Miss));
+                }
+                else if (_rng.NextDouble() < _scaler.GetDodgeChance(Player.Level, Player.DodgeRating))
                 {
                     PlayerMemory.DodgedThisTurn = true;
                     result.Log.Add(new LogEntry($"  You dodge {Enemy.Name}'s attack!", LogLevel.Dodge));
@@ -1028,6 +1114,7 @@ namespace AdventureRogueLikeForm.Logic
                         string crit = isCrit ? " ★ CRITICAL!" : "";
                         result.Log.Add(new LogEntry(
                             $"  You parry {Enemy.Name}'s attack! ({dmg} damage){crit}", LogLevel.Parry));
+                        OnDamaged(toPlayer: true, dmg, result.Log);
                         EmitCombatEvent(result, new CombatEvent { Type = CombatEventType.Parry, ActorIsPlayer = true, TargetIsPlayer = true, Amount = dmg, IsCritical = isCrit, SourceEngine = this });
                         // Log anger gained (warrior only)
                         if (Player.ResourceType == ResourceType.Anger && Player.Mana != angerBefore)
@@ -1040,8 +1127,10 @@ namespace AdventureRogueLikeForm.Logic
                         Player.Hp = Math.Max(0, Player.Hp - dmg);
                         string crit = isCrit ? " ★ CRITICAL!" : "";
                         string blockStr = blocked > 0 ? $" (🛡 {blocked} blocked)" : "";
+                        string disarmStr = IsEnemyDisarmed() ? " (disarmed — half damage)" : "";
                         result.Log.Add(new LogEntry(
-                            $"  ⚡ {Enemy.Name} attacks for {dmg} damage!{crit}{blockStr}", LogLevel.EnemyAttack));
+                            $"  ⚡ {Enemy.Name} attacks for {dmg} damage!{crit}{blockStr}{disarmStr}", LogLevel.EnemyAttack));
+                        OnDamaged(toPlayer: true, dmg, result.Log);
                         EmitCombatEvent(result, new CombatEvent { Type = CombatEventType.DamageTaken, ActorIsPlayer = false, TargetIsPlayer = true, Amount = dmg, IsCritical = isCrit, SourceEngine = this });
                         // Log anger gained (warrior only)
                         if (Player.ResourceType == ResourceType.Anger && Player.Mana != angerBefore)
@@ -1054,6 +1143,170 @@ namespace AdventureRogueLikeForm.Logic
 
             EmitCombatEvent(result, new CombatEvent { Type = CombatEventType.TurnEnd, ActorIsPlayer = false });
             _enemyActedThisRound = true;
+        }
+
+        // ── Crowd control helpers ────────────────────────────────────────
+        private static ActiveEffect? FindActiveCc(List<ActiveEffect> effects, CcFamily family)
+            => effects.FirstOrDefault(e => CrowdControl.IsActive(e) && CrowdControl.GetFamily(e.Name) == family);
+
+        private static bool HasCc(List<ActiveEffect> effects, CcFamily family)
+            => FindActiveCc(effects, family) != null;
+
+        private static bool IsRooted(List<ActiveEffect> effects)
+            => effects.Any(e => CrowdControl.IsActive(e) && CrowdControl.IsRoot(CrowdControl.GetFamily(e.Name)));
+
+        /// <summary>"frozen" for Frost Nova, "rooted" for other roots.</summary>
+        private static string RootWord(List<ActiveEffect> effects)
+            => HasCc(effects, CcFamily.Freeze) ? "frozen in place" : "rooted";
+
+        private static bool IsLockedOut(List<ActiveEffect> effects, SpellSchool school)
+            => effects.Any(e => CrowdControl.IsActive(e) &&
+                                CrowdControl.GetFamily(e.Name) == CcFamily.Interrupt &&
+                                e.LockedSchool == school);
+
+        /// <summary>Disarm only hurts enemies that use weapons, not casters.</summary>
+        private bool IsEnemyDisarmed()
+            => !Enemy.IsCaster && HasCc(EnemyEffects, CcFamily.Disarm);
+
+        /// <summary>
+        /// Why a CC stops the player from casting this spell, or null if it doesn't.
+        /// Root stops melee attacks, Silence stops magic, an interrupt locks one school.
+        /// </summary>
+        private string? GetPlayerCcBlockReason(Spell spell)
+        {
+            if (spell.IsMeleeAttack && IsRooted(PlayerEffects))
+                return $"You are {RootWord(PlayerEffects)} and can't reach {Enemy.Name} with {spell.SpellName}.";
+            if (spell.School != SpellSchool.Physical && HasCc(PlayerEffects, CcFamily.Silence))
+                return $"You are silenced and can't cast {spell.SpellName}.";
+            if (IsLockedOut(PlayerEffects, spell.School))
+                return $"You are locked out of {spell.School} spells and can't cast {spell.SpellName}.";
+            return null;
+        }
+
+        /// <summary>
+        /// Blind on the player: pick a random spell that can be cast right now.
+        /// If nothing can be cast, the player just stumbles (waits).
+        /// </summary>
+        private PlayerAction PickRandomAction(List<LogEntry> log)
+        {
+            var usable = new List<int>();
+            for (int i = 0; i < PlayerLoadout.Count; i++)
+            {
+                var spell = PlayerLoadout[i];
+                bool ready = i >= SpellCooldowns.Length || SpellCooldowns[i] <= 0;
+                if (ready && AreConditionsMet(spell, true) && Player.Mana >= spell.ResourceCost &&
+                    GetPlayerCcBlockReason(spell) == null)
+                    usable.Add(i);
+            }
+
+            if (usable.Count == 0)
+            {
+                log.Add(new LogEntry("  You are disoriented and stumble around!", LogLevel.CC));
+                return PlayerAction.Wait();
+            }
+
+            int slot = usable[_rng.Next(usable.Count)];
+            log.Add(new LogEntry(
+                $"  You are disoriented and use {PlayerLoadout[slot].SpellName} by mistake!", LogLevel.CC));
+            return PlayerAction.Cast(slot);
+        }
+
+        /// <summary>
+        /// Counterspell and other interrupts. A channel gets cut short. A caster is locked
+        /// out of its spell school. A melee enemy isn't casting, so nothing happens.
+        /// </summary>
+        private void InterruptEnemy(Spell spell, ActionContext ctx, CombatActionResult result)
+        {
+            if (IsEnemyChanneling)
+            {
+                InterruptChannel(isPlayer: false, result.Log);
+                return;
+            }
+            if (!Enemy.IsCaster)
+            {
+                result.Log.Add(new LogEntry(
+                    $"     → {Enemy.Name} isn't casting anything, so there is nothing to interrupt.", LogLevel.Dim));
+                return;
+            }
+
+            var lockout = new ActiveEffect(spell.CrowdControlEffect, "cc", 0, spell.CrowdControlDuration!.Value, false)
+            {
+                LockedSchool = Enemy.AttackSchool,
+                Description = spell.Description ?? string.Empty
+            };
+            var active = ApplyOrRefreshEffect(EnemyEffects, lockout, result.Log);
+            result.Log.Add(new LogEntry(
+                $"     → {Enemy.Name} is interrupted and locked out of {Enemy.AttackSchool} spells for {active.TurnsLeft}t!",
+                LogLevel.CC));
+            EmitCombatEvent(result, new CombatEvent { Type = CombatEventType.StatusApplied, ActorIsPlayer = true, TargetIsPlayer = false, Spell = spell, Status = active, Context = ctx });
+        }
+
+        /// <summary>
+        /// Call whenever a side takes damage. Incapacitate (Polymorph, Hex, Sleep) breaks on
+        /// any damage. Fear breaks once the target has taken 20% of its max HP.
+        /// This only marks the CC as broken; RemoveBrokenEffects takes it off later,
+        /// so it is safe to call while an effect list is being looped over.
+        /// </summary>
+        private void OnDamaged(bool toPlayer, int amount, List<LogEntry> log)
+        {
+            if (amount <= 0) return;
+
+            var effects = toPlayer ? PlayerEffects : EnemyEffects;
+            int maxHp = toPlayer ? Player.MaxHp : EnemyMaxHP;
+            int fearLimit = Math.Max(1, (int)(maxHp * CrowdControl.FearBreakPercent));
+
+            foreach (var fx in effects)
+            {
+                if (!CrowdControl.IsActive(fx) || fx.UnbreakableByDamage) continue;
+                var family = CrowdControl.GetFamily(fx.Name);
+                if (!CrowdControl.BreaksOnDamage(family)) continue;
+
+                fx.DamageTakenWhileActive += amount;
+                bool breaks = family == CcFamily.Incapacitate || fx.DamageTakenWhileActive >= fearLimit;
+                if (!breaks) continue;
+
+                fx.Broken = true;
+                fx.TurnsLeft = 0;
+                string who = toPlayer ? "your" : $"{Enemy.Name}'s";
+                log.Add(new LogEntry($"  💥 The damage breaks {who} {fx.Name}!", LogLevel.CC));
+            }
+        }
+
+        /// <summary>Takes broken CC off both sides and tells listeners (e.g. Hex cleans up).</summary>
+        private void RemoveBrokenEffects(CombatActionResult result)
+        {
+            foreach (bool playerSide in new[] { true, false })
+            {
+                var effects = playerSide ? PlayerEffects : EnemyEffects;
+                foreach (var fx in effects.Where(e => e.Broken).ToList())
+                {
+                    effects.Remove(fx);
+                    EmitCombatEvent(result, new CombatEvent { Type = CombatEventType.StatusConsumed, ActorIsPlayer = playerSide, TargetIsPlayer = playerSide, Status = fx });
+                }
+            }
+        }
+
+        /// <summary>
+        /// Like Polymorph in WoW: an incapacitated target heals 10% of its max HP
+        /// at the end of each round, so you can't just sheep it and walk away for free.
+        /// </summary>
+        private void HealIncapacitated(CombatActionResult result)
+        {
+            var mine = FindActiveCc(PlayerEffects, CcFamily.Incapacitate);
+            if (mine != null && Player.Hp > 0 && Player.Hp < Player.MaxHp)
+            {
+                int heal = Math.Max(1, (int)(Player.MaxHp * CrowdControl.IncapacitateHealPercent));
+                Player.Hp = Math.Min(Player.MaxHp, Player.Hp + heal);
+                result.Log.Add(new LogEntry($"  💚 You recover {heal} HP while incapacitated ({mine.Name}).", LogLevel.Heal));
+            }
+
+            var theirs = FindActiveCc(EnemyEffects, CcFamily.Incapacitate);
+            if (theirs != null && EnemyCurrentHP > 0 && EnemyCurrentHP < EnemyMaxHP)
+            {
+                int heal = Math.Max(1, (int)(EnemyMaxHP * CrowdControl.IncapacitateHealPercent));
+                EnemyCurrentHP = Math.Min(EnemyMaxHP, EnemyCurrentHP + heal);
+                result.Log.Add(new LogEntry($"  💚 {Enemy.Name} recovers {heal} HP while incapacitated ({theirs.Name}).", LogLevel.Heal));
+            }
         }
 
         // ── Private helpers ──────────────────────────────────────────────
@@ -1124,6 +1377,10 @@ namespace AdventureRogueLikeForm.Logic
                 if (Player.Hp <= 0 || EnemyCurrentHP <= 0)
                     break;
 
+                // Broken CC is removed after the tick phase (RemoveBrokenEffects).
+                if (fx.Broken)
+                    continue;
+
                 if (fx.Type == "dot")
                 {
                     var tickEvt = new CombatEvent
@@ -1153,6 +1410,7 @@ namespace AdventureRogueLikeForm.Logic
                         log.Add(new LogEntry(
                             $"  🔥 {fx.Name}{stackInfo}: you take {dot} damage. ({Player.Hp}/{Player.MaxHp} HP)",
                             LogLevel.DoT));
+                        OnDamaged(toPlayer: true, dot, log);
                     }
                     else
                     {
@@ -1160,6 +1418,7 @@ namespace AdventureRogueLikeForm.Logic
                         log.Add(new LogEntry(
                             $"  🔥 {fx.Name}{stackInfo}: {Enemy.Name} takes {dot} damage. ({EnemyCurrentHP}/{EnemyMaxHP} HP)",
                             LogLevel.DoT));
+                        OnDamaged(toPlayer: false, dot, log);
 
                         // Leech heals from your DoTs too.
                         int leechHeal = GetLeechHealing(dot);
@@ -1207,6 +1466,7 @@ namespace AdventureRogueLikeForm.Logic
 
             foreach (var fx in toRemove)
             {
+                if (fx.Broken) continue;   // RemoveBrokenEffects takes care of it
                 effects.Remove(fx);
                 log.Add(new LogEntry($"  {fx.Name} fades.", LogLevel.Dim));
                 EmitCombatEvent(result, new CombatEvent { Type = CombatEventType.StatusConsumed, ActorIsPlayer = affectsPlayer, TargetIsPlayer = affectsPlayer, Status = fx });
@@ -1353,6 +1613,7 @@ namespace AdventureRogueLikeForm.Logic
         public void ApplyDamageToEnemy(int amount)
         {
             EnemyCurrentHP = Math.Max(0, EnemyCurrentHP - amount);
+            OnDamaged(toPlayer: false, amount, GritPendingLog);
         }
 
         private void ReduceCooldownForSpell(string targetSpellId, int amount)
@@ -1387,10 +1648,10 @@ namespace AdventureRogueLikeForm.Logic
                     ReferenceEquals(effectList, EnemyEffects) ? _enemyCcDr :
                     ReferenceEquals(effectList, PlayerEffects) ? _playerCcDr : null;
 
-                if (dr != null && CrowdControl.PreventsAction(family))
+                if (dr != null && CrowdControl.HasDiminishingReturns(family))
                 {
                     int baseTurns = newEffect.TurnsLeft;
-                    int turns = dr.Apply(family, baseTurns, TurnCount);
+                    int turns = dr.Apply(CrowdControl.DrCategory(family), baseTurns, TurnCount);
                     string who = ReferenceEquals(effectList, EnemyEffects) ? Enemy.Name : "You";
                     if (turns <= 0)
                     {
@@ -1414,11 +1675,12 @@ namespace AdventureRogueLikeForm.Logic
                 bool targetAlreadyActed =
                     (ReferenceEquals(effectList, EnemyEffects) && _enemyActedThisRound) ||
                     (ReferenceEquals(effectList, PlayerEffects) && _playerActedThisRound);
-                if (targetAlreadyActed && CrowdControl.PreventsAction(family))
+                if (targetAlreadyActed && family != CcFamily.Slow)
                     newEffect.SkipNextTick = true;
             }
 
-            var existing = effectList.FirstOrDefault(e =>
+            // A broken CC is on its way out, so a fresh one is added instead of refreshing it.
+            var existing = effectList.FirstOrDefault(e => !e.Broken &&
                 string.Equals(e.Name, newEffect.Name, StringComparison.OrdinalIgnoreCase));
 
             if (existing != null)
@@ -1426,6 +1688,7 @@ namespace AdventureRogueLikeForm.Logic
                 existing.TurnsLeft = Math.Max(existing.TurnsLeft, newEffect.TurnsLeft);
                 existing.Magnitude = newEffect.Magnitude;
                 existing.SkipNextTick |= newEffect.SkipNextTick;
+                existing.LockedSchool = newEffect.LockedSchool ?? existing.LockedSchool;
 
                 // Ramping DoTs (Bane of Agony) keep their stacks; re-casting only refreshes.
                 if (existing.RampsEachTick)
@@ -1532,6 +1795,8 @@ namespace AdventureRogueLikeForm.Logic
         private int ComputeEnemyDamage(out bool isCrit, out int blockedAmount, bool canBeBlocked)
         {
             int baseDmg = Enemy.Atk + _rng.Next(EnemyAtkVarianceMin, EnemyAtkVarianceMax);
+            if (IsEnemyDisarmed())
+                baseDmg = Math.Max(1, baseDmg / 2);   // Disarm: weapon hits deal half damage
             blockedAmount = 0;
 
             // Apply armor/block modifiers from active player buff/debuff effects
