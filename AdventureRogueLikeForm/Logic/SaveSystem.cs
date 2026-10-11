@@ -323,7 +323,7 @@ namespace AdventureRogueLikeForm.Logic
             };
         }
 
-        private static CharacterStateDto CaptureCharacter(Character c)
+        internal static CharacterStateDto CaptureCharacter(Character c)
         {
             DebugLogger.Log();
             var bag = new List<ItemStackDto>();
@@ -339,6 +339,18 @@ namespace AdventureRogueLikeForm.Logic
                         Quantity = 1,
                         MaxStack = 1,
                         IsStackable = false,
+                    });
+                }
+                else if (c.Bag[i] is ConsumableItem potion)
+                {
+                    bag.Add(new ItemStackDto
+                    {
+                        SlotIndex = i,
+                        ItemType = "Consumable",
+                        ItemId = potion.ItemName,
+                        Quantity = potion.StackCount,
+                        MaxStack = potion.MaxStack,
+                        IsStackable = true,
                     });
                 }
             }
@@ -415,7 +427,7 @@ namespace AdventureRogueLikeForm.Logic
                 dto.RunActive);
         }
 
-        private static Character HydrateCharacter(CharacterStateDto dto, List<Spell> allSpells)
+        internal static Character HydrateCharacter(CharacterStateDto dto, List<Spell> allSpells)
         {
             DebugLogger.Log();
             var c = new Character
@@ -474,6 +486,15 @@ namespace AdventureRogueLikeForm.Logic
                     if (gear != null)
                         c.Bag.Add(gear);
                 }
+                else if (entry.ItemType == "Consumable")
+                {
+                    var potion = ConsumableDefinitions.CreateByName(entry.ItemId);
+                    if (potion != null && entry.Quantity > 0)
+                    {
+                        potion.StackCount = entry.Quantity;
+                        c.Bag.Add(potion);
+                    }
+                }
             }
 
             c.EquippedGear = new List<GearItem>();
@@ -492,6 +513,10 @@ namespace AdventureRogueLikeForm.Logic
                 .ToList();
 
             c.ClassSpells = allSpells.Where(s => s.SpellClass == c.ClassType).ToList();
+
+            // Recompute Attack/Spell Power so saves made before a formula change
+            // (e.g. Dexterity → Attack Power) pick up the current rules.
+            c.UpdateCombatStats();
 
             return c;
         }

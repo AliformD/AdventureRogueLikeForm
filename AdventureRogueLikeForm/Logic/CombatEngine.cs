@@ -272,12 +272,13 @@ namespace AdventureRogueLikeForm.Logic
 
                 // Stun for 2 turns
                 var stun = new ActiveEffect("Interrupted Stun", "cc", 0, 2, isBuff: false);
-                ApplyOrRefreshEffect(PlayerEffects, stun, log);
+                var appliedStun = ApplyOrRefreshEffect(PlayerEffects, stun, log);
 
                 // Lose 50% resource
                 int loss = Player.Mana / 2;
                 Player.Mana -= loss;
-                log.Add(new LogEntry($"  Channel interrupted! Stunned 2 turns, lost {loss} {Player.ResourceName.ToLower()}!", LogLevel.CC));
+                string stunText = appliedStun.TurnsLeft > 0 ? $" Stunned {appliedStun.TurnsLeft} turns." : "";
+                log.Add(new LogEntry($"  Channel interrupted!{stunText} Lost {loss} {Player.ResourceName.ToLower()}!", LogLevel.CC));
                 return spell;
             }
             else
@@ -292,18 +293,31 @@ namespace AdventureRogueLikeForm.Logic
 
                 // Stun for 2 turns
                 var stun = new ActiveEffect("Interrupted Stun", "cc", 0, 2, isBuff: false);
-                ApplyOrRefreshEffect(EnemyEffects, stun, log);
+                var appliedStun = ApplyOrRefreshEffect(EnemyEffects, stun, log);
 
                 // Lose 50% resource
                 int loss = EnemyCurrentResource / 2;
                 EnemyCurrentResource -= loss;
-                log.Add(new LogEntry($"  {Enemy.Name}'s channel interrupted! Stunned 2 turns, lost {loss} resource!", LogLevel.CC));
+                string stunText = appliedStun.TurnsLeft > 0 ? $" Stunned {appliedStun.TurnsLeft} turns." : "";
+                log.Add(new LogEntry($"  {Enemy.Name}'s channel interrupted!{stunText} Lost {loss} resource!", LogLevel.CC));
                 return spell;
             }
         }
 
         // Internal RNG shared across the engine.
-        private readonly Random _rng = new Random();
+        private readonly Random _rng;
+
+        public CombatEngine() : this(new Random()) { }
+
+        /// <summary>Lets tests pass in a fixed Random so rolls are predictable.</summary>
+        internal CombatEngine(Random rng)
+        {
+            _rng = rng;
+        }
+
+        // Diminishing returns on crowd control, one tracker per side.
+        private readonly CcDiminishingReturns _playerCcDr = new();
+        private readonly CcDiminishingReturns _enemyCcDr = new();
 
         // Event dispatcher for modular listener-based mechanics.
         private readonly CombatEventDispatcher _dispatcher = new();
@@ -342,6 +356,8 @@ namespace AdventureRogueLikeForm.Logic
             PlayerMemory = new CombatMemory();
             EnemyMemory = new CombatMemory();
             _forcedPhase1ThisRound = false;
+            _playerCcDr.Clear();
+            _enemyCcDr.Clear();
 
             // Initialize Shaman totem manager if applicable
             TotemManager = player.ResourceType == ResourceType.Mana ? new ShamanTotemManager() : null;
@@ -664,13 +680,16 @@ namespace AdventureRogueLikeForm.Logic
                     var effect = new ActiveEffect(spell.CrowdControlEffect, "cc", 0, spell.CrowdControlDuration.Value, false);
                     effect.Description = spell.Description ?? string.Empty;
                     var activeCC = ApplyOrRefreshEffect(EnemyEffects, effect, result.Log);
-                    if (activeCC == effect)
+                    if (activeCC.TurnsLeft > 0)
                     {
-                        result.Log.Add(new LogEntry(
-                            $"     → {Enemy.Name} is {spell.CrowdControlEffect} for {spell.CrowdControlDuration}t!",
-                            LogLevel.CC));
+                        if (activeCC == effect)
+                        {
+                            result.Log.Add(new LogEntry(
+                                $"     → {Enemy.Name} is {spell.CrowdControlEffect} for {activeCC.TurnsLeft}t!",
+                                LogLevel.CC));
+                        }
+                        EmitCombatEvent(result, new CombatEvent { Type = CombatEventType.StatusApplied, ActorIsPlayer = true, TargetIsPlayer = false, Spell = spell, Status = activeCC, Context = ctx });
                     }
-                    EmitCombatEvent(result, new CombatEvent { Type = CombatEventType.StatusApplied, ActorIsPlayer = true, TargetIsPlayer = false, Spell = spell, Status = activeCC, Context = ctx });
                 }
 
                 // SpellCastCompleted — DoT listener handles DoT application from here
@@ -734,8 +753,13 @@ namespace AdventureRogueLikeForm.Logic
             EmitCombatEvent(result, new CombatEvent { Type = CombatEventType.TurnStart, ActorIsPlayer = true });
             PlayerMemory.StartTurn();
 
+            // A slowed (snared) enemy has half speed, so it is easier to run from.
+            bool enemySlowed = EnemyEffects.Any(e =>
+                e.Type == "cc" && e.TurnsLeft > 0 && CrowdControl.GetFamily(e.Name) == CcFamily.Slow);
+            float enemySpeed = enemySlowed ? Enemy.Spd / 2f : Enemy.Spd;
+
             float fleeChance = Math.Clamp(
-                0.4f + (Player.EffectiveSpeed - Enemy.Spd) * 0.01f, 0.15f, 0.75f);
+                0.4f + (Player.EffectiveSpeed - enemySpeed) * 0.01f, 0.15f, 0.75f);
 
             if (_rng.NextDouble() < fleeChance)
             {
@@ -750,6 +774,11 @@ namespace AdventureRogueLikeForm.Logic
             }
 
             EmitCombatEvent(result, new CombatEvent { Type = CombatEventType.TurnEnd, ActorIsPlayer = true });
+
+            // A failed flee still uses up your turn, so run the normal end-of-turn step
+            // (effects tick, and the round ends if you are the slower side).
+            if (!result.Fled)
+                ApplyPostActionChecks(result, PlayerEffects, isPlayerEffects: true);
             return result;
         }
 
@@ -765,15 +794,14 @@ namespace AdventureRogueLikeForm.Logic
             result.Log.Add(new LogEntry(
                 $"\n  T{TurnCount + 1} ─── {Enemy.Name}'s turn ───", LogLevel.EnemyAttack));
 
-            // TODO: Migrate to listener — enemy stun check
-            bool stunned = EnemyEffects.Any(e => e.Type == "cc" &&
-                (e.Name == "Stun" || e.Name == "Incapacitate" || e.Name == "Knockdown" ||
-                 e.Name == "Hex" || e.Name == "Frozen" || e.Name == "Paralyzed"));
+            // Any CC whose family stops actions (stun, incapacitate, fear, freeze) skips the turn.
+            var blockingCC = EnemyEffects.FirstOrDefault(e => CrowdControl.PreventsAction(e));
 
-            if (stunned)
+            if (blockingCC != null)
             {
+                string state = CrowdControl.Describe(CrowdControl.GetFamily(blockingCC.Name));
                 result.Log.Add(new LogEntry(
-                    $"  {Enemy.Name} is stunned and cannot act!", LogLevel.CC));
+                    $"  {Enemy.Name} is {state} ({blockingCC.Name}) and cannot act!", LogLevel.CC));
             }
             else
             {
@@ -829,12 +857,13 @@ namespace AdventureRogueLikeForm.Logic
                     }
                     else
                     {
-                        int dmg = ComputeEnemyDamage(out bool isCrit);
+                        int dmg = ComputeEnemyDamage(out bool isCrit, out int blocked, canBeBlocked: true);
                         int angerBefore = Player.Mana;
                         Player.Hp = Math.Max(0, Player.Hp - dmg);
                         string crit = isCrit ? " ★ CRITICAL!" : "";
+                        string blockStr = blocked > 0 ? $" (🛡 {blocked} blocked)" : "";
                         result.Log.Add(new LogEntry(
-                            $"  ⚡ {Enemy.Name} attacks for {dmg} damage!{crit}", LogLevel.EnemyAttack));
+                            $"  ⚡ {Enemy.Name} attacks for {dmg} damage!{crit}{blockStr}", LogLevel.EnemyAttack));
                         EmitCombatEvent(result, new CombatEvent { Type = CombatEventType.DamageTaken, ActorIsPlayer = false, TargetIsPlayer = true, Amount = dmg, IsCritical = isCrit, SourceEngine = this });
                         // Log anger gained (warrior only)
                         if (Player.ResourceType == ResourceType.Anger && Player.Mana != angerBefore)
@@ -1168,6 +1197,37 @@ namespace AdventureRogueLikeForm.Logic
             ActiveEffect newEffect,
             List<LogEntry> log)
         {
+            // Diminishing returns: repeated CC of the same family gets shorter, then immune.
+            if (newEffect.Type == "cc")
+            {
+                var family = CrowdControl.GetFamily(newEffect.Name);
+                CcDiminishingReturns? dr =
+                    ReferenceEquals(effectList, EnemyEffects) ? _enemyCcDr :
+                    ReferenceEquals(effectList, PlayerEffects) ? _playerCcDr : null;
+
+                if (dr != null && CrowdControl.PreventsAction(family))
+                {
+                    int baseTurns = newEffect.TurnsLeft;
+                    int turns = dr.Apply(family, baseTurns, TurnCount);
+                    string who = ReferenceEquals(effectList, EnemyEffects) ? Enemy.Name : "You";
+                    if (turns <= 0)
+                    {
+                        newEffect.TurnsLeft = 0;
+                        log.Add(new LogEntry(
+                            $"  ✗ {who} {(who == "You" ? "are" : "is")} immune to {newEffect.Name} (diminishing returns).",
+                            LogLevel.CC));
+                        return newEffect;   // not added
+                    }
+                    if (turns < baseTurns)
+                    {
+                        log.Add(new LogEntry(
+                            $"  ↓ Diminishing returns: {newEffect.Name} lasts {turns}t instead of {baseTurns}t.",
+                            LogLevel.CC));
+                    }
+                    newEffect.TurnsLeft = turns;
+                }
+            }
+
             var existing = effectList.FirstOrDefault(e =>
                 string.Equals(e.Name, newEffect.Name, StringComparison.OrdinalIgnoreCase));
 
@@ -1263,8 +1323,18 @@ namespace AdventureRogueLikeForm.Logic
         }
 
         private int ComputeEnemyDamage(out bool isCrit)
+            => ComputeEnemyDamage(out isCrit, out _, canBeBlocked: false);
+
+        /// <summary>
+        /// Enemy melee damage against the player.
+        /// When canBeBlocked is true, the player may block: a block subtracts
+        /// the block value from the raw hit before armor, like a shield in WoW.
+        /// Blocked hits cannot crit.
+        /// </summary>
+        private int ComputeEnemyDamage(out bool isCrit, out int blockedAmount, bool canBeBlocked)
         {
             int baseDmg = Enemy.Atk + _rng.Next(EnemyAtkVarianceMin, EnemyAtkVarianceMax);
+            blockedAmount = 0;
 
             // Apply armor/block modifiers from active player buff/debuff effects
             int effectiveArmor = Player.Armor;
@@ -1283,6 +1353,15 @@ namespace AdventureRogueLikeForm.Logic
             effectiveArmor = Math.Max(0, effectiveArmor);
             effectiveBlock = Math.Max(0, effectiveBlock);
 
+            // ── Shield block: chance to subtract a flat amount from the raw hit ──
+            if (canBeBlocked && effectiveBlock > 0 &&
+                _rng.NextDouble() < GetBlockChance(Player.Level, effectiveBlock))
+            {
+                int blockValue = GetBlockValue(effectiveBlock, Player.Strength);
+                blockedAmount = Math.Min(baseDmg, blockValue);
+                baseDmg -= blockedAmount;
+            }
+
             int dmg = CalculateDamage(
                 baseDmg,
                 isPhysical: true,
@@ -1299,10 +1378,24 @@ namespace AdventureRogueLikeForm.Logic
             bool bulwarkActive = PlayerEffects.Any(e =>
                 string.Equals(e.Name, "Bulwark Shield", StringComparison.OrdinalIgnoreCase) &&
                 e.TurnsLeft > 0);
-            isCrit = !bulwarkActive && _rng.Next(100) < EnemyCritChance;
+            isCrit = !bulwarkActive && blockedAmount == 0 && _rng.Next(100) < EnemyCritChance;
             if (isCrit) dmg = (int)(dmg * EnemyCritMultiplier);
             return dmg;
         }
+
+        /// <summary>
+        /// Chance to block a physical hit. Uses the Block rating scaler, halved,
+        /// so it tops out at 30%.
+        /// </summary>
+        internal static double GetBlockChance(int level, int blockRating)
+            => _scaler.GetBlockMitigation(level, blockRating) * 0.5;
+
+        /// <summary>
+        /// How much damage one block soaks: a quarter of Block rating plus a tenth
+        /// of Strength (Classic WoW: Strength also makes blocks bigger).
+        /// </summary>
+        internal static int GetBlockValue(int blockRating, int strength)
+            => Math.Max(0, blockRating / 4 + strength / 10);
 
         private int CalculateDamage(
             int baseDamage,

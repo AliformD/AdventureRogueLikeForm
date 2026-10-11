@@ -45,6 +45,17 @@ namespace AdventureRogueLikeForm.Logic
             },
         };
 
+        /// <summary>
+        /// Makes a fresh copy of a potion by its name (used when loading a save).
+        /// Returns null if no potion has that name.
+        /// </summary>
+        public static ConsumableItem? CreateByName(string itemName)
+        {
+            var template = PotionTemplates.FirstOrDefault(p =>
+                string.Equals(p.ItemName, itemName, System.StringComparison.OrdinalIgnoreCase));
+            return template?.Clone();
+        }
+
         public static List<ConsumableItem> GetAvailablePotions(int playerLevel)
         {
             return PotionTemplates.Where(p => playerLevel >= p.MinPlayerLevel).ToList();
