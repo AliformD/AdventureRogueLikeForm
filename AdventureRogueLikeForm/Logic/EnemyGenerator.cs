@@ -226,6 +226,14 @@ namespace AdventureRogueLikeForm.Logic
         public int Spd;
         public bool IsElite;
 
+        /// <summary>Melee, ranged or caster, based on the enemy's class.</summary>
+        public AttackStyle Style => CrowdControl.GetAttackStyle(Class);
+
+        /// <summary>The school of this enemy's attacks (Physical unless it is a caster).</summary>
+        public SpellSchool AttackSchool => CrowdControl.GetAttackSchool(Class);
+
+        public bool IsCaster => Style == AttackStyle.Caster;
+
         public Enemy(string name, string @class, string type, int hp, int atk, int def, int spd, bool isElite)
         {
             DebugLogger.Log();

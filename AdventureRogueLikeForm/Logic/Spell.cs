@@ -1,9 +1,14 @@
 ﻿using Newtonsoft.Json;
+using Newtonsoft.Json.Converters;
 using System;
 using System.Collections.Generic;
 
 namespace AdventureRogueLikeForm.Logic
 {
+    /// <summary>The magic school of a spell, like in WoW. Silence and interrupts check this.</summary>
+    [JsonConverter(typeof(StringEnumConverter))]
+    public enum SpellSchool { Physical, Holy, Fire, Nature, Frost, Shadow, Arcane }
+
     public class SpellEffectData
     {
         public string EffectType { get; set; } = ""; // e.g. StatBuff, StatDebuff, ExecuteBonus, ResourceRestore
@@ -45,6 +50,8 @@ namespace AdventureRogueLikeForm.Logic
         public string SpellClass { get; set; } = default!;
         public string SpellType { get; set; } = default!;
         public string SpellRange { get; set; } = default!; // Melee or Ranged
+        /// <summary>Spell school (Fire, Frost, Shadow…). Physical for weapon attacks.</summary>
+        public SpellSchool School { get; set; } = SpellSchool.Physical;
         public string Description { get; set; } = default!;
         public int Cooldown { get; set; }
         public int ManaCost { get; set; }
@@ -165,6 +172,17 @@ namespace AdventureRogueLikeForm.Logic
 
 
         }
+
+        /// <summary>
+        /// True for a melee attack that needs you to reach the target.
+        /// A rooted player can't use these. Melee buffs and totems still work.
+        /// </summary>
+        [JsonIgnore]
+        public bool IsMeleeAttack =>
+            string.Equals(SpellRange, "Melee", StringComparison.OrdinalIgnoreCase) &&
+            !IsSelfCast &&
+            ((Damage ?? 0) > 0 || string.Equals(SpellType, "Damage", StringComparison.OrdinalIgnoreCase) ||
+             !string.IsNullOrEmpty(CrowdControlEffect));
 
         public string GetStableKey()
         {

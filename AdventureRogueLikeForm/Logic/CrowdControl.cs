@@ -12,11 +12,20 @@ namespace AdventureRogueLikeForm.Logic
     {
         None,
         Stun,           // Stun, Knockdown, Paralyzed — lose your turn
-        Incapacitate,   // Polymorph, Hex, Sleep, Sap — lose your turn
-        Fear,           // Fear, Horror — lose your turn
-        Freeze,         // Freeze, Frozen — lose your turn
-        Slow            // Snare, Daze — can still act, but slower
+        Incapacitate,   // Polymorph, Hex, Sleep, Sap — lose your turn, breaks on any damage
+        Fear,           // Fear, Horror — lose your turn, breaks after enough damage
+        Freeze,         // Frozen (Frost Nova) — a root that also counts as "frozen"
+        Slow,           // Snare, Daze — can still act, but slower
+        Root,           // Root, Entangling Roots — melee can't reach, casters are fine
+        Silence,        // Silence, Spell Lock — no magic, physical attacks still work
+        Disarm,         // Disarm — physical damage halved
+        Disorient,      // Blind, Scatter Shot — random move and 25% extra miss
+        Charm,          // Charm, Mind Control — attacks itself
+        Interrupt       // Counterspell — locked out of one spell school
     }
+
+    /// <summary>How an enemy attacks. Decides which CC stops it (root vs silence).</summary>
+    public enum AttackStyle { Melee, Ranged, Caster }
 
     /// <summary>
     /// Shared rules for crowd control: which family an effect belongs to,
@@ -41,6 +50,7 @@ namespace AdventureRogueLikeForm.Logic
             ["Hex"]              = CcFamily.Incapacitate,
             ["Sleep"]            = CcFamily.Incapacitate,
             ["Sap"]              = CcFamily.Incapacitate,
+            ["Freezing Trap"]    = CcFamily.Incapacitate,
 
             ["Fear"]             = CcFamily.Fear,
             ["Horror"]           = CcFamily.Fear,
@@ -51,7 +61,40 @@ namespace AdventureRogueLikeForm.Logic
             ["Snare"]            = CcFamily.Slow,
             ["Daze"]             = CcFamily.Slow,
             ["Slow"]             = CcFamily.Slow,
+
+            ["Root"]             = CcFamily.Root,
+            ["Rooted"]           = CcFamily.Root,
+            ["Entangling Roots"] = CcFamily.Root,
+            ["Net"]              = CcFamily.Root,
+
+            ["Silence"]          = CcFamily.Silence,
+            ["Spell Lock"]       = CcFamily.Silence,
+
+            ["Disarm"]           = CcFamily.Disarm,
+            ["Dismantle"]        = CcFamily.Disarm,
+
+            ["Disorient"]        = CcFamily.Disorient,
+            ["Blind"]            = CcFamily.Disorient,
+            ["Scatter Shot"]     = CcFamily.Disorient,
+
+            ["Charm"]            = CcFamily.Charm,
+            ["Seduction"]        = CcFamily.Charm,
+            ["Mind Control"]     = CcFamily.Charm,
+
+            ["Interrupt"]        = CcFamily.Interrupt,
+            ["Counterspell"]     = CcFamily.Interrupt,
+            ["Counter Spell"]    = CcFamily.Interrupt,
+            ["Lockout"]          = CcFamily.Interrupt,
         };
+
+        /// <summary>A Fear breaks once the target has taken this share of its max HP.</summary>
+        public const double FearBreakPercent = 0.20;
+
+        /// <summary>Share of max HP healed each round while incapacitated (like Polymorph).</summary>
+        public const double IncapacitateHealPercent = 0.10;
+
+        /// <summary>Extra miss chance while disoriented (Blind).</summary>
+        public const double DisorientMissChance = 0.25;
 
         /// <summary>
         /// Returns the CC family for an effect name. Unknown CC names count as
@@ -63,14 +106,56 @@ namespace AdventureRogueLikeForm.Logic
             return FamilyByName.TryGetValue(effectName, out var family) ? family : CcFamily.Stun;
         }
 
-        /// <summary>True when this family makes the target lose its turn.</summary>
+        /// <summary>True when this family makes the target lose its whole turn.</summary>
         public static bool PreventsAction(CcFamily family)
             => family == CcFamily.Stun || family == CcFamily.Incapacitate ||
-               family == CcFamily.Fear || family == CcFamily.Freeze;
+               family == CcFamily.Fear;
 
         /// <summary>True when an active effect makes the target lose its turn.</summary>
         public static bool PreventsAction(ActiveEffect fx)
-            => fx.Type == "cc" && fx.TurnsLeft > 0 && PreventsAction(GetFamily(fx.Name));
+            => IsActive(fx) && PreventsAction(GetFamily(fx.Name));
+
+        /// <summary>True for a CC effect that is still running (not faded or broken).</summary>
+        public static bool IsActive(ActiveEffect fx)
+            => fx.Type == "cc" && fx.TurnsLeft > 0 && !fx.Broken;
+
+        /// <summary>Root and Freeze both hold the target in place.</summary>
+        public static bool IsRoot(CcFamily family)
+            => family == CcFamily.Root || family == CcFamily.Freeze;
+
+        /// <summary>True when this family has WoW-style diminishing returns.
+        /// Slows and interrupts don't.</summary>
+        public static bool HasDiminishingReturns(CcFamily family)
+            => family != CcFamily.None && family != CcFamily.Slow && family != CcFamily.Interrupt;
+
+        /// <summary>The DR group a family counts toward. Freeze shares the Root group, like WoW.</summary>
+        public static CcFamily DrCategory(CcFamily family)
+            => family == CcFamily.Freeze ? CcFamily.Root : family;
+
+        /// <summary>True when damage can break this family (unless the effect is unbreakable).</summary>
+        public static bool BreaksOnDamage(CcFamily family)
+            => family == CcFamily.Incapacitate || family == CcFamily.Fear;
+
+        /// <summary>
+        /// Works out if an enemy class fights in melee, at range, or with spells.
+        /// </summary>
+        public static AttackStyle GetAttackStyle(string enemyClass) => enemyClass switch
+        {
+            "Shaman" or "Mage" or "Cleric" or "Necromancer" or "Druid" or "Sorcerer" => AttackStyle.Caster,
+            "Archer" or "Hunter" => AttackStyle.Ranged,
+            _ => AttackStyle.Melee
+        };
+
+        /// <summary>The spell school an enemy's attacks use. Non-casters hit with Physical.</summary>
+        public static SpellSchool GetAttackSchool(string enemyClass) => enemyClass switch
+        {
+            "Shaman" or "Druid" => SpellSchool.Nature,
+            "Mage"              => SpellSchool.Frost,
+            "Cleric"            => SpellSchool.Holy,
+            "Necromancer"       => SpellSchool.Shadow,
+            "Sorcerer"          => SpellSchool.Arcane,
+            _                   => SpellSchool.Physical
+        };
 
         /// <summary>
         /// WoW-style diminishing returns: 1st CC full length, 2nd half, 3rd quarter,
@@ -96,6 +181,12 @@ namespace AdventureRogueLikeForm.Logic
             CcFamily.Fear         => "feared",
             CcFamily.Freeze       => "frozen",
             CcFamily.Slow         => "slowed",
+            CcFamily.Root         => "rooted",
+            CcFamily.Silence      => "silenced",
+            CcFamily.Disarm       => "disarmed",
+            CcFamily.Disorient    => "disoriented",
+            CcFamily.Charm        => "charmed",
+            CcFamily.Interrupt    => "locked out",
             _                     => "stunned"
         };
     }
