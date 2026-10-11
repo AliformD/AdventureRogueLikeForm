@@ -38,7 +38,14 @@ namespace AdventureRogueLikeForm.Logic.Listeners
                 $"{spell.SpellName} DoT", "dot", dotDmg,
                 spell.DotDamageDuration.Value, false);
 
-            if (spell.IsDotStackable && spell.MaxDotStackSize.HasValue)
+            if (spell.DotRampsEachTick)
+            {
+                // Ramping DoT: starts at 1 stack and gains one each tick, up to the cap.
+                // Re-casting refreshes the duration but keeps the stacks.
+                effect.RampsEachTick = true;
+                effect.MaxStacks = spell.MaxDotStackSize ?? spell.DotDamageDuration.Value;
+            }
+            else if (spell.IsDotStackable && spell.MaxDotStackSize.HasValue)
                 effect.MaxStacks = spell.MaxDotStackSize.Value;
 
             effect.Description = spell.Description ?? string.Empty;

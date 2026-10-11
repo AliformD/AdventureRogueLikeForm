@@ -57,7 +57,7 @@ public class Phase1FixTests
         var engine = StartFight(player, MakeEnemy());
         engine.ApplyOrRefreshEffect(engine.EnemyEffects, new ActiveEffect(ccName, "cc", 0, 2, false), new List<LogEntry>());
 
-        engine.ExecuteEnemyTurn();
+        engine.ExecuteRound(PlayerAction.Wait());
 
         Assert.Equal(100, player.Hp);
     }
@@ -69,7 +69,7 @@ public class Phase1FixTests
         var engine = StartFight(player, MakeEnemy());
         engine.ApplyOrRefreshEffect(engine.EnemyEffects, new ActiveEffect("Snare", "cc", 0, 2, false), new List<LogEntry>());
 
-        engine.ExecuteEnemyTurn();
+        engine.ExecuteRound(PlayerAction.Wait());
 
         Assert.True(player.Hp < 100);
     }
@@ -180,17 +180,20 @@ public class Phase1FixTests
     // ── 3. Failed flee ──────────────────────────────────────────────
 
     [Fact]
-    public void FailedFlee_RunsEndOfTurn_TicksEffectsAndEndsRound()
+    public void FailedFlee_StillPlaysTheRound_TicksEffectsAndEndsRound()
     {
         var player = MakePlayer(hp: 50);
-        player.Speed = 0;   // slower than the enemy, so the player acts second
+        player.Speed = 0;
         var engine = StartFight(player, MakeEnemy(spd: 10), new FixedRandom(0.99)); // 0.99 = flee always fails
-        engine.PlayerEffects.Add(new ActiveEffect("Test HoT", "hot", 5, 3, true));
+        var hot = new ActiveEffect("Test HoT", "hot", 5, 3, true);
+        engine.PlayerEffects.Add(hot);
 
-        var result = engine.ExecutePlayerFlee();
+        var result = engine.ExecuteRound(PlayerAction.Flee());
 
         Assert.False(result.Fled);
-        Assert.Equal(55, player.Hp);          // HoT ticked
+        Assert.Contains(result.Log, e => e.Text.Contains("failed to flee"));
+        Assert.Contains(result.Log, e => e.Text.Contains("Test HoT") && e.Text.Contains("healed"));
+        Assert.Equal(2, hot.TurnsLeft);       // HoT ticked once
         Assert.Equal(1, engine.TurnCount);    // round ended
     }
 
@@ -205,7 +208,7 @@ public class Phase1FixTests
         // 0.0 rolls: no dodge/parry (player has none), block always succeeds.
         var engine = StartFight(player, MakeEnemy(atk: 20), new FixedRandom(0.0));
 
-        engine.ExecuteEnemyTurn();
+        engine.ExecuteRound(PlayerAction.Wait());
 
         int raw = 20 - 5;   // Atk + lowest variance roll
         int blockValue = CombatEngine.GetBlockValue(40, 20);

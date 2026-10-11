@@ -454,17 +454,13 @@ namespace AdventureRogueLikeForm
             if (enemy.IsElite) LogMessage($"   ⚠ ELITE ENEMY!", COL_GOLD_LIGHT);
             LogMessage($"━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━", COL_BORDER);
 
-            if (!_engine.PlayerGoesFirst)
-            {
-                LogMessage($"   {enemy.Name} is faster — enemy goes first!", COL_RED_LIGHT);
-                SetPlayerInputEnabled(false);
-                DelayThenRunEnemy(1200);
-            }
+            // Pokémon-style rounds: the player always picks first, then speed decides who acts first.
+            if (!_engine.PlayerIsFaster)
+                LogMessage($"   {enemy.Name} is faster — it will act first unless you use a priority move.", COL_RED_LIGHT);
             else
-            {
-                LogMessage("   Your speed grants the first move!", COL_HP_GREEN);
-                SetPlayerInputEnabled(true);
-            }
+                LogMessage("   You are faster — you act first each round.", COL_HP_GREEN);
+            LogMessage("   Choose your move.", COL_TEXT_DIM);
+            SetPlayerInputEnabled(true);
         }
 
         // ══════════════════════════════════════════════════════════
@@ -545,24 +541,7 @@ namespace AdventureRogueLikeForm
             if (sender is not Button btn || btn.Tag is not int idx) return;
             if (idx < 0 || idx >= _engine.PlayerLoadout.Count) return;
 
-            SetPlayerInputEnabled(false);
-            var result = _engine.ExecutePlayerSpell(idx);
-            FlushLog(result.Log);
-            UpdateAllUI();
-
-            if (result.NotEnoughResource)
-            {
-                if (AudioManager.IsInitialized)
-                    AudioManager.Instance.PlaySound(SoundRole.SpellButtonUnavailable);
-                SetPlayerInputEnabled(true);  // return the turn; no enemy action
-                return;
-            }
-            if (result.CombatEnded)
-            {
-                HandleCombatEnd(result.Victory, result.Fled);
-                return;
-            }
-            DelayThenRunEnemy(900);
+            RunRound(PlayerAction.Cast(idx));
         }
 
         // ══════════════════════════════════════════════════════════
@@ -573,17 +552,7 @@ namespace AdventureRogueLikeForm
             DebugLogger.Log();
             if (!_playerInputEnabled || !_engine.CombatActive) return;
 
-            SetPlayerInputEnabled(false);
-            var result = _engine.ExecutePlayerWait();
-            FlushLog(result.Log);
-            UpdateAllUI();
-
-            if (result.CombatEnded)
-            {
-                HandleCombatEnd(result.Victory, result.Fled);
-                return;
-            }
-            DelayThenRunEnemy(700);
+            RunRound(PlayerAction.Wait());
         }
 
         private void DoFlee()
@@ -591,31 +560,7 @@ namespace AdventureRogueLikeForm
             DebugLogger.Log();
             if (!_playerInputEnabled || !_engine.CombatActive) return;
 
-            var result = _engine.ExecutePlayerFlee();
-            FlushLog(result.Log);
-            UpdateAllUI();
-
-            if (result.Fled)
-            {
-                if (this.Owner != null || this.Modal)
-                {
-                    var t = new WinTimer { Interval = 1200 };
-                    t.Tick += (s, e2) => { t.Stop(); this.DialogResult = DialogResult.Abort; this.Close(); };
-                    t.Start();
-                }
-                return;
-            }
-
-            // A failed flee runs end-of-turn effects, which can end the fight (e.g. a DoT kills someone)
-            if (result.CombatEnded)
-            {
-                HandleCombatEnd(result.Victory, result.Fled);
-                return;
-            }
-
-            // Failed to flee — enemy retaliates
-            SetPlayerInputEnabled(false);
-            DelayThenRunEnemy(700);
+            RunRound(PlayerAction.Flee());
         }
 
         // ══════════════════════════════════════════════════════════
@@ -743,48 +688,98 @@ namespace AdventureRogueLikeForm
             DebugLogger.Log();
             if (!_playerInputEnabled || !_engine.CombatActive) return;
 
-            SetPlayerInputEnabled(false);
             HideConsumableMenu();
 
-            // Apply the consumable effect
-            string itemName = item.ItemName;
-            string effectText = item.Use(_engine.Player);
-
-            // Remove from bag if stack depleted
-            if (item.StackCount <= 0)
-                _engine.Player.Bag.Remove(item);
-
-            // Let the engine handle turn sequencing (DoT/HoT ticks, death, regen)
-            var result = _engine.ExecutePlayerConsumable(itemName, effectText);
-            FlushLog(result.Log);
-            UpdateAllUI();
-
-            if (result.CombatEnded)
-            {
-                HandleCombatEnd(result.Victory, result.Fled);
-                return;
-            }
-            DelayThenRunEnemy(700);
+            // The engine uses the item during your action, in round order.
+            RunRound(PlayerAction.UseItem(item));
         }
 
         // ══════════════════════════════════════════════════════════
-        //  ENEMY TURN (timer-driven)
+        //  ROUND PLAYBACK
+        //  The engine resolves the whole round at once. The screen then
+        //  plays it back one step ("beat") at a time, so it is easy to follow.
         // ══════════════════════════════════════════════════════════
-        private void DelayThenRunEnemy(int milliseconds)
-        {
-            var t = new WinTimer { Interval = milliseconds };
-            t.Tick += (s, e) => { t.Stop(); RunEnemyTurn(); };
-            t.Start();
-        }
 
-        private void RunEnemyTurn()
+        /// <summary>Pause between each step of a round, in milliseconds.</summary>
+        private const int BeatDelayMs = 1100;
+
+        private bool _roundPlaying;
+
+        private void RunRound(PlayerAction action)
         {
             DebugLogger.Log();
-            if (!_engine.CombatActive) return;
+            if (!_playerInputEnabled || !_engine.CombatActive) return;
 
-            var result = _engine.ExecuteEnemyTurn();
-            FlushLog(result.Log);
+            SetPlayerInputEnabled(false);
+            var result = _engine.ExecuteRound(action);
+
+            if (result.NotEnoughResource)
+            {
+                // Invalid choice: nothing happened, the player picks again.
+                FlushLog(result.Log);
+                if (AudioManager.IsInitialized)
+                    AudioManager.Instance.PlaySound(SoundRole.SpellButtonUnavailable);
+                SetPlayerInputEnabled(true);
+                return;
+            }
+
+            PlayRound(result);
+        }
+
+        private void PlayRound(CombatActionResult result)
+        {
+            _roundPlaying = true;
+            lblTurnIndicator.Text = "▶  ROUND IN PROGRESS…";
+            lblTurnIndicator.ForeColor = COL_TEXT_DIM;
+
+            int beatIndex = 0;
+            void ShowNextBeat()
+            {
+                var beat = result.Beats[beatIndex];
+                FlushLog(result.Log.GetRange(beat.LogStart, beat.LogCount));
+                UpdateBarsFromSnapshot(beat.Snapshot);
+                beatIndex++;
+            }
+
+            if (result.Beats.Count == 0)
+            {
+                FlushLog(result.Log);
+                FinishRound(result);
+                return;
+            }
+
+            ShowNextBeat();
+            var timer = new WinTimer { Interval = BeatDelayMs };
+            timer.Tick += (s, e) =>
+            {
+                if (IsDisposed) { timer.Stop(); timer.Dispose(); return; }
+                if (beatIndex < result.Beats.Count)
+                {
+                    ShowNextBeat();
+                    return;
+                }
+                timer.Stop();
+                timer.Dispose();
+                FinishRound(result);
+            };
+            timer.Start();
+        }
+
+        private void FinishRound(CombatActionResult result)
+        {
+            _roundPlaying = false;
             UpdateAllUI();
+
+            if (result.Fled)
+            {
+                if (this.Owner != null || this.Modal)
+                {
+                    var t = new WinTimer { Interval = 1200 };
+                    t.Tick += (s, e2) => { t.Stop(); this.DialogResult = DialogResult.Abort; this.Close(); };
+                    t.Start();
+                }
+                return;
+            }
 
             if (result.CombatEnded)
             {
@@ -793,6 +788,22 @@ namespace AdventureRogueLikeForm
             }
 
             SetPlayerInputEnabled(true);
+            UpdateAllUI();
+        }
+
+        /// <summary>Updates only the HP and resource bars from a mid-round snapshot.</summary>
+        private void UpdateBarsFromSnapshot(CombatSnapshot snap)
+        {
+            UpdateBar(pnlPlayerHPFill, pnlPlayerHPBar, snap.PlayerHp, snap.PlayerMaxHp);
+            lblPlayerHP.Text = $"{snap.PlayerHp} / {snap.PlayerMaxHp}";
+            SetBarColor(pnlPlayerHPFill, snap.PlayerHp, snap.PlayerMaxHp);
+            UpdateBar(pnlPlayerResFill, pnlPlayerResBar, snap.PlayerResource, snap.PlayerMaxResource);
+            lblPlayerResource.Text = $"{snap.PlayerResource} / {snap.PlayerMaxResource}";
+
+            UpdateBar(pnlEnemyHPFill, pnlEnemyHPBar, snap.EnemyHp, snap.EnemyMaxHp);
+            lblEnemyHP.Text = $"{snap.EnemyHp} / {snap.EnemyMaxHp}";
+            UpdateBar(pnlEnemyResFill, pnlEnemyResBar, snap.EnemyResource, 100);
+            lblEnemyResource.Text = $"{snap.EnemyResource} / 100";
         }
 
         // ══════════════════════════════════════════════════════════
@@ -891,7 +902,8 @@ namespace AdventureRogueLikeForm
             // Turn indicator
             if (_engine.CombatActive)
             {
-                lblTurnIndicator.Text = _playerInputEnabled ? "▶  YOUR TURN" : $"▶  {enemy.Name.ToUpper()}'S TURN";
+                lblTurnIndicator.Text = _playerInputEnabled ? "▶  CHOOSE YOUR MOVE"
+                    : _roundPlaying ? "▶  ROUND IN PROGRESS…" : $"▶  {enemy.Name.ToUpper()}'S TURN";
                 lblTurnIndicator.ForeColor = _playerInputEnabled ? COL_GOLD : COL_RED_LIGHT;
             }
             else

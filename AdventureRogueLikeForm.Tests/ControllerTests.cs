@@ -91,7 +91,7 @@ public class CombatEngineHeadlessTests
         var recorder = new RecordingListener();
 
         engine.StartCombat(player, enemy, spells, new[] { recorder });
-        engine.ExecutePlayerSpell(0);
+        engine.ExecuteRound(PlayerAction.Cast(0));
 
         Assert.True(recorder.EventCount > 0, "Extra listener should have received at least one event.");
     }
