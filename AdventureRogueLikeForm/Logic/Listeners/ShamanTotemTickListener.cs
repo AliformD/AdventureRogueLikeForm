@@ -78,8 +78,9 @@ namespace AdventureRogueLikeForm.Logic.Listeners
             {
                 Description = "Stunned by Capacitor Totem!"
             };
-            engine.ApplyOrRefreshEffect(engine.EnemyEffects, stun, log);
-            log.Add(new LogEntry("  ⚡ Capacitor Totem discharges — enemy stunned!", LogLevel.CC));
+            var applied = engine.ApplyOrRefreshEffect(engine.EnemyEffects, stun, log);
+            if (applied.TurnsLeft > 0)
+                log.Add(new LogEntry("  ⚡ Capacitor Totem discharges — enemy stunned!", LogLevel.CC));
         }
 
         private void TickBulwarkTotem(CombatEngine engine, List<LogEntry> log)

@@ -36,9 +36,10 @@ namespace AdventureRogueLikeForm.Logic.Listeners
                 {
                     Description = "Paralyzed by Lightning Bolt!"
                 };
-                ctx.Engine.ApplyOrRefreshEffect(ctx.Engine.EnemyEffects, stun, ctx.Log);
-                ctx.Log.Add(new LogEntry(
-                    $"     → Lightning Bolt paralyzes {ctx.Target.Name} for 1 turn!", LogLevel.CC));
+                var applied = ctx.Engine.ApplyOrRefreshEffect(ctx.Engine.EnemyEffects, stun, ctx.Log);
+                if (applied.TurnsLeft > 0)
+                    ctx.Log.Add(new LogEntry(
+                        $"     → Lightning Bolt paralyzes {ctx.Target.Name} for 1 turn!", LogLevel.CC));
             }
         }
 

@@ -54,9 +54,10 @@ namespace AdventureRogueLikeForm.Logic.Listeners
                 {
                     Description = "Frozen solid!"
                 };
-                ctx.Engine.ApplyOrRefreshEffect(ctx.Engine.EnemyEffects, frozen, ctx.Log);
-                ctx.Log.Add(new LogEntry(
-                    $"     → {ctx.Target.Name} is Frozen for {freezeDuration} turns!", LogLevel.CC));
+                var applied = ctx.Engine.ApplyOrRefreshEffect(ctx.Engine.EnemyEffects, frozen, ctx.Log);
+                if (applied.TurnsLeft > 0)
+                    ctx.Log.Add(new LogEntry(
+                        $"     → {ctx.Target.Name} is Frozen for {applied.TurnsLeft} turns!", LogLevel.CC));
             }
         }
     }

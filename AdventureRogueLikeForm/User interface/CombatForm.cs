@@ -606,6 +606,13 @@ namespace AdventureRogueLikeForm
                 return;
             }
 
+            // A failed flee runs end-of-turn effects, which can end the fight (e.g. a DoT kills someone)
+            if (result.CombatEnded)
+            {
+                HandleCombatEnd(result.Victory, result.Fled);
+                return;
+            }
+
             // Failed to flee — enemy retaliates
             SetPlayerInputEnabled(false);
             DelayThenRunEnemy(700);

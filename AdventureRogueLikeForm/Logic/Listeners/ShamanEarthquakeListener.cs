@@ -30,9 +30,10 @@ namespace AdventureRogueLikeForm.Logic.Listeners
                 {
                     Description = "Knocked down by Earthquake!"
                 };
-                engine.ApplyOrRefreshEffect(engine.EnemyEffects, knockdown, log);
-                log.Add(new LogEntry(
-                    $"     → Earthquake: {engine.Enemy.Name} is knocked down!", LogLevel.CC));
+                var applied = engine.ApplyOrRefreshEffect(engine.EnemyEffects, knockdown, log);
+                if (applied.TurnsLeft > 0)
+                    log.Add(new LogEntry(
+                        $"     → Earthquake: {engine.Enemy.Name} is knocked down!", LogLevel.CC));
             }
         }
     }
