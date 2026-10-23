@@ -50,6 +50,8 @@ namespace AdventureRogueLikeForm.Logic.Listeners
             else if (spell.IsDotStackable && spell.MaxDotStackSize.HasValue)
                 effect.MaxStacks = spell.MaxDotStackSize.Value;
 
+            effect.School = spell.School;
+
             // Haunt: grows with every other DoT on the target.
             effect.BonusPerOtherDotPercent = spell.DotBonusPerOtherDotPercent ?? 0;
 

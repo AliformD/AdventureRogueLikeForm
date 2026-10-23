@@ -115,6 +115,8 @@ namespace AdventureRogueLikeForm
             }
             catch { /* hardcoded fallback will apply */ }
 
+            EnemyAttributes.Load(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Data", "enemy_attributes.json"));
+
             try
             {
                 string spellPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Data", "spells.json");
