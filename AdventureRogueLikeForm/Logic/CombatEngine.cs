@@ -171,6 +171,12 @@ namespace AdventureRogueLikeForm.Logic
         /// </summary>
         public bool RampsEachTick;
 
+        /// <summary>Haunt: each tick deals this % more for every other DoT on the same target.</summary>
+        public int BonusPerOtherDotPercent;
+
+        /// <summary>Doom: when above 0, the DoT deals nothing while ticking, then this much when it ends.</summary>
+        public int BurstDamage;
+
         /// <summary>Interrupt only: the spell school the target is locked out of.</summary>
         public SpellSchool? LockedSchool;
 
@@ -829,6 +835,13 @@ namespace AdventureRogueLikeForm.Logic
                         }
                     }
 
+                    foreach (var bonus in GetActiveBonuses(spell, "DamageIfTargetHas"))
+                    {
+                        dmg = (int)(dmg * (1.0 + bonus.Value / 100.0));
+                        result.Log.Add(new LogEntry(
+                            $"     → {BonusLabel(bonus)}: +{bonus.Value}% damage!", LogLevel.Damage));
+                    }
+
                     // Disarmed: weapon (Physical) attacks deal half damage.
                     if (spell.School == SpellSchool.Physical && HasCc(PlayerEffects, CcFamily.Disarm))
                     {
@@ -838,6 +851,17 @@ namespace AdventureRogueLikeForm.Logic
 
                     // ── Crit resolution ─────────────────────────────────
                     EmitCombatEvent(result, new CombatEvent { Type = CombatEventType.BeforeCritRoll, ActorIsPlayer = true, TargetIsPlayer = false, Spell = spell, Context = ctx });
+
+                    // Spell bonuses that depend on the target (e.g. Shatter: Ice Lance vs a Frozen target).
+                    int bonusCritDamagePct = 0;
+                    foreach (var bonus in GetActiveBonuses(spell, "CritIfTargetHas"))
+                    {
+                        ctx.CritGuaranteed = true;
+                        bonusCritDamagePct += (int)bonus.Value;
+                        string extra = bonus.Value > 0 ? $" (+{bonus.Value}% crit damage)" : "";
+                        result.Log.Add(new LogEntry(
+                            $"     → {BonusLabel(bonus)}: guaranteed critical strike!{extra}", LogLevel.DamageCrit));
+                    }
 
                     double critChance = _scaler.GetCritChance(Player.Level, Player.CritRating) + ctx.BonusCritChance;
                     double critRoll = _rng.NextDouble();
@@ -855,7 +879,8 @@ namespace AdventureRogueLikeForm.Logic
 
                     if (ctx.IsCrit)
                     {
-                        double critMult = _scaler.GetCritEffectMultiplier(Player.Level, Player.CritEffectRating);
+                        double critMult = _scaler.GetCritEffectMultiplier(Player.Level, Player.CritEffectRating)
+                                        + bonusCritDamagePct / 100.0;
                         int preCritDmg = dmg;
                         dmg = (int)(dmg * critMult);
                         if (DevMode)
@@ -950,6 +975,10 @@ namespace AdventureRogueLikeForm.Logic
                 if (ccFamily == CcFamily.Interrupt)
                 {
                     InterruptEnemy(spell, ctx, result);
+                }
+                else if (hasCc && spell.CrowdControlChance.HasValue && _rng.NextDouble() * 100 >= spell.CrowdControlChance.Value)
+                {
+                    // Chance-based CC (e.g. Ice Lance's 20% freeze) didn't proc this time.
                 }
                 else if (hasCc)
                 {
@@ -1144,6 +1173,31 @@ namespace AdventureRogueLikeForm.Logic
             EmitCombatEvent(result, new CombatEvent { Type = CombatEventType.TurnEnd, ActorIsPlayer = false });
             _enemyActedThisRound = true;
         }
+
+        // ── Spell bonus helpers ──────────────────────────────────────────
+
+        /// <summary>The spell's bonuses of this type whose target status is on the enemy right now.</summary>
+        private IEnumerable<SpellBonusData> GetActiveBonuses(Spell spell, string bonusType)
+            => (spell.Bonuses ?? new List<SpellBonusData>()).Where(b =>
+                string.Equals(b.BonusType, bonusType, StringComparison.OrdinalIgnoreCase) &&
+                TargetHasStatus(EnemyEffects, b.TargetStatus));
+
+        /// <summary>
+        /// True when the target has a status: an effect whose name contains the text
+        /// (e.g. "Flameshock" matches "Flameshock DoT"), or an active CC of that family
+        /// (e.g. "Freeze" matches Frost Nova's Frozen and Freeze).
+        /// </summary>
+        internal static bool TargetHasStatus(List<ActiveEffect> effects, string status)
+        {
+            if (string.IsNullOrWhiteSpace(status)) return false;
+            bool isFamily = Enum.TryParse(status, ignoreCase: true, out CcFamily family) && family != CcFamily.None;
+            return effects.Any(e => e.TurnsLeft > 0 && !e.Broken &&
+                (e.Name.Contains(status, StringComparison.OrdinalIgnoreCase) ||
+                 (isFamily && CrowdControl.IsActive(e) && CrowdControl.GetFamily(e.Name) == family)));
+        }
+
+        private static string BonusLabel(SpellBonusData bonus)
+            => string.IsNullOrWhiteSpace(bonus.Description) ? $"Target has {bonus.TargetStatus}" : bonus.Description;
 
         // ── Crowd control helpers ────────────────────────────────────────
         private static ActiveEffect? FindActiveCc(List<ActiveEffect> effects, CcFamily family)
@@ -1400,11 +1454,47 @@ namespace AdventureRogueLikeForm.Logic
                     if (fx.RampsEachTick)
                         dot = baseDot * Math.Max(1, fx.StackCount);
                     string stackInfo = fx.StackCount > 1 ? $" [{fx.StackCount}x]" : "";
+
+                    // Haunt: stronger for every other DoT on the target.
+                    if (fx.BonusPerOtherDotPercent > 0)
+                    {
+                        int otherDots = effects.Count(e => e != fx && e.Type == "dot" && e.TurnsLeft > 0);
+                        if (otherDots > 0)
+                        {
+                            dot = (int)(dot * (1.0 + fx.BonusPerOtherDotPercent / 100.0 * otherDots));
+                            stackInfo += $" [+{fx.BonusPerOtherDotPercent * otherDots}% from {otherDots} other DoT{(otherDots == 1 ? "" : "s")}]";
+                        }
+                    }
+
+                    // Doom: counts down quietly, then hits hard on its last tick.
+                    if (fx.BurstDamage > 0)
+                    {
+                        bool lastTick = !fx.SkipNextTick && fx.TurnsLeft <= 1;
+                        if (!lastTick)
+                        {
+                            int turnsLeft = fx.TurnsLeft - (fx.SkipNextTick ? 0 : 1);
+                            string target = affectsPlayer ? "you" : Enemy.Name;
+                            log.Add(new LogEntry(
+                                $"  ⏳ {fx.Name}: strikes {target} in {turnsLeft} turn{(turnsLeft == 1 ? "" : "s")}…",
+                                LogLevel.DoT));
+                            dot = 0;
+                        }
+                        else
+                        {
+                            dot = fx.BurstDamage;
+                            stackInfo += " 💀 BURST!";
+                        }
+                    }
+
                     if (DevMode)
                         log.Add(new LogEntry(
                             $"  [DBG] DoT tick '{fx.Name}': base {fx.Magnitude} + variance({variance:+#;-#;0}) × mult({tickEvt.DamageMultiplier:F2}) = {dot}",
                             LogLevel.Debug));
-                    if (affectsPlayer)
+                    if (dot <= 0)
+                    {
+                        // Doom countdown: nothing to deal this tick.
+                    }
+                    else if (affectsPlayer)
                     {
                         Player.Hp = Math.Max(0, Player.Hp - dot);
                         log.Add(new LogEntry(
@@ -1689,6 +1779,8 @@ namespace AdventureRogueLikeForm.Logic
                 existing.Magnitude = newEffect.Magnitude;
                 existing.SkipNextTick |= newEffect.SkipNextTick;
                 existing.LockedSchool = newEffect.LockedSchool ?? existing.LockedSchool;
+                if (newEffect.BurstDamage > 0)
+                    existing.BurstDamage = newEffect.BurstDamage;
 
                 // Ramping DoTs (Bane of Agony) keep their stacks; re-casting only refreshes.
                 if (existing.RampsEachTick)
