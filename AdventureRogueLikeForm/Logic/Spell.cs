@@ -27,6 +27,21 @@ namespace AdventureRogueLikeForm.Logic
         public string Description { get; set; } = "";
     }
 
+    /// <summary>
+    /// A bonus a spell gets when the target has a certain status, e.g. Shatter:
+    /// Ice Lance always crits a Frozen target. Checked on every cast.
+    /// </summary>
+    public class SpellBonusData
+    {
+        /// <summary>"CritIfTargetHas" or "DamageIfTargetHas".</summary>
+        public string BonusType { get; set; } = "";
+        /// <summary>An effect name on the target (e.g. "Flameshock"), or a CC family (e.g. "Freeze").</summary>
+        public string TargetStatus { get; set; } = "";
+        /// <summary>CritIfTargetHas: extra crit damage in %. DamageIfTargetHas: extra damage in %.</summary>
+        public float Value { get; set; }
+        public string Description { get; set; } = "";
+    }
+
     public class SpellPassiveModifierData
     {
         public string Name { get; set; } = "";
@@ -85,6 +100,9 @@ namespace AdventureRogueLikeForm.Logic
         public bool IsDotStackable { get; set; }        // Can the DoT stack?
         public int? MaxDotStackSize { get; set; }       // Max DoT stacks
         public bool DotRampsEachTick { get; set; }      // DoT gains a stack every tick (e.g. Bane of Agony); damage = per-tick × stacks
+        public int? DotBonusPerOtherDotPercent { get; set; } // Haunt: each tick +X% for every other DoT on the target
+        public bool DotBurstsAtEnd { get; set; }        // Doom: no damage while ticking, one big hit when it ends
+        public float DotBurstMultiplier { get; set; } = 1.5f; // Doom's big hit = per-tick × duration × this
         public int? HealAmount { get; set; }  // Nullable int for healing (optional)
         public int? HealPercentMaxHp { get; set; }  // Heal as % of caster max HP (e.g. 50 = 50%)
         public bool IsHealOverTime { get; set; }  // Flag for HoT
@@ -124,6 +142,7 @@ namespace AdventureRogueLikeForm.Logic
 
         public string CrowdControlEffect { get; set; } = default!;  // Example: "Stun", "Fear", etc.
         public int? CrowdControlDuration { get; set; }  // Duration in turns for CC
+        public int? CrowdControlChance { get; set; }    // 0-100. When set, the CC only lands on a successful roll (e.g. Ice Lance 20%)
 
         // ── Secondary effect / mastery ────────────────────────────────────
         /// <summary>
@@ -161,6 +180,7 @@ namespace AdventureRogueLikeForm.Logic
         public List<SpellEffectData> Effects { get; set; } = new List<SpellEffectData>();
         public List<SpellConditionData> Conditions { get; set; } = new List<SpellConditionData>();
         public List<SpellPassiveModifierData> PassiveModifiers { get; set; } = new List<SpellPassiveModifierData>();
+        public List<SpellBonusData> Bonuses { get; set; } = new List<SpellBonusData>();
 
         // Minimum character level required to unlock / display this spell
         public int UnlockLevel { get; set; } = 1;

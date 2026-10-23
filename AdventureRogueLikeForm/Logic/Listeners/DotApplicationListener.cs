@@ -1,3 +1,5 @@
+using System;
+
 namespace AdventureRogueLikeForm.Logic.Listeners
 {
     /// <summary>
@@ -48,14 +50,24 @@ namespace AdventureRogueLikeForm.Logic.Listeners
             else if (spell.IsDotStackable && spell.MaxDotStackSize.HasValue)
                 effect.MaxStacks = spell.MaxDotStackSize.Value;
 
+            // Haunt: grows with every other DoT on the target.
+            effect.BonusPerOtherDotPercent = spell.DotBonusPerOtherDotPercent ?? 0;
+
+            // Doom: quiet countdown, then one big hit when it ends.
+            if (spell.DotBurstsAtEnd)
+                effect.BurstDamage = Math.Max(1, (int)(dotDmg * spell.DotDamageDuration.Value * spell.DotBurstMultiplier));
+
             effect.Description = spell.Description ?? string.Empty;
 
             var active = ctx.Engine.ApplyOrRefreshEffect(ctx.Engine.EnemyEffects, effect, ctx.Log);
 
             if (active == effect)
             {
+                string detail = effect.BurstDamage > 0
+                    ? $"{effect.BurstDamage} damage in {spell.DotDamageDuration}t"
+                    : $"{dotDmg}/turn × {spell.DotDamageDuration}t";
                 ctx.Log.Add(new LogEntry(
-                    $"     → {ctx.Target.Name} is afflicted with {spell.SpellName}! ({dotDmg}/turn × {spell.DotDamageDuration}t)",
+                    $"     → {ctx.Target.Name} is afflicted with {spell.SpellName}! ({detail})",
                     LogLevel.CC));
             }
         }
