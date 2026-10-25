@@ -1,82 +1,569 @@
 {
-    "modifiers": {
-        "giant": {
-            "HP": 50,
-            "ATK": 10,
-            "DEF": 5,
-            "SPD": -3
-        },
-        "tiny": {
-            "HP": -20,
-            "SPD": 5,
-            "Evasion": 10
-        },
-        "vengeful": {
-            "ATK": 15,
-            "Special": "RetaliateOnHit"
-        },
-        "fast": {
-            "SPD": 10
-        },
-        "cursed": {
-            "MagicResist": -10
-        },
-        "resilient": {
-            "DEF": 15,
-            "StunImmune": true
-        },
-        "toxic": {
-            "DOT": 5,
-            "BurnImmune": true
-        }
+  "_readme": "Abilities for creature types and name prefixes/suffixes. hpPercent/atkPercent/defPercent change stats by %. speed is a flat change. dodge is extra dodge in % points. resist is damage taken by school in % (100 = immune, negative = takes extra). ccImmune lists CC families the enemy ignores. regenPercent heals that % of max HP each round. onHit: chance (0-100) to apply a DoT on hit, dealing damagePercentOfAtk % of the enemy's Atk per turn. Prefix stat numbers live in EnemyGenerator.ApplyModifierStats; this file only adds abilities to them.",
+  "types": {
+    "Skeleton": {
+      "ccImmune": [
+        "Fear",
+        "Charm"
+      ],
+      "resist": {
+        "Shadow": 25,
+        "Holy": -25,
+        "Fire": -25
+      },
+      "note": "Undead. Brittle bones burn easily."
     },
-    "types": {
-        "yeti": {
-            "HP": 30,
-            "DEF": 10,
-            "IceResist": 20
-        },
-        "spider": {
-            "SPD": 10,
-            "Evasion": 15,
-            "WebAttack": true
-        },
-        "troll": {
-            "HP": 40,
-            "RegenPerTurn": 5,
-            "StunImmune": true
-        },
-        "goblin": {
-            "SPD": 5,
-            "ATK": 5
-        },
-        "skeleton": {
-            "PierceResist": 20,
-            "BurnVulnerable": true
-        },
-        "dragon": {
-            "HP": 100,
-            "ATK": 30,
-            "FireImmune": true,
-            "BurnImmune": true,
-            "StunImmune": true,
-            "SlowImmune": true
-        },
-        "wolf": {
-            "SPD": 12,
-            "PackTactics": true
-        },
-        "scorpion": {
-            "PoisonAttack": true,
-            "SPD": 6
+    "Zombie": {
+      "ccImmune": [
+        "Fear",
+        "Charm"
+      ],
+      "resist": {
+        "Shadow": 25,
+        "Holy": -25
+      },
+      "onHit": [
+        {
+          "name": "Disease",
+          "chance": 25,
+          "damagePercentOfAtk": 15,
+          "turns": 4
         }
+      ],
+      "note": "Mindless undead."
     },
-    "status_resistances": [
-        "StunImmune",
-        "SlowImmune",
-        "BurnImmune",
-        "PoisonImmune",
-        "FreezeImmune",
-        "CharmImmune"
-    ]
+    "Wraith": {
+      "ccImmune": [
+        "Fear"
+      ],
+      "resist": {
+        "Shadow": 25,
+        "Holy": -25,
+        "Physical": 20
+      },
+      "dodge": 5,
+      "note": "Ghostly undead: hard to hit with weapons."
+    },
+    "Ghost": {
+      "ccImmune": [
+        "Fear"
+      ],
+      "resist": {
+        "Shadow": 25,
+        "Holy": -25,
+        "Physical": 20
+      },
+      "dodge": 5
+    },
+    "Specter": {
+      "ccImmune": [
+        "Fear"
+      ],
+      "resist": {
+        "Shadow": 25,
+        "Holy": -25,
+        "Physical": 20
+      },
+      "dodge": 5
+    },
+    "Banshee": {
+      "ccImmune": [
+        "Fear"
+      ],
+      "resist": {
+        "Shadow": 25,
+        "Holy": -25,
+        "Physical": 20
+      },
+      "dodge": 5
+    },
+    "Lich": {
+      "ccImmune": [
+        "Fear"
+      ],
+      "resist": {
+        "Shadow": 50,
+        "Frost": 25,
+        "Holy": -25
+      }
+    },
+    "Vampire": {
+      "ccImmune": [
+        "Fear"
+      ],
+      "resist": {
+        "Shadow": 25,
+        "Holy": -25
+      },
+      "regenPercent": 3
+    },
+    "Troll": {
+      "hpPercent": 20,
+      "regenPercent": 5,
+      "ccImmune": [
+        "Stun"
+      ],
+      "note": "Trolls regenerate."
+    },
+    "Werewolf": {
+      "regenPercent": 3,
+      "onHit": [
+        {
+          "name": "Bleed",
+          "chance": 20,
+          "damagePercentOfAtk": 15,
+          "turns": 3
+        }
+      ]
+    },
+    "Golem": {
+      "ccImmune": [
+        "Fear",
+        "Charm"
+      ],
+      "resist": {
+        "Nature": 25
+      },
+      "hpPercent": 30,
+      "speed": -3
+    },
+    "Construct": {
+      "ccImmune": [
+        "Fear",
+        "Charm"
+      ],
+      "resist": {
+        "Nature": 25
+      }
+    },
+    "Puppet": {
+      "ccImmune": [
+        "Fear",
+        "Charm"
+      ],
+      "resist": {
+        "Nature": 25
+      }
+    },
+    "Scarecrow": {
+      "ccImmune": [
+        "Fear",
+        "Charm"
+      ],
+      "resist": {
+        "Fire": -25
+      }
+    },
+    "Yeti": {
+      "hpPercent": 15,
+      "resist": {
+        "Frost": 50,
+        "Fire": -25
+      }
+    },
+    "Frostfang": {
+      "resist": {
+        "Frost": 50,
+        "Fire": -25
+      }
+    },
+    "Emberling": {
+      "resist": {
+        "Fire": 75,
+        "Frost": -25
+      }
+    },
+    "Phoenix": {
+      "resist": {
+        "Fire": 100,
+        "Frost": -25
+      },
+      "regenPercent": 3
+    },
+    "Dragon": {
+      "hpPercent": 40,
+      "atkPercent": 20,
+      "resist": {
+        "Fire": 100
+      },
+      "ccImmune": [
+        "Stun",
+        "Slow"
+      ],
+      "note": "Immune to fire, can't be stunned or slowed."
+    },
+    "Wyvern": {
+      "resist": {
+        "Fire": 25
+      }
+    },
+    "Demon": {
+      "resist": {
+        "Fire": 25,
+        "Shadow": 25,
+        "Holy": -25
+      }
+    },
+    "Imp": {
+      "resist": {
+        "Fire": 50
+      },
+      "dodge": 5
+    },
+    "Djinn": {
+      "resist": {
+        "Arcane": 25,
+        "Fire": 25
+      }
+    },
+    "Slime": {
+      "resist": {
+        "Physical": 20,
+        "Nature": 25
+      }
+    },
+    "Dustling": {
+      "resist": {
+        "Nature": 25
+      }
+    },
+    "Shroomkin": {
+      "resist": {
+        "Nature": 50
+      },
+      "onHit": [
+        {
+          "name": "Spores",
+          "chance": 25,
+          "damagePercentOfAtk": 15,
+          "turns": 3
+        }
+      ]
+    },
+    "Naga": {
+      "resist": {
+        "Frost": 25
+      }
+    },
+    "Kraken": {
+      "hpPercent": 20,
+      "resist": {
+        "Frost": 25
+      }
+    },
+    "Goblin": {
+      "atkPercent": 10,
+      "speed": 3
+    },
+    "Wolf": {
+      "speed": 3,
+      "onHit": [
+        {
+          "name": "Bleed",
+          "chance": 15,
+          "damagePercentOfAtk": 15,
+          "turns": 3
+        }
+      ]
+    },
+    "Hyena": {
+      "speed": 3,
+      "onHit": [
+        {
+          "name": "Bleed",
+          "chance": 15,
+          "damagePercentOfAtk": 15,
+          "turns": 3
+        }
+      ]
+    },
+    "Tasmanian Devil": {
+      "dodge": 5
+    },
+    "Scorpion": {
+      "onHit": [
+        {
+          "name": "Poison",
+          "chance": 30,
+          "damagePercentOfAtk": 20,
+          "turns": 3
+        }
+      ]
+    },
+    "Tarantula": {
+      "dodge": 10,
+      "onHit": [
+        {
+          "name": "Poison",
+          "chance": 25,
+          "damagePercentOfAtk": 20,
+          "turns": 3
+        }
+      ]
+    },
+    "Cobra": {
+      "onHit": [
+        {
+          "name": "Poison",
+          "chance": 35,
+          "damagePercentOfAtk": 25,
+          "turns": 3
+        }
+      ]
+    },
+    "Rattlesnake": {
+      "onHit": [
+        {
+          "name": "Poison",
+          "chance": 30,
+          "damagePercentOfAtk": 20,
+          "turns": 3
+        }
+      ]
+    },
+    "Shark": {
+      "onHit": [
+        {
+          "name": "Bleed",
+          "chance": 25,
+          "damagePercentOfAtk": 20,
+          "turns": 3
+        }
+      ]
+    },
+    "Piranha": {
+      "onHit": [
+        {
+          "name": "Bleed",
+          "chance": 30,
+          "damagePercentOfAtk": 15,
+          "turns": 3
+        }
+      ]
+    },
+    "Crocodile": {
+      "hpPercent": 15,
+      "onHit": [
+        {
+          "name": "Bleed",
+          "chance": 20,
+          "damagePercentOfAtk": 20,
+          "turns": 3
+        }
+      ]
+    },
+    "Alligator": {
+      "hpPercent": 15,
+      "onHit": [
+        {
+          "name": "Bleed",
+          "chance": 20,
+          "damagePercentOfAtk": 20,
+          "turns": 3
+        }
+      ]
+    },
+    "Basilisk": {
+      "resist": {
+        "Nature": 25
+      },
+      "onHit": [
+        {
+          "name": "Poison",
+          "chance": 25,
+          "damagePercentOfAtk": 20,
+          "turns": 3
+        }
+      ]
+    }
+  },
+  "modifiers": {
+    "Toxic": {
+      "onHit": [
+        {
+          "name": "Poison",
+          "chance": 30,
+          "damagePercentOfAtk": 20,
+          "turns": 3
+        }
+      ],
+      "note": "Poisons you on hit."
+    },
+    "Venomous": {
+      "onHit": [
+        {
+          "name": "Poison",
+          "chance": 40,
+          "damagePercentOfAtk": 25,
+          "turns": 3
+        }
+      ]
+    },
+    "Infecting": {
+      "onHit": [
+        {
+          "name": "Disease",
+          "chance": 30,
+          "damagePercentOfAtk": 15,
+          "turns": 4
+        }
+      ]
+    },
+    "Infectious": {
+      "onHit": [
+        {
+          "name": "Disease",
+          "chance": 30,
+          "damagePercentOfAtk": 15,
+          "turns": 4
+        }
+      ]
+    },
+    "Rotting": {
+      "onHit": [
+        {
+          "name": "Disease",
+          "chance": 25,
+          "damagePercentOfAtk": 15,
+          "turns": 4
+        }
+      ]
+    },
+    "Withering": {
+      "onHit": [
+        {
+          "name": "Wither",
+          "chance": 25,
+          "damagePercentOfAtk": 15,
+          "turns": 4
+        }
+      ]
+    },
+    "Fiery": {
+      "resist": {
+        "Fire": 50
+      },
+      "onHit": [
+        {
+          "name": "Burn",
+          "chance": 25,
+          "damagePercentOfAtk": 20,
+          "turns": 2
+        }
+      ]
+    },
+    "Flaming": {
+      "resist": {
+        "Fire": 50
+      },
+      "onHit": [
+        {
+          "name": "Burn",
+          "chance": 25,
+          "damagePercentOfAtk": 20,
+          "turns": 2
+        }
+      ]
+    },
+    "Blazing": {
+      "resist": {
+        "Fire": 50
+      },
+      "onHit": [
+        {
+          "name": "Burn",
+          "chance": 25,
+          "damagePercentOfAtk": 20,
+          "turns": 2
+        }
+      ]
+    },
+    "Burning": {
+      "resist": {
+        "Fire": 50
+      },
+      "onHit": [
+        {
+          "name": "Burn",
+          "chance": 25,
+          "damagePercentOfAtk": 20,
+          "turns": 2
+        }
+      ]
+    },
+    "Frozen": {
+      "resist": {
+        "Frost": 50,
+        "Fire": -25
+      }
+    },
+    "Chilling": {
+      "resist": {
+        "Frost": 50
+      }
+    },
+    "Shocking": {
+      "resist": {
+        "Nature": 25
+      }
+    },
+    "Elemental": {
+      "resist": {
+        "Fire": 25,
+        "Frost": 25,
+        "Nature": 25
+      }
+    },
+    "Enchanted": {
+      "resist": {
+        "Arcane": 25
+      }
+    },
+    "Shadowed": {
+      "resist": {
+        "Shadow": 50
+      }
+    },
+    "Cursed": {
+      "resist": {
+        "Fire": -10,
+        "Frost": -10,
+        "Nature": -10,
+        "Arcane": -10,
+        "Shadow": -10,
+        "Holy": -10
+      },
+      "note": "Takes more damage from all magic."
+    },
+    "Healing": {
+      "regenPercent": 5,
+      "note": "Heals 5% of max HP every round."
+    },
+    "Resilient": {
+      "ccImmune": [
+        "Stun"
+      ]
+    },
+    "Ethereal": {
+      "resist": {
+        "Physical": 20
+      },
+      "dodge": 10
+    },
+    "Phantom": {
+      "resist": {
+        "Physical": 20
+      },
+      "dodge": 10
+    },
+    "Agile": {
+      "dodge": 10
+    },
+    "Nimble": {
+      "dodge": 10
+    },
+    "Swift": {
+      "dodge": 5
+    }
+  }
 }

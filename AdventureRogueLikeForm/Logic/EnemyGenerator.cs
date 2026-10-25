@@ -40,11 +40,14 @@ namespace AdventureRogueLikeForm.Logic
                         + (suffix != null ? suffix + " " : "")
                         + enemyType + " " + enemyClass;
 
-            // 5. Base stats
-            int baseHP = 50 + 10 * worldLevel;
-            int baseAtk = 10 + 2 * worldLevel;
-            int baseDef = 5 + worldLevel;
-            int baseSpd = 5 + random.Next(worldLevel);
+            // 5. Base stats, from the enemy's own level (your level -1 to +2, elites +2 more).
+            //    Speed is on the same scale as the player's: around a typical class at
+            //    that level, rolled between 75% and 105% of it.
+            int level = EnemyScaling.RollLevel(worldLevel, tier, random);
+            int baseHP = 50 + 10 * level;
+            int baseAtk = 10 + 2 * level;
+            int baseDef = 5 + level;
+            int baseSpd = (int)(EnemyScaling.SpeedForLevel(level) * (0.75 + random.NextDouble() * 0.30));
 
             // 6. Apply modifiers (if present)
             if (prefix != null) ApplyModifierStats(ref baseHP, ref baseAtk, ref baseDef, ref baseSpd, prefix);
@@ -66,8 +69,15 @@ namespace AdventureRogueLikeForm.Logic
                 baseSpd += 5;
             }
 
-            // 8. Return the generated enemy object
-            return new Enemy(name, enemyClass, enemyType, baseHP, baseAtk, baseDef, baseSpd, isElite);
+            // 8. Build the enemy, then add crit, dodge, and its type/prefix abilities
+            var enemy = new Enemy(name, enemyClass, enemyType, baseHP, baseAtk, baseDef, Math.Max(1, baseSpd), isElite)
+            {
+                Level = level,
+                CritChance = tier switch { EnemyTier.Legendary => 0.15, EnemyTier.Elite => 0.12, _ => 0.10 },
+                DodgeChance = enemyClass is "Rogue" or "Assassin" or "Monk" ? 0.10 : 0.05,
+            };
+            EnemyAttributes.Apply(enemy, enemyType, prefix, suffix);
+            return enemy;
         }
 
         private static string GetRandomFromList(List<string> list)
@@ -226,6 +236,31 @@ namespace AdventureRogueLikeForm.Logic
         public int Spd;
         public bool IsElite;
 
+        /// <summary>Enemy level. Used for its stats and speed.</summary>
+        public int Level = 1;
+
+        /// <summary>Chance (0-1) for the enemy's attacks to crit.</summary>
+        public double CritChance = 0.12;
+
+        /// <summary>Chance (0-1) to dodge your melee and dodgeable attacks.</summary>
+        public double DodgeChance;
+
+        /// <summary>Damage resistance by school, in % (100 = immune, negative = takes extra).</summary>
+        public Dictionary<SpellSchool, int> Resistances = new();
+
+        /// <summary>CC families this enemy ignores (e.g. undead ignore Fear).</summary>
+        public HashSet<CcFamily> CcImmunities = new();
+
+        /// <summary>% of max HP healed at the end of each round (e.g. trolls).</summary>
+        public int RegenPercent;
+
+        /// <summary>Extra effects the enemy's hits can apply (e.g. Toxic = poison).</summary>
+        public List<EnemyOnHitEffect> OnHitEffects = new();
+
+        /// <summary>Resistance to a school in %, 0 if none.</summary>
+        public int GetResistance(SpellSchool school)
+            => Resistances.TryGetValue(school, out int r) ? r : 0;
+
         /// <summary>Melee, ranged or caster, based on the enemy's class.</summary>
         public AttackStyle Style => CrowdControl.GetAttackStyle(Class);
 
@@ -250,7 +285,7 @@ namespace AdventureRogueLikeForm.Logic
         public override string ToString()
         {
             DebugLogger.Log();
-            return $"{Name} [HP: {HP}, ATK: {Atk}, DEF: {Def}, SPD: {Spd}]" + (IsElite ? " [ELITE]" : "");
+            return $"{Name} [Lv {Level}, HP: {HP}, ATK: {Atk}, DEF: {Def}, SPD: {Spd}]" + (IsElite ? " [ELITE]" : "");
         }
     }
 }

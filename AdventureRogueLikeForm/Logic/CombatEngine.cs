@@ -171,6 +171,9 @@ namespace AdventureRogueLikeForm.Logic
         /// </summary>
         public bool RampsEachTick;
 
+        /// <summary>The DoT's spell school, so resistances apply to its ticks.</summary>
+        public SpellSchool School = SpellSchool.Physical;
+
         /// <summary>Haunt: each tick deals this % more for every other DoT on the same target.</summary>
         public int BonusPerOtherDotPercent;
 
@@ -230,7 +233,6 @@ namespace AdventureRogueLikeForm.Logic
     {
         // ── Balance constants ────────────────────────────────────────────
         private const float EnemyCritMultiplier = 1.5f;
-        private const int EnemyCritChance = 12;   // 12%
         private const int EnemyAtkVarianceMin = -5;
         private const int EnemyAtkVarianceMax = 10;
         private const int EnemyResourceRegenPerTurn = 20;
@@ -772,11 +774,23 @@ namespace AdventureRogueLikeForm.Logic
                     $"  [DBG] Hit roll: {hitRoll:F3} vs {hitChance:F3} → {(ctx.IsHit ? "HIT" : "MISS")}",
                     LogLevel.Debug));
 
+            // Enemies can dodge melee attacks and spells marked dodgeable.
+            bool enemyDodged = false;
+            if (ctx.IsHit && ctx.CanMiss && (spell.IsMeleeAttack || spell.IsDodgeable) &&
+                Enemy.DodgeChance > 0 && _rng.NextDouble() < Enemy.DodgeChance)
+            {
+                ctx.IsHit = false;
+                enemyDodged = true;
+                EnemyMemory.DodgedThisTurn = true;
+            }
+
             EmitCombatEvent(result, new CombatEvent { Type = CombatEventType.AfterHitResolved, ActorIsPlayer = true, TargetIsPlayer = false, Spell = spell, Context = ctx });
 
             if (!ctx.IsHit)
             {
-                result.Log.Add(new LogEntry("     → Missed!", LogLevel.Miss));
+                result.Log.Add(enemyDodged
+                    ? new LogEntry($"     → {Enemy.Name} dodges!", LogLevel.Dodge)
+                    : new LogEntry("     → Missed!", LogLevel.Miss));
                 EmitCombatEvent(result, new CombatEvent { Type = CombatEventType.SpellMiss, ActorIsPlayer = true, TargetIsPlayer = false, Spell = spell, IsSuccessful = false, Context = ctx });
             }
             else
@@ -841,6 +855,9 @@ namespace AdventureRogueLikeForm.Logic
                         result.Log.Add(new LogEntry(
                             $"     → {BonusLabel(bonus)}: +{bonus.Value}% damage!", LogLevel.Damage));
                     }
+
+                    // Resistances: e.g. a Dragon is immune to Fire, a Yeti resists Frost.
+                    dmg = ApplyEnemyResistance(dmg, spell.School, result.Log, spell.SpellName);
 
                     // Disarmed: weapon (Physical) attacks deal half damage.
                     if (spell.School == SpellSchool.Physical && HasCc(PlayerEffects, CcFamily.Disarm))
@@ -1160,6 +1177,7 @@ namespace AdventureRogueLikeForm.Logic
                         result.Log.Add(new LogEntry(
                             $"  ⚡ {Enemy.Name} attacks for {dmg} damage!{crit}{blockStr}{disarmStr}", LogLevel.EnemyAttack));
                         OnDamaged(toPlayer: true, dmg, result.Log);
+                        ApplyEnemyOnHitEffects(result.Log);
                         EmitCombatEvent(result, new CombatEvent { Type = CombatEventType.DamageTaken, ActorIsPlayer = false, TargetIsPlayer = true, Amount = dmg, IsCritical = isCrit, SourceEngine = this });
                         // Log anger gained (warrior only)
                         if (Player.ResourceType == ResourceType.Anger && Player.Mana != angerBefore)
@@ -1172,6 +1190,54 @@ namespace AdventureRogueLikeForm.Logic
 
             EmitCombatEvent(result, new CombatEvent { Type = CombatEventType.TurnEnd, ActorIsPlayer = false });
             _enemyActedThisRound = true;
+        }
+
+        // ── Enemy attribute helpers ──────────────────────────────────────
+
+        private bool IsEnemyImmuneTo(CcFamily family)
+            => Enemy.CcImmunities.Contains(family) ||
+               (family == CcFamily.Freeze && Enemy.CcImmunities.Contains(CcFamily.Root));
+
+        /// <summary>
+        /// Lowers damage by the enemy's resistance to that school.
+        /// 100% or more = immune (0 damage). Negative = takes extra damage.
+        /// </summary>
+        private int ApplyEnemyResistance(int damage, SpellSchool school, List<LogEntry> log, string source)
+        {
+            int resist = Enemy.GetResistance(school);
+            if (resist == 0 || damage <= 0) return damage;
+
+            if (resist >= 100)
+            {
+                log.Add(new LogEntry($"     → {Enemy.Name} is immune to {school}! ({source})", LogLevel.Miss));
+                return 0;
+            }
+
+            int changed = Math.Max(1, (int)(damage * (1.0 - resist / 100.0)));
+            string text = resist > 0
+                ? $"     → {Enemy.Name} resists {resist}% of the {school} damage."
+                : $"     → {Enemy.Name} is weak to {school}! (+{-resist}% damage)";
+            log.Add(new LogEntry(text, resist > 0 ? LogLevel.Dim : LogLevel.Damage));
+            return changed;
+        }
+
+        /// <summary>Rolls the enemy's on-hit effects (e.g. Toxic poison) after it hits you.</summary>
+        private void ApplyEnemyOnHitEffects(List<LogEntry> log)
+        {
+            foreach (var onHit in Enemy.OnHitEffects)
+            {
+                if (_rng.Next(100) >= onHit.Chance) continue;
+
+                int perTurn = Math.Max(1, Enemy.Atk * onHit.DamagePercentOfAtk / 100);
+                var dot = new ActiveEffect(onHit.Name, "dot", perTurn, onHit.Turns, false)
+                {
+                    Description = $"{Enemy.Name}'s {onHit.Name}: {perTurn} damage per turn."
+                };
+                var active = ApplyOrRefreshEffect(PlayerEffects, dot, log);
+                if (active == dot)
+                    log.Add(new LogEntry(
+                        $"  ☠ {Enemy.Name}'s hit gives you {onHit.Name}! ({perTurn}/turn × {onHit.Turns}t)", LogLevel.DoT));
+            }
         }
 
         // ── Spell bonus helpers ──────────────────────────────────────────
@@ -1379,6 +1445,14 @@ namespace AdventureRogueLikeForm.Logic
                     SpellCooldowns[i]--;
             }
 
+            // Enemy regeneration (e.g. Trolls, "Healing" prefix).
+            if (Enemy.RegenPercent > 0 && EnemyCurrentHP > 0 && EnemyCurrentHP < EnemyMaxHP)
+            {
+                int regen = Math.Max(1, EnemyMaxHP * Enemy.RegenPercent / 100);
+                EnemyCurrentHP = Math.Min(EnemyMaxHP, EnemyCurrentHP + regen);
+                result.Log.Add(new LogEntry($"  ✦ {Enemy.Name} regenerates {regen} HP. ({EnemyCurrentHP}/{EnemyMaxHP})", LogLevel.Heal));
+            }
+
             // Check if Enraged is suppressing all regen
             bool enrageActive = PlayerEffects.Any(e =>
                 e.Type == "buff" && e.TurnsLeft > 0 &&
@@ -1490,9 +1564,12 @@ namespace AdventureRogueLikeForm.Logic
                         log.Add(new LogEntry(
                             $"  [DBG] DoT tick '{fx.Name}': base {fx.Magnitude} + variance({variance:+#;-#;0}) × mult({tickEvt.DamageMultiplier:F2}) = {dot}",
                             LogLevel.Debug));
+                    if (!affectsPlayer && dot > 0)
+                        dot = ApplyEnemyResistance(dot, fx.School, log, fx.Name);
+
                     if (dot <= 0)
                     {
-                        // Doom countdown: nothing to deal this tick.
+                        // Doom countdown, or the enemy is immune: nothing to deal this tick.
                     }
                     else if (affectsPlayer)
                     {
@@ -1734,6 +1811,14 @@ namespace AdventureRogueLikeForm.Logic
             if (newEffect.Type == "cc")
             {
                 var family = CrowdControl.GetFamily(newEffect.Name);
+
+                // Some enemies ignore some CC (bosses can't be incapacitated, undead ignore Fear).
+                if (ReferenceEquals(effectList, EnemyEffects) && IsEnemyImmuneTo(family))
+                {
+                    newEffect.TurnsLeft = 0;
+                    log.Add(new LogEntry($"  ✗ {Enemy.Name} is immune to {newEffect.Name}!", LogLevel.CC));
+                    return newEffect;   // not added
+                }
                 CcDiminishingReturns? dr =
                     ReferenceEquals(effectList, EnemyEffects) ? _enemyCcDr :
                     ReferenceEquals(effectList, PlayerEffects) ? _playerCcDr : null;
@@ -1933,7 +2018,7 @@ namespace AdventureRogueLikeForm.Logic
             bool bulwarkActive = PlayerEffects.Any(e =>
                 string.Equals(e.Name, "Bulwark Shield", StringComparison.OrdinalIgnoreCase) &&
                 e.TurnsLeft > 0);
-            isCrit = !bulwarkActive && blockedAmount == 0 && _rng.Next(100) < EnemyCritChance;
+            isCrit = !bulwarkActive && blockedAmount == 0 && _rng.Next(100) < (int)Math.Round(Enemy.CritChance * 100);
             if (isCrit) dmg = (int)(dmg * EnemyCritMultiplier);
             return dmg;
         }
