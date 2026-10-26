@@ -379,7 +379,7 @@ namespace AdventureRogueLikeForm.Logic
         // Internal RNG shared across the engine.
         private readonly Random _rng;
 
-        public CombatEngine() : this(new Random()) { }
+        public CombatEngine() : this(GameRandom.Create("Combat")) { }
 
         /// <summary>Lets tests pass in a fixed Random so rolls are predictable.</summary>
         internal CombatEngine(Random rng)

@@ -11,7 +11,7 @@ namespace AdventureRogueLikeForm.Logic.Listeners
     /// </summary>
     public class DebuffApplicationListener : ICombatListener
     {
-        private readonly Random _rng = new Random();
+        private readonly Random _rng = GameRandom.Create("Combat:Debuff");
 
         public void OnEvent(CombatEventType eventType, CombatEvent evt)
         {

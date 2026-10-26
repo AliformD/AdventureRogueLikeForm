@@ -10,7 +10,7 @@ namespace AdventureRogueLikeForm.Logic.Listeners
     /// </summary>
     public class SoothingMistListener : ICombatListener
     {
-        private readonly Random _rng = new Random();
+        private readonly Random _rng = GameRandom.Create("Combat:Soothing");
 
         public void OnEvent(CombatEventType eventType, CombatEvent evt)
         {

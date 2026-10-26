@@ -195,7 +195,7 @@ namespace AdventureRogueLikeForm.Logic
         public LootGenerator(Random? rng = null)
         {
             DebugLogger.Log();
-            _rng = rng ?? new Random();
+            _rng = rng ?? GameRandom.Create("Loot:Generator");
         }
 
         // ── Public API ──────────────────────────────────────────────────

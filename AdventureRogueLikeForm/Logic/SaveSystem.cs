@@ -37,6 +37,9 @@ namespace AdventureRogueLikeForm.Logic
         public int TotalKills { get; set; }
         public int WorldBossesDefeated { get; set; }
         public bool FinalBossDefeated { get; set; }
+        /// <summary>Seed of the run, so it can be shared and replayed. Empty in older saves.</summary>
+        public string RunSeed { get; set; } = string.Empty;
+        public int AdventureStepIndex { get; set; }
         public CharacterStateDto Player { get; set; } = new CharacterStateDto();
     }
 
@@ -319,6 +322,8 @@ namespace AdventureRogueLikeForm.Logic
                 TotalKills = run.TotalKills,
                 WorldBossesDefeated = run.WorldBossesDefeated,
                 FinalBossDefeated = run.FinalBossDefeated,
+                RunSeed = run.RunSeed,
+                AdventureStepIndex = run.AdventureStepIndex,
                 Player = CaptureCharacter(run.Player)
             };
         }
@@ -424,7 +429,9 @@ namespace AdventureRogueLikeForm.Logic
                 dto.TotalKills,
                 dto.WorldBossesDefeated,
                 dto.FinalBossDefeated,
-                dto.RunActive);
+                dto.RunActive,
+                dto.RunSeed,
+                dto.AdventureStepIndex);
         }
 
         internal static Character HydrateCharacter(CharacterStateDto dto, List<Spell> allSpells)

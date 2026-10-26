@@ -91,7 +91,6 @@ namespace AdventureRogueLikeForm.Logic
             new BossDefinition { BossName = "The Void Sovereign",  Biome = BiomeType.Forest,  Tier = 0, LevelRequirement = 48, HP = 3500, Atk = 150, Def = 80, SpeedBonus =  5 },
         };
 
-        private static readonly Random _rng = new Random();
 
         /// <summary>
         /// Picks one boss at random from those matching the given biome and tier,
@@ -107,7 +106,7 @@ namespace AdventureRogueLikeForm.Logic
             if (candidates.Count == 0)
                 candidates = All.Where(b => b.Tier == tier).ToList();
 
-            var def = candidates[_rng.Next(candidates.Count)];
+            var def = candidates[GameRandom.Create("Boss:Pick").Next(candidates.Count)];
             return CreateBoss(def, "Boss");
         }
 

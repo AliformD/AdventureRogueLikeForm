@@ -15,7 +15,7 @@ namespace AdventureRogueLikeForm.Logic
 
     public static class EnemyGenerator
     {
-        private static Random random = new Random();
+        private static Random random => GameRandom.Create("Enemy:Generator");
 
         public static Enemy GenerateEnemy(int worldLevel, Character player, Biome? biome = null, EnemyTier tier = EnemyTier.Normal)
         {

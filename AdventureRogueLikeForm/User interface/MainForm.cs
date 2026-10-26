@@ -20,7 +20,7 @@ namespace AdventureRogueLikeForm
         private GameRun _run = null!;
         private List<Spell> _allSpells = new();
         private ProfileStateDto _profile = new ProfileStateDto();
-        private readonly Random _rng = new();
+        private Random _rng => GameRandom.Create("UI:Main");
         private int _activeSaveSlot = 0;
         private bool _debugModeEnabled;
         private string? _lastUnlockedClass;
