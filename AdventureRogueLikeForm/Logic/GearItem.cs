@@ -158,8 +158,7 @@ namespace AdventureRogueLikeForm.Logic
                     case "intellect":     player.Intellect        += v;
                                           player.MaxMana          += v * 5; break;
                     case "agility":
-                    case "dexterity":     player.Dexterity        += v;
-                                          player.Versatility      += v * 3; break;
+                    case "dexterity":     player.Dexterity        += v;  break;
                     case "attack power":  player.BonusAttackPower += v;  break;
                     case "spell power":   player.BonusSpellPower  += v;  break;
                     case "spirit":        player.Spirit           += v;  break;

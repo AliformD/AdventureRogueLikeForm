@@ -967,18 +967,6 @@ namespace AdventureRogueLikeForm.Logic
                     // DamageApplied — leech listener handles healing from here
                     EmitCombatEvent(result, new CombatEvent { Type = CombatEventType.DamageApplied, ActorIsPlayer = true, TargetIsPlayer = false, Spell = spell, Amount = dmg, IsCritical = ctx.IsCrit, Context = ctx });
 
-                    // TODO: Migrate to listener — mastery secondary effect
-                    if (spell.HasSecondaryEffect && Player.MasteryRating > 0)
-                    {
-                        double finalProcChance = _scaler.GetFinalMasteryProcChance(
-                            Player.Level, Player.MasteryRating, spell.BaseSecondaryProcChance);
-                        if (_rng.NextDouble() < finalProcChance)
-                        {
-                            result.Log.Add(new LogEntry(
-                                $"     → Mastery: secondary effect triggered! ({finalProcChance:P0} chance)",
-                                LogLevel.Damage));
-                        }
-                    }
                 }
 
                 if (spell.HealAmount.HasValue && spell.HealAmount > 0)

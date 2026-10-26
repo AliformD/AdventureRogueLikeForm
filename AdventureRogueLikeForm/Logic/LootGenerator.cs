@@ -32,6 +32,11 @@ namespace AdventureRogueLikeForm.Logic
             { "Intellect", "Strength", "Dexterity", "Dodge", "Crit", "Block",
               "Haste", "Versatility", "Mastery", "Stamina", "Spirit", "Armor", "Leech", "HitRating" };
 
+        // Modern WoW stats we dropped for a Classic-style stat list. Old gear that has them
+        // still loads, but they no longer do anything and no new gear rolls them.
+        private static readonly HashSet<string> RetiredStats = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+            { "Versatility", "Mastery" };
+
         // Armor bonus per level by material: Cloth +1, Leather +2, Chainmail +4, Plate +6
         private static readonly Dictionary<string, int> ArmorPerLevel = new Dictionary<string, int>
         {
@@ -568,6 +573,17 @@ namespace AdventureRogueLikeForm.Logic
         /// Otherwise averages the weights of all classes that use this material.
         /// </summary>
         private int[] GetMaterialStatWeights(string material, string classType)
+        {
+            // Copy, then zero the retired stats so new gear never rolls them.
+            // (They stay in GearStats so old saved item IDs still decode.)
+            int[] weights = (int[])GetRawMaterialStatWeights(material, classType).Clone();
+            for (int i = 0; i < GearStats.Length; i++)
+                if (RetiredStats.Contains(GearStats[i]))
+                    weights[i] = 0;
+            return weights;
+        }
+
+        private int[] GetRawMaterialStatWeights(string material, string classType)
         {
             DebugLogger.Log();
             // If the player's class has weights, use them directly

@@ -108,8 +108,6 @@ namespace AdventureRogueLikeForm.Screens
                     if (gt.Haste > 0)       statGains.Add($"+{gt.Haste * levelsGained} Haste");
                     if (gt.Dodge > 0)       statGains.Add($"+{gt.Dodge * levelsGained} Dodge Rating");
                     if (gt.Crit > 0)        statGains.Add($"+{gt.Crit * levelsGained} Crit Rating");
-                    if (gt.Versatility > 0) statGains.Add($"+{gt.Versatility * levelsGained} Versatility");
-                    if (gt.Mastery > 0)     statGains.Add($"+{gt.Mastery * levelsGained} Mastery Rating");
 
                     ScreenHelpers.Add(_pnlContent, string.Join("   ", statGains), 40, y, panelWidth - 40, 32,
                         new Font("Segoe UI", 12f), UITheme.COL_HP_GREEN);
