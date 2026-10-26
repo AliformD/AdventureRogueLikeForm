@@ -13,6 +13,8 @@ namespace AdventureRogueLikeForm.Logic
         public string Description { get; set; } = default!;
         public string UnspentTalenPoints { get; set; } = default!;
         public int TalenPoints { get; set; }
+        /// <summary>Talent id to ranks bought (see TalentLibrary). Their stat bonuses are already inside the stats above.</summary>
+        public Dictionary<string, int> TalentRanks { get; set; } = new();
         public int GoldCoins { get; set; }
         public int SilverCoins { get; set; }
         public int CopperCoins { get; set; }
