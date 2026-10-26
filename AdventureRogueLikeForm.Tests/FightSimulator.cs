@@ -1,4 +1,4 @@
-using System.Text;
+﻿using System.Text;
 using AdventureRogueLikeForm.Logic;
 using AdventureRogueLikeForm.Logic.Controllers;
 
@@ -92,16 +92,37 @@ public static class FightSimulator
         player.Hp = player.MaxHp;
         if (player.ResourceType != ResourceType.Anger) player.Mana = player.MaxMana;
 
-        // Level 1 uses the real new-character loadout; higher levels take the first 6 unlocked spells.
+        // Level 1 uses the real new-character loadout. Higher levels pick like a sensible
+        // player would: the filler, the best heal (if the class has one), then the
+        // hardest-hitting spells. (Taking the first 6 unlocked spells filled slots with
+        // buffs and utility, which made some classes look much weaker than they are.)
         loadout = level <= 1
             ? RunFlowController.StarterSpells(className, allSpells)
-            : allSpells
-                .Where(s => s.SpellClass == className && s.UnlockLevel <= level)
-                .OrderBy(s => s.UnlockLevel)
-                .Take(6)
-                .ToList();
+            : PickLoadout(allSpells.Where(s => s.SpellClass == className && s.UnlockLevel <= level).ToList());
         player.EquippedSpells = loadout;
         return player;
+    }
+
+    private static List<Spell> PickLoadout(List<Spell> unlocked)
+    {
+        var picked = new List<Spell>();
+        var filler = unlocked
+            .Where(s => s.Cooldown == 0 && (s.Damage ?? 0) > 0)
+            .OrderBy(s => s.ResourceCost).ThenByDescending(Score)
+            .FirstOrDefault();
+        if (filler != null) picked.Add(filler);
+
+        var heal = unlocked
+            .Where(s => s.HealAmount.HasValue || s.HealPercentMaxHp.HasValue)
+            .OrderByDescending(s => (s.HealAmount ?? 0) + (s.HealPercentMaxHp ?? 0) * 100)
+            .FirstOrDefault();
+        if (heal != null && !picked.Contains(heal)) picked.Add(heal);
+
+        picked.AddRange(unlocked
+            .Where(s => !picked.Contains(s) && ((s.Damage ?? 0) > 0 || (s.DotDamage ?? 0) > 0))
+            .OrderByDescending(Score)
+            .Take(6 - picked.Count));
+        return picked;
     }
 
     private static PlayerAction ChooseAction(CombatEngine engine, Character player, List<Spell> loadout)
@@ -118,6 +139,9 @@ public static class FightSimulator
 
             bool heals = spell.HealAmount.HasValue || spell.HealPercentMaxHp.HasValue;
             double score = Score(spell);
+            // Like a real player: don't keep re-casting a DoT that is still ticking.
+            if ((spell.DotDamage ?? 0) > 0 && engine.EnemyEffects.Any(e => e.Name == $"{spell.SpellName} DoT" && e.TurnsLeft > 1))
+                score -= (spell.DotDamage ?? 0) * (spell.DotDamageDuration ?? 0);
             if (heals) score = lowHp ? 1000 : 0;          // heal only when hurt
             else if (spell.SpellIsBuff) score = 5;          // buffs: low priority
             if (score > 0) candidates.Add((slot, score));
