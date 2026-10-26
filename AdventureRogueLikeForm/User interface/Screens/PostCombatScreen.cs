@@ -166,9 +166,9 @@ namespace AdventureRogueLikeForm.Screens
                         TextAlign = ContentAlignment.MiddleLeft,
                     };
                     string tipText = ScreenHelpers.BuildItemTooltipText(item, run.Player);
-                    lbl.MouseEnter += (s, e) => { UIAudioHelper.PlayTooltipSound(); _itemTooltip.ShowBelow(tipText, lbl); };
+                    lbl.MouseEnter += (s, e) => { UIAudioHelper.PlayTooltipSound(); };
+                    _itemTooltip.SetToolTip(lbl, tipText);
                     _itemTooltip.SetTitleColor(lbl, UITheme.RarityColor(item.Rarity));
-                    lbl.MouseLeave += (s, e) => _itemTooltip.Hide(lbl);
                     _pnlContent.Controls.Add(lbl);
                     y += 48;
                 }

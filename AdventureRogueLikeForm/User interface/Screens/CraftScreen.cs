@@ -72,8 +72,8 @@ namespace AdventureRogueLikeForm.Screens
                 new Font("Segoe UI", 12f, FontStyle.Italic), UITheme.COL_GOLD);
             y += 34;
 
-            ScreenHelpers.Add(_pnlList, _message, 0, y, 1200, 26,
-                new Font("Segoe UI", 10f, FontStyle.Italic), UITheme.COL_TEXT_DIM);
+            ScreenHelpers.Add(_pnlList, _message, 0, y, 1200, 30,
+                new Font("Segoe UI", 12f, FontStyle.Italic), UITheme.COL_TEXT_DIM);
             y += 36;
 
             foreach (var recipe in CraftingLibrary.Recipes)

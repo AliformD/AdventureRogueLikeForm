@@ -38,7 +38,8 @@ namespace AdventureRogueLikeForm.Screens
             var sep = new Panel { BackColor = UITheme.COL_BORDER, Location = new Point(0, 120), Size = new Size(1920, 4) };
             _panel.Controls.Add(sep);
 
-            int btnY = 300, btnW = 320, btnH = 100, gap = 20, startX = 20;
+            int btnY = 300, btnW = 320, btnH = 100, gap = 20;
+            int startX = (1920 - (btnW * 4 + gap * 3)) / 2;
             string[] labels = { "✨  Spells", "🌟  Talents", "🏪  Shop", "⚒  Craft" };
             Action[] handlers =
             {
@@ -63,7 +64,7 @@ namespace AdventureRogueLikeForm.Screens
                 Name = "lblRestMsg",
                 Location = new Point(40, btnY + btnH + 16),
                 Size = new Size(900, 28),
-                Font = new Font("Segoe UI", 10f, FontStyle.Italic),
+                Font = new Font("Segoe UI", 12f, FontStyle.Italic),
                 ForeColor = UITheme.COL_TEXT_DIM,
                 BackColor = Color.Transparent,
             };

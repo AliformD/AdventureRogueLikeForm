@@ -21,6 +21,7 @@ namespace AdventureRogueLikeForm.Screens
         private Panel _pnlDetail = null!;
         private Label _lblGold = null!;
         private bool _sellMode;
+        private readonly GameTooltip _itemTooltip = new GameTooltip(8000);
 
         public ShopScreen(ShopController shopController, Random rng)
         {
@@ -85,6 +86,7 @@ namespace AdventureRogueLikeForm.Screens
         {
             DebugLogger.Log();
             _pnlItems.Controls.Clear();
+            _pnlItems.AutoScrollPosition = Point.Empty;
             if (run == null) return;
 
             if (_shopController.ShopGear.Count == 0 && _shopController.ShopPotions.Count == 0)
@@ -106,17 +108,11 @@ namespace AdventureRogueLikeForm.Screens
                 return;
             }
 
-            ScreenHelpers.Add(_pnlItems, "POTIONS", 0, y, 400, 28,
-                new Font("Segoe UI", 11f, FontStyle.Bold), UITheme.COL_TEXT_DIM);
-            y += 32;
+            ListRows.AddHeader(_pnlItems, ref y, "POTIONS");
 
             foreach (var potion in _shopController.ShopPotions)
                 AddPotionRow(_pnlItems, ref y, run, potion);
-            y += 16;
-
-            ScreenHelpers.Add(_pnlItems, "GEAR", 0, y, 400, 28,
-                new Font("Segoe UI", 11f, FontStyle.Bold), UITheme.COL_TEXT_DIM);
-            y += 32;
+            ListRows.AddHeader(_pnlItems, ref y, "GEAR   ·   hover to compare with what you wear");
 
             foreach (var gear in _shopController.ShopGear)
                 AddGearRow(_pnlItems, ref y, run, gear);
@@ -128,9 +124,7 @@ namespace AdventureRogueLikeForm.Screens
         {
             int y = startY;
 
-            ScreenHelpers.Add(_pnlItems, "YOUR INVENTORY — Click [Sell] to sell", 0, y, 600, 28,
-                new Font("Segoe UI", 11f, FontStyle.Bold), UITheme.COL_TEXT_DIM);
-            y += 32;
+            ListRows.AddHeader(_pnlItems, ref y, "YOUR BAG   ·   click Sell to sell");
 
             var gearInBag = run.Player.Bag.OfType<GearItem>()
                 .OrderBy(g => g.LevelRequired).ThenBy(g => g.Slot)
@@ -151,39 +145,42 @@ namespace AdventureRogueLikeForm.Screens
 
             if (gearInBag.Count == 0 && consumables.Count == 0)
             {
-                ScreenHelpers.Add(_pnlItems, "Nothing to sell.", 0, y, 400, 28,
-                    new Font("Segoe UI", 11f, FontStyle.Italic), UITheme.COL_TEXT_DIM);
+                ListRows.AddNote(_pnlItems, ref y, "Nothing to sell.");
             }
 
             ResetDetailPanel();
         }
 
+        private static Color PotionColor(ConsumableItem item)
+            => item.ItemType == ConsumableType.HealthPotion ? UITheme.COL_HP_GREEN : UITheme.COL_MANA_BLUE;
+
+        /// <summary>Hover a gear row to see its stats compared with what you wear; click it for details.</summary>
+        private void HookGearRow(GameRun run, GearItem gear, params Control[] parts)
+        {
+            string tipText = ScreenHelpers.BuildItemTooltipText(gear, run.Player);
+            foreach (var part in parts)
+            {
+                var target = part;
+                target.Cursor = Cursors.Hand;
+                target.Click += (s, e) => ShowGearDetail(run, gear);
+                target.MouseEnter += (s, e) => UIAudioHelper.PlayTooltipSound();
+                _itemTooltip.SetToolTip(target, tipText);
+                _itemTooltip.SetTitleColor(target, UITheme.RarityColor(gear.Rarity));
+            }
+        }
+
         private void AddPotionRow(Panel parent, ref int y, GameRun run, ConsumableItem potion)
         {
-            int rowW = parent.Width > 0 ? parent.Width - 20 : 900;
-            var row = new Panel { Location = new Point(0, y), Size = new Size(rowW, 44), BackColor = Color.Transparent };
-
-            int nameW = (int)(rowW * 0.45), priceW = (int)(rowW * 0.20);
-            int btnW = (int)(rowW * 0.15), btnX = (int)(rowW * 0.70);
-
-            var potionColor = potion.ItemType == ConsumableType.HealthPotion ? UITheme.COL_HP_GREEN : UITheme.COL_MANA_BLUE;
-            var lblName = new Label
-            {
-                Text = potion.ItemName, Location = new Point(0, 4), Size = new Size(nameW, 36),
-                Font = new Font("Segoe UI", 13f), ForeColor = potionColor,
-                BackColor = Color.Transparent, Cursor = Cursors.Hand, TextAlign = ContentAlignment.MiddleLeft,
-            };
-            lblName.Click += (s, e) => ShowConsumableDetail(potion);
+            var row = ListRows.MakeRow(parent, y, PotionColor(potion));
+            int w = row.Width;
+            var lblName = ListRows.Label(potion.ItemName, 16, (int)(w * 0.45), new Font("Segoe UI", 14f, FontStyle.Bold), PotionColor(potion), clickable: true);
+            var lblPrice = ListRows.Label($"{potion.BuyPrice} gold", (int)(w * 0.47), (int)(w * 0.2), new Font("Segoe UI", 13f), UITheme.COL_GOLD);
             row.Controls.Add(lblName);
+            row.Controls.Add(lblPrice);
+            foreach (Control c in new Control[] { row, lblName, lblPrice })
+                c.Click += (s, e) => ShowConsumableDetail(potion);
 
-            row.Controls.Add(new Label
-            {
-                Text = $"{potion.BuyPrice} gold", Location = new Point(nameW + 5, 4), Size = new Size(priceW, 36),
-                Font = new Font("Segoe UI", 12f), ForeColor = UITheme.COL_GOLD,
-                BackColor = Color.Transparent, TextAlign = ContentAlignment.MiddleLeft,
-            });
-
-            var btnBuy = UITheme.MakeActionButton("Buy", btnX, 4, btnW, 36, UITheme.COL_HP_GREEN, UITheme.COL_PANEL2);
+            var btnBuy = ListRows.Button(row, 1, "Buy", UITheme.COL_HP_GREEN);
             btnBuy.Click += (s, e) =>
             {
                 var result = _shopController.TryBuyPotion(run, potion);
@@ -196,36 +193,24 @@ namespace AdventureRogueLikeForm.Screens
                 }
             };
             row.Controls.Add(btnBuy);
-
-            parent.Controls.Add(row);
-            y += 44;
+            ListRows.Finish(parent, row, ref y);
         }
 
         private void AddGearRow(Panel parent, ref int y, GameRun run, GearItem gear)
         {
-            int rowW = parent.Width > 0 ? parent.Width - 20 : 900;
-            var row = new Panel { Location = new Point(0, y), Size = new Size(rowW, 44), BackColor = Color.Transparent };
-
-            int nameW = (int)(rowW * 0.45), priceW = (int)(rowW * 0.20);
-            int btnW = (int)(rowW * 0.15), btnX = (int)(rowW * 0.70);
-
-            var lblName = new Label
-            {
-                Text = $"{gear.ItemName} (Lv{gear.LevelRequired})", Location = new Point(0, 4), Size = new Size(nameW, 36),
-                Font = new Font("Segoe UI", 13f), ForeColor = UITheme.RarityColor(gear.Rarity),
-                BackColor = Color.Transparent, Cursor = Cursors.Hand, TextAlign = ContentAlignment.MiddleLeft,
-            };
-            lblName.Click += (s, e) => ShowGearDetail(run, gear);
+            var rarity = UITheme.RarityColor(gear.Rarity);
+            var row = ListRows.MakeRow(parent, y, rarity);
+            int w = row.Width;
+            var lblName = ListRows.Label(gear.ItemName, 16, (int)(w * 0.40), new Font("Segoe UI", 14f, FontStyle.Bold), rarity);
+            var lblSlot = ListRows.Label($"{gear.Slot}  ·  Lv {gear.LevelRequired}", (int)(w * 0.42), (int)(w * 0.17),
+                new Font("Segoe UI", 13f), gear.LevelRequired > run.Player.Level ? UITheme.COL_RED_LIGHT : UITheme.COL_TEXT_DIM);
+            var lblPrice = ListRows.Label($"{gear.BuyPrice} gold", (int)(w * 0.60), (int)(w * 0.14), new Font("Segoe UI", 13f), UITheme.COL_GOLD);
             row.Controls.Add(lblName);
+            row.Controls.Add(lblSlot);
+            row.Controls.Add(lblPrice);
+            HookGearRow(run, gear, row, lblName, lblSlot, lblPrice);
 
-            row.Controls.Add(new Label
-            {
-                Text = $"{gear.BuyPrice} gold", Location = new Point(nameW + 5, 4), Size = new Size(priceW, 36),
-                Font = new Font("Segoe UI", 12f), ForeColor = UITheme.COL_GOLD,
-                BackColor = Color.Transparent, TextAlign = ContentAlignment.MiddleLeft,
-            });
-
-            var btnBuy = UITheme.MakeActionButton("Buy", btnX, 4, btnW, 36, UITheme.COL_HP_GREEN, UITheme.COL_PANEL2);
+            var btnBuy = ListRows.Button(row, 1, "Buy", UITheme.COL_HP_GREEN);
             btnBuy.Click += (s, e) =>
             {
                 var result = _shopController.TryBuyGear(run, gear);
@@ -240,38 +225,26 @@ namespace AdventureRogueLikeForm.Screens
                 }
             };
             row.Controls.Add(btnBuy);
-
-            parent.Controls.Add(row);
-            y += 44;
+            ListRows.Finish(parent, row, ref y);
         }
 
         private void AddSellGearRow(Panel parent, ref int y, GameRun run, GearItem gear)
         {
-            int rowW = parent.Width > 0 ? parent.Width - 20 : 900;
-            var row = new Panel { Location = new Point(0, y), Size = new Size(rowW, 44), BackColor = Color.Transparent };
-
-            int nameW = (int)(rowW * 0.45), priceW = (int)(rowW * 0.20);
-            int btnW = (int)(rowW * 0.15), btnX = (int)(rowW * 0.70);
-
-            var lblName = new Label
-            {
-                Text = gear.ItemName, Location = new Point(0, 4), Size = new Size(nameW, 36),
-                Font = new Font("Segoe UI", 13f), ForeColor = UITheme.RarityColor(gear.Rarity),
-                BackColor = Color.Transparent, Cursor = Cursors.Hand, TextAlign = ContentAlignment.MiddleLeft,
-            };
-            lblName.Click += (s, e) => ShowGearDetail(run, gear);
+            var rarity = UITheme.RarityColor(gear.Rarity);
+            var row = ListRows.MakeRow(parent, y, rarity);
+            int w = row.Width;
+            var lblName = ListRows.Label(gear.ItemName, 16, (int)(w * 0.40), new Font("Segoe UI", 14f, FontStyle.Bold), rarity);
+            var lblSlot = ListRows.Label($"{gear.Slot}  ·  Lv {gear.LevelRequired}", (int)(w * 0.42), (int)(w * 0.17),
+                new Font("Segoe UI", 13f), UITheme.COL_TEXT_DIM);
+            var lblPrice = ListRows.Label($"Sell: {gear.SellPrice} gold", (int)(w * 0.60), (int)(w * 0.14), new Font("Segoe UI", 13f), UITheme.COL_GOLD);
             row.Controls.Add(lblName);
-
-            row.Controls.Add(new Label
-            {
-                Text = $"Sell: {gear.SellPrice} gold", Location = new Point(nameW + 5, 4), Size = new Size(priceW, 36),
-                Font = new Font("Segoe UI", 12f), ForeColor = UITheme.COL_GOLD,
-                BackColor = Color.Transparent, TextAlign = ContentAlignment.MiddleLeft,
-            });
+            row.Controls.Add(lblSlot);
+            row.Controls.Add(lblPrice);
+            HookGearRow(run, gear, row, lblName, lblSlot, lblPrice);
 
             if (gear.IsSellable)
             {
-                var btnSell = UITheme.MakeActionButton("Sell", btnX, 4, btnW, 36, UITheme.COL_GOLD, UITheme.COL_PANEL2);
+                var btnSell = ListRows.Button(row, 1, "Sell", UITheme.COL_GOLD);
                 btnSell.Click += (s, e) =>
                 {
                     var result = _shopController.SellGear(run, gear);
@@ -281,37 +254,19 @@ namespace AdventureRogueLikeForm.Screens
                 };
                 row.Controls.Add(btnSell);
             }
-
-            parent.Controls.Add(row);
-            y += 44;
+            ListRows.Finish(parent, row, ref y);
         }
 
         private void AddSellConsumableRow(Panel parent, ref int y, GameRun run, ConsumableItem item)
         {
-            int rowW = parent.Width > 0 ? parent.Width - 20 : 900;
-            var row = new Panel { Location = new Point(0, y), Size = new Size(rowW, 44), BackColor = Color.Transparent };
-
-            int nameW = (int)(rowW * 0.45), btnW = (int)(rowW * 0.15), btnX = (int)(rowW * 0.70);
-            int priceW = (int)(rowW * 0.20);
-
-            var potionColor = item.ItemType == ConsumableType.HealthPotion ? UITheme.COL_HP_GREEN : UITheme.COL_MANA_BLUE;
-            row.Controls.Add(new Label
-            {
-                Text = item.DisplayName, Location = new Point(0, 4), Size = new Size(nameW, 36),
-                Font = new Font("Segoe UI", 13f), ForeColor = potionColor,
-                BackColor = Color.Transparent, TextAlign = ContentAlignment.MiddleLeft,
-            });
-
+            var row = ListRows.MakeRow(parent, y, PotionColor(item));
+            int w = row.Width;
             int totalSellPrice = item.SellPrice * item.StackCount;
-            row.Controls.Add(new Label
-            {
-                Text = $"Sell: {item.SellPrice} gold ea ({totalSellPrice} total)",
-                Location = new Point(nameW + 5, 4), Size = new Size(priceW + 60, 36),
-                Font = new Font("Segoe UI", 12f), ForeColor = UITheme.COL_GOLD,
-                BackColor = Color.Transparent, TextAlign = ContentAlignment.MiddleLeft,
-            });
+            row.Controls.Add(ListRows.Label(item.DisplayName, 16, (int)(w * 0.40), new Font("Segoe UI", 14f, FontStyle.Bold), PotionColor(item)));
+            row.Controls.Add(ListRows.Label($"Sell: {item.SellPrice} gold each ({totalSellPrice} total)", (int)(w * 0.42), (int)(w * 0.40),
+                new Font("Segoe UI", 13f), UITheme.COL_GOLD));
 
-            var btnSell = UITheme.MakeActionButton("Sell 1", btnX, 4, btnW, 36, UITheme.COL_GOLD, UITheme.COL_PANEL2);
+            var btnSell = ListRows.Button(row, 1, "Sell 1", UITheme.COL_GOLD);
             btnSell.Click += (s, e) =>
             {
                 var result = _shopController.SellConsumable(run, item);
@@ -320,9 +275,7 @@ namespace AdventureRogueLikeForm.Screens
                 Refresh(run);
             };
             row.Controls.Add(btnSell);
-
-            parent.Controls.Add(row);
-            y += 44;
+            ListRows.Finish(parent, row, ref y);
         }
 
         private void ShowConsumableDetail(ConsumableItem item)
@@ -432,7 +385,7 @@ namespace AdventureRogueLikeForm.Screens
             y += 10;
 
             panel.Controls.Add(UITheme.MakeLabel("EQUIPPED IN THIS SLOT", 20, y, w - 40, 24,
-                new Font("Segoe UI", 10f, FontStyle.Bold), UITheme.COL_TEXT_DIM, ContentAlignment.TopLeft));
+                new Font("Segoe UI", 12f, FontStyle.Bold), UITheme.COL_TEXT_DIM, ContentAlignment.TopLeft));
             y += 28;
 
             var equipped = run?.Player?.EquippedGear?.FirstOrDefault(e =>
