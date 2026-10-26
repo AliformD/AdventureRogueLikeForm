@@ -1234,6 +1234,13 @@
     "canBeParried": false,
     "piercesArmor": false,
     "spellCondition": "Enemy is channeling spell or warrior is crowd controlled",
+    "conditions": [
+      {
+        "conditionType": "EnemyChannelingOrCasterControlled",
+        "value": 0,
+        "description": "Usable when the enemy is channeling or you are crowd controlled."
+      }
+    ],
     "spellConditionFrequency": 100,
     "scalingModifier": 0.5,
     "isDamageOverTime": false,
@@ -2275,9 +2282,17 @@
     "description": "Ignites a Carpet of fire leading to the target burning the targets mana by 15 Percent if it is also affected by immolate.",
     "cooldown": 2,
     "spellCondition": "Target affected by Immolate",
+    "conditions": [
+      {
+        "conditionType": "TargetHasStatus",
+        "value": 0,
+        "description": "Immolate"
+      }
+    ],
     "unlockLevel": 16,
     "manaCost": 0,
-    "damage": null,
+    "damage": 24,
+    "spellPowerModifier": 0.7,
     "scalingModifier": 0.5,
     "isDamageOverTime": false,
     "dotDamageDuration": null,
@@ -2754,6 +2769,13 @@
     "buffDuration": 2,
     "buffPercentCrit": 25,
     "spellCondition": "Usable after landing a Crit",
+    "conditions": [
+      {
+        "conditionType": "AfterOwnCrit",
+        "value": 0,
+        "description": "Can only be used the turn after landing a critical hit."
+      }
+    ],
     "unlockLevel": 1,
     "manaCost": 0,
     "damage": null,
@@ -5660,6 +5682,9 @@
     "isDebuff": true,
     "debuffName": "Brittle",
     "debuffDuration": 3,
+    "debuffMagnitude": 25,
+    "debuffSchool": "Frost",
+    "debuffApplicationChance": 100,
     "debuffEffects": "Brittle enemies take 25% more damage from frost",
     "scalingModifier": 0.5,
     "isDamageOverTime": false,
@@ -5679,8 +5704,9 @@
     "buffPercentParry": null,
     "buffPercentCrit": null,
     "buffPercentVersatility": null,
-    "crowdControlEffect": null,
-    "crowdControlDuration": null,
+    "crowdControlEffect": "Slow",
+    "crowdControlDuration": 2,
+    "crowdControlChance": 80,
     "isBlockable": false,
     "isDodgeable": false,
     "piercesArmor": false,
@@ -5985,6 +6011,13 @@
     "crowdControlEffect": "Stun",
     "crowdControlDuration": 3,
     "spellCondition": "Target is Snared or has Brittle",
+    "conditions": [
+      {
+        "conditionType": "TargetHasAnyStatus",
+        "value": 0,
+        "description": "Slow, Brittle"
+      }
+    ],
     "cooldown": 0,
     "manaCost": 0,
     "damage": null,

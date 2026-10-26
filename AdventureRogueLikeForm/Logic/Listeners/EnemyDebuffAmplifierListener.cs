@@ -26,6 +26,7 @@ namespace AdventureRogueLikeForm.Logic.Listeners
             {
                 if (fx.Type == "debuff" && fx.Magnitude > 0 && fx.TurnsLeft > 0)
                 {
+                    if (fx.OnlySchool.HasValue && ctx.Spell?.School != fx.OnlySchool.Value) continue;
                     totalBonus += fx.Magnitude;
                     activeDebuffNames.Add($"{fx.Name} (+{fx.Magnitude}%)");
                 }
