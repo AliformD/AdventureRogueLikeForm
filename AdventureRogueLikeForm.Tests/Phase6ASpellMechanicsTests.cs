@@ -192,18 +192,46 @@ public class Phase6ASpellMechanicsTests
     [Fact]
     public void ABuffWithNoSchool_StillRaisesPhysicalDamageOnly()
     {
-        // Melee attacks count as physical; ranged ones as magic.
-        int Dealt(string range, bool buffed)
+        // Weapon attacks (melee, or Physical school shots) count as physical; magic does not.
+        int Dealt(string range, SpellSchool school, bool buffed)
         {
-            var hit = new Spell { SpellName = "Hit", SpellType = "Damage", SpellRange = range, Damage = 100, CanSpellMiss = false };
+            var hit = new Spell { SpellName = "Hit", SpellType = "Damage", SpellRange = range, School = school, Damage = 100, CanSpellMiss = false };
             var engine = StartFight(hit);
             if (buffed) engine.PlayerEffects.Add(new ActiveEffect("Blades", "buff", 50, 5, true));
             engine.ExecuteRound(PlayerAction.Cast(0));
             return 1000 - engine.EnemyCurrentHP;
         }
 
-        Assert.True(Dealt("Melee", buffed: true) > Dealt("Melee", buffed: false));
-        Assert.Equal(Dealt("Ranged", buffed: false), Dealt("Ranged", buffed: true));
+        Assert.True(Dealt("Melee", SpellSchool.Physical, buffed: true) > Dealt("Melee", SpellSchool.Physical, buffed: false));
+        Assert.True(Dealt("Ranged", SpellSchool.Physical, buffed: true) > Dealt("Ranged", SpellSchool.Physical, buffed: false));
+        Assert.Equal(Dealt("Ranged", SpellSchool.Fire, buffed: false), Dealt("Ranged", SpellSchool.Fire, buffed: true));
+    }
+
+    [Fact]
+    public void CasterHasStatus_ConditionNeedsTheBuffOnTheCaster()
+    {
+        var engine = StartFight();
+        var stomp = FromFile("Hunter", "Beast Stomp");
+        Assert.False(engine.AreConditionsMet(stomp, true));
+
+        engine.PlayerEffects.Add(new ActiveEffect("Summon Beast", "buff", 0, 5, true));
+
+        Assert.True(engine.AreConditionsMet(stomp, true));
+    }
+
+    [Fact]
+    public void RangedWeaponShots_CountAsPhysical_ForDisarm()
+    {
+        int Dealt(bool disarmed)
+        {
+            var shot = new Spell { SpellName = "Shot", SpellType = "Damage", SpellRange = "Ranged", School = SpellSchool.Physical, Damage = 100, CanSpellMiss = false };
+            var engine = StartFight(shot);
+            if (disarmed) engine.PlayerEffects.Add(new ActiveEffect("Disarm", "cc", 0, 3, false));
+            engine.ExecuteRound(PlayerAction.Cast(0));
+            return 1000 - engine.EnemyCurrentHP;
+        }
+
+        Assert.True(Dealt(true) < Dealt(false));
     }
 
     // ── The finished Mage spells ────────────────────────────────────
