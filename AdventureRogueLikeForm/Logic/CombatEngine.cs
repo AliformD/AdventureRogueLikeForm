@@ -374,6 +374,9 @@ namespace AdventureRogueLikeForm.Logic
             _rng = rng;
         }
 
+        // Enemy spell cooldowns by spell name (see enemy_spells.json).
+        private readonly Dictionary<string, int> _enemySpellCooldowns = new(StringComparer.OrdinalIgnoreCase);
+
         // Diminishing returns on crowd control, one tracker per side.
         private readonly CcDiminishingReturns _playerCcDr = new();
         private readonly CcDiminishingReturns _enemyCcDr = new();
@@ -416,6 +419,7 @@ namespace AdventureRogueLikeForm.Logic
             _enemyActedThisRound = false;
             _playerCcDr.Clear();
             _enemyCcDr.Clear();
+            _enemySpellCooldowns.Clear();
 
             // Initialize Shaman totem manager if applicable
             TotemManager = player.ResourceType == ResourceType.Mana ? new ShamanTotemManager() : null;
@@ -1080,6 +1084,10 @@ namespace AdventureRogueLikeForm.Logic
             var blockingCC = EnemyEffects.FirstOrDefault(e => CrowdControl.PreventsAction(e));
             var charm = FindActiveCc(EnemyEffects, CcFamily.Charm);
 
+            // Pick this turn's spell (null = basic attack). CC can rule spells out:
+            // a rooted enemy can't cast melee spells, silence stops magic, a lockout stops a school.
+            Spell? enemySpell = blockingCC == null && charm == null ? ChooseEnemySpell() : null;
+
             if (blockingCC != null)
             {
                 string state = CrowdControl.Describe(CrowdControl.GetFamily(blockingCC.Name));
@@ -1095,17 +1103,17 @@ namespace AdventureRogueLikeForm.Logic
                     $"  {Enemy.Name} is charmed ({charm.Name}) and attacks itself for {selfDamage} damage!", LogLevel.CC));
                 OnDamaged(toPlayer: false, selfDamage, result.Log);
             }
-            else if (Enemy.Style == AttackStyle.Melee && IsRooted(EnemyEffects))
+            else if (Enemy.Style == AttackStyle.Melee && IsRooted(EnemyEffects) && enemySpell == null)
             {
                 // Root: a melee enemy can't reach you. Casters and archers still attack.
                 result.Log.Add(new LogEntry(
                     $"  {Enemy.Name} is {RootWord(EnemyEffects)} and can't reach you!", LogLevel.CC));
             }
-            else if (Enemy.IsCaster && HasCc(EnemyEffects, CcFamily.Silence))
+            else if (Enemy.IsCaster && HasCc(EnemyEffects, CcFamily.Silence) && enemySpell == null)
             {
                 result.Log.Add(new LogEntry($"  {Enemy.Name} is silenced and can't cast!", LogLevel.CC));
             }
-            else if (Enemy.IsCaster && IsLockedOut(EnemyEffects, Enemy.AttackSchool))
+            else if (Enemy.IsCaster && IsLockedOut(EnemyEffects, Enemy.AttackSchool) && enemySpell == null)
             {
                 result.Log.Add(new LogEntry(
                     $"  {Enemy.Name} is locked out of {Enemy.AttackSchool} spells and can't cast!", LogLevel.CC));
@@ -1137,7 +1145,11 @@ namespace AdventureRogueLikeForm.Logic
                     }
                 }
 
-                if (HasCc(EnemyEffects, CcFamily.Disorient) && _rng.NextDouble() < CrowdControl.DisorientMissChance)
+                if (enemySpell != null)
+                {
+                    PerformEnemySpell(enemySpell, result);
+                }
+                else if (HasCc(EnemyEffects, CcFamily.Disorient) && _rng.NextDouble() < CrowdControl.DisorientMissChance)
                 {
                     result.Log.Add(new LogEntry($"  {Enemy.Name} is disoriented and misses you!", LogLevel.Miss));
                 }
@@ -1190,6 +1202,163 @@ namespace AdventureRogueLikeForm.Logic
 
             EmitCombatEvent(result, new CombatEvent { Type = CombatEventType.TurnEnd, ActorIsPlayer = false });
             _enemyActedThisRound = true;
+        }
+
+        // ── Enemy spells (kits come from enemy_spells.json) ──────────────
+
+        /// <summary>Spell is off cooldown, affordable, and not blocked by the enemy's own CC.</summary>
+        private bool IsEnemySpellReady(Spell spell)
+        {
+            if (_enemySpellCooldowns.TryGetValue(spell.SpellName, out int cd) && cd > 0) return false;
+            if (EnemyCurrentResource < spell.ResourceCost) return false;
+
+            if (spell.IsMeleeAttack && IsRooted(EnemyEffects)) return false;                         // rooted: can't reach you
+            if (spell.School != SpellSchool.Physical && HasCc(EnemyEffects, CcFamily.Silence)) return false;
+            if (IsLockedOut(EnemyEffects, spell.School)) return false;                             // interrupted school
+            return true;
+        }
+
+        /// <summary>
+        /// Simple priority list for the enemy's move (null = plain attack):
+        /// 1. Heal when under 30% HP.  2. Control you (50% of the time) if you are free to act.
+        /// 3. Put a DoT on you if it is not already there.  4. Cast the strongest ready damage spell.
+        /// </summary>
+        private Spell? ChooseEnemySpell()
+        {
+            if (Enemy.Spells.Count == 0) return null;
+            var ready = Enemy.Spells.Where(sp => IsEnemySpellReady(sp)).ToList();
+            if (ready.Count == 0) return null;
+
+            if (EnemyCurrentHP * 100 < EnemyMaxHP * 30)
+            {
+                var heal = ready.FirstOrDefault(sp => sp.HealPercentMaxHp.HasValue);
+                if (heal != null) return heal;
+            }
+
+            bool playerIsControlled = PlayerEffects.Any(e => CrowdControl.PreventsAction(e));
+            if (!playerIsControlled)
+            {
+                var control = ready.FirstOrDefault(sp =>
+                    !string.IsNullOrEmpty(sp.CrowdControlEffect) && sp.CrowdControlDuration.HasValue &&
+                    !HasCc(PlayerEffects, CrowdControl.GetFamily(sp.CrowdControlEffect)));
+                if (control != null && _rng.NextDouble() < 0.5)
+                    return control;
+            }
+
+            var dot = ready.FirstOrDefault(sp =>
+                sp.IsDamageOverTime && sp.DotDamageDuration.HasValue &&
+                !PlayerEffects.Any(e => e.Type == "dot" && e.TurnsLeft > 0 &&
+                                        string.Equals(e.Name, $"{sp.SpellName} DoT", StringComparison.OrdinalIgnoreCase)));
+            if (dot != null) return dot;
+
+            return ready
+                .Where(sp => !sp.HealPercentMaxHp.HasValue && EnemySpellLibrary.GetPower(sp, Enemy) > 0)
+                .OrderByDescending(sp => EnemySpellLibrary.GetPower(sp, Enemy))
+                .FirstOrDefault();
+        }
+
+        /// <summary>The player's armor and extra-damage-taken % after buffs and debuffs.</summary>
+        private void GetPlayerDefense(out int armor, out int extraDamageTakenPct)
+        {
+            armor = Player.Armor;
+            extraDamageTakenPct = 0;
+            foreach (var fx in PlayerEffects)
+            {
+                if (fx.TurnsLeft <= 0) continue;
+                if (fx.ArmorModPercent != 0)
+                    armor = (int)(armor * (1.0 + fx.ArmorModPercent / 100.0));
+                extraDamageTakenPct += fx.DamageTakenModPercent;
+            }
+            armor = Math.Max(0, armor);
+        }
+
+        /// <summary>
+        /// The enemy casts one of its spells. Same pieces as a player spell: damage (armor for
+        /// physical, half armor for magic until Phase 4 adds resistances), a DoT, a crowd control, or a heal.
+        /// </summary>
+        private void PerformEnemySpell(Spell spell, CombatActionResult result)
+        {
+            EnemyCurrentResource -= spell.ResourceCost;
+            _enemySpellCooldowns[spell.SpellName] = spell.Cooldown;
+            result.Log.Add(new LogEntry($"  ✦ {Enemy.Name} casts {spell.SpellName}!", LogLevel.EnemyAttack));
+
+            // Heal itself.
+            if (spell.HealPercentMaxHp.HasValue)
+            {
+                int heal = Math.Max(1, EnemyMaxHP * spell.HealPercentMaxHp.Value / 100);
+                EnemyCurrentHP = Math.Min(EnemyMaxHP, EnemyCurrentHP + heal);
+                result.Log.Add(new LogEntry(
+                    $"     → {Enemy.Name} heals {heal} HP. ({EnemyCurrentHP}/{EnemyMaxHP})", LogLevel.Heal));
+                return;
+            }
+
+            // Melee spells can be dodged, like a normal attack.
+            if (spell.IsMeleeAttack && _rng.NextDouble() < _scaler.GetDodgeChance(Player.Level, Player.DodgeRating))
+            {
+                PlayerMemory.DodgedThisTurn = true;
+                result.Log.Add(new LogEntry($"     → You dodge {spell.SpellName}!", LogLevel.Dodge));
+                EmitCombatEvent(result, new CombatEvent { Type = CombatEventType.Dodge, ActorIsPlayer = true, TargetIsPlayer = true });
+                return;
+            }
+
+            int power = EnemySpellLibrary.GetPower(spell, Enemy);
+            if (power > 0)
+            {
+                bool physical = spell.School == SpellSchool.Physical;
+                GetPlayerDefense(out int armor, out int extraPct);
+                int dmg = CalculateDamage(power, physical, Player.Level, armor, armor / 2);
+                if (physical && IsEnemyDisarmed())
+                    dmg = Math.Max(1, dmg / 2);
+                if (extraPct != 0)
+                    dmg = (int)(dmg * (1.0 + extraPct / 100.0));
+
+                bool bulwark = PlayerEffects.Any(e =>
+                    string.Equals(e.Name, "Bulwark Shield", StringComparison.OrdinalIgnoreCase) && e.TurnsLeft > 0);
+                bool isCrit = !bulwark && _rng.Next(100) < (int)Math.Round(Enemy.CritChance * 100);
+                if (isCrit) dmg = (int)(dmg * EnemyCritMultiplier);
+
+                int angerBefore = Player.Mana;
+                Player.Hp = Math.Max(0, Player.Hp - dmg);
+                result.Log.Add(new LogEntry(
+                    $"     → {spell.SpellName} hits you for {dmg} {spell.School} damage!{(isCrit ? " ★ CRITICAL!" : "")}",
+                    LogLevel.EnemyAttack));
+                OnDamaged(toPlayer: true, dmg, result.Log);
+                EmitCombatEvent(result, new CombatEvent { Type = CombatEventType.DamageTaken, ActorIsPlayer = false, TargetIsPlayer = true, Amount = dmg, IsCritical = isCrit, SourceEngine = this });
+                if (Player.ResourceType == ResourceType.Anger && Player.Mana != angerBefore)
+                    result.Log.Add(new LogEntry($"  ⚡ Anger: +{Player.Mana - angerBefore} from the hit. ({Player.Mana}/{Player.MaxMana})", LogLevel.Resource));
+            }
+
+            // Damage over time on the player.
+            if (spell.IsDamageOverTime && spell.DotDamageDuration.HasValue && Player.Hp > 0)
+            {
+                int perTurn = EnemySpellLibrary.GetDotPerTurn(spell, Enemy);
+                var dot = new ActiveEffect($"{spell.SpellName} DoT", "dot", perTurn, spell.DotDamageDuration.Value, false)
+                {
+                    School = spell.School,
+                    Description = spell.Description ?? string.Empty
+                };
+                var active = ApplyOrRefreshEffect(PlayerEffects, dot, result.Log);
+                if (active == dot)
+                    result.Log.Add(new LogEntry(
+                        $"     → You are afflicted with {spell.SpellName}! ({perTurn}/turn × {dot.TurnsLeft}t)", LogLevel.DoT));
+            }
+
+            // Crowd control on the player (may have a chance to land).
+            if (!string.IsNullOrEmpty(spell.CrowdControlEffect) && spell.CrowdControlDuration.HasValue && Player.Hp > 0 &&
+                !(spell.CrowdControlChance.HasValue && _rng.NextDouble() * 100 >= spell.CrowdControlChance.Value))
+            {
+                var fx = new ActiveEffect(spell.CrowdControlEffect, "cc", 0, spell.CrowdControlDuration.Value, false)
+                {
+                    Description = spell.Description ?? string.Empty
+                };
+                var active = ApplyOrRefreshEffect(PlayerEffects, fx, result.Log);
+                if (active == fx && active.TurnsLeft > 0)
+                {
+                    string state = CrowdControl.Describe(CrowdControl.GetFamily(fx.Name));
+                    result.Log.Add(new LogEntry(
+                        $"     → You are {state} ({fx.Name}) for {active.TurnsLeft}t!", LogLevel.CC));
+                }
+            }
         }
 
         // ── Enemy attribute helpers ──────────────────────────────────────
@@ -1443,6 +1612,11 @@ namespace AdventureRogueLikeForm.Logic
             {
                 if (SpellCooldowns[i] > 0)
                     SpellCooldowns[i]--;
+            }
+            foreach (var name in _enemySpellCooldowns.Keys.ToList())
+            {
+                if (_enemySpellCooldowns[name] > 0)
+                    _enemySpellCooldowns[name]--;
             }
 
             // Enemy regeneration (e.g. Trolls, "Healing" prefix).

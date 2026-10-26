@@ -123,6 +123,8 @@ namespace AdventureRogueLikeForm
                 _allSpells = SpellLoader.LoadSpellsFromJsonFile(spellPath);
             }
             catch { _allSpells = new List<Spell>(); }
+
+            EnemySpellLibrary.Load(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Data", "enemy_spells.json"), _allSpells);
         }
 
         private void InitializeAudio()
