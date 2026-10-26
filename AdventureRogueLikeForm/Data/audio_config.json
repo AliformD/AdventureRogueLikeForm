@@ -5,6 +5,10 @@
   "PlayerMiss": "Audio/Combat/Missed.mp3",
   "PlayerHitByCrit": "Audio/Combat/HitSound1.mp3",
   "ConditionalSpellReady": "Audio/Combat/ReactiveSPellActivated.mp3",
+  "PlayerHit": "Audio/Combat/HitSound1.mp3",
+  "EnemyHitsPlayer": "Audio/Combat/HitSound1.mp3",
+  "PlayerHealed": "Audio/Combat/Heal.mp3",
+  "EnemyDefeated": "Audio/Combat/EnemyDefeated.mp3",
 
   "PlayerDeathSong": "Audio/Music/DeathScreen2.mp3",
   "PlayerLevelUpSong": "Audio/Music/LevelIUp.mp3",
@@ -14,7 +18,7 @@
   "BossBattleTheme": "Audio/Music/BossBattle.mp3",
 
   "EnterRestMenu": "Audio/UI/EnterRest.mp3",
-  "LeaveRestMenu": "Audio/UI/EnterRest.mp3",
+  "LeaveRestMenu": "Audio/UI/LeaveRest.mp3",
   "OpenSettingsMenu": "Audio/UI/OpenSettingsMenu.mp3",
   "UseConsumable": "Audio/UI/DrinkPotion.mp3",
   "MenuButtonClick": "Audio/UI/MenuClickSound.mp3",

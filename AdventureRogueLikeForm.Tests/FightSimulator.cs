@@ -155,7 +155,7 @@ public static class FightSimulator
         return sb.ToString();
     }
 
-    private static string FindDataFile(string fileName)
+    public static string FindDataFile(string fileName)
     {
         var dir = new DirectoryInfo(AppContext.BaseDirectory);
         while (dir != null)

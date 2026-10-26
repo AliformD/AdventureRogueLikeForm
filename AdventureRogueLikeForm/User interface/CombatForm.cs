@@ -451,7 +451,8 @@ namespace AdventureRogueLikeForm
 
             // Hand everything to the engine
             _engine.DevMode = DevMode;
-            _engine.StartCombat(player, enemy, loadout, new[] { new CombatAudioListener() });
+            // Combat sounds are played by the screen, step by step with the animations (PlayBeatAnimations).
+            _engine.StartCombat(player, enemy, loadout);
 
             if (btnNewBattle != null) btnNewBattle.Visible = false;
 
@@ -716,6 +717,14 @@ namespace AdventureRogueLikeForm
 
         private bool _roundPlaying;
 
+        private static SoundRole SoundFor(BeatFx fx) => fx.Kind switch
+        {
+            FxKind.Heal => SoundRole.PlayerHealed,
+            FxKind.Miss => fx.Text == "Dodge" ? SoundRole.PlayerDodge : fx.Text == "Parry" ? SoundRole.PlayerParry : SoundRole.PlayerMiss,
+            _ when fx.OnPlayer => fx.Crit ? SoundRole.PlayerHitByCrit : SoundRole.EnemyHitsPlayer,
+            _ => fx.Crit ? SoundRole.PlayerCrit : SoundRole.PlayerHit,
+        };
+
         /// <summary>Border art for the current enemy (family pattern and elite/boss frame).</summary>
         private EnemyFrameStyle? _enemyFrame;
 
@@ -726,7 +735,11 @@ namespace AdventureRogueLikeForm
         private void PlayBeatAnimations(CombatSnapshot before, CombatSnapshot after, List<LogEntry> entries)
         {
             int playerCount = 0, enemyCount = 0;
-            foreach (var fx in BeatEffects.For(before, after, entries))
+            var effects = BeatEffects.For(before, after, entries);
+            // One sound per step, in time with what you see (Phase 7D-3).
+            if (effects.Count > 0 && AudioManager.IsInitialized)
+                AudioManager.Instance.PlaySound(SoundFor(effects[0]));
+            foreach (var fx in effects)
             {
                 var card = fx.OnPlayer ? pnlPlayer : pnlEnemy;
                 // Spread numbers out if one card gets more than one in the same step.
@@ -868,6 +881,7 @@ namespace AdventureRogueLikeForm
             LogMessage($"\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━", COL_BORDER);
             if (victory)
             {
+                if (AudioManager.IsInitialized) AudioManager.Instance.PlaySound(SoundRole.EnemyDefeated);
                 LogMessage($"  ⚔  VICTORY! {_engine.Enemy.Name} has been slain!", COL_GOLD);
             }
             else
