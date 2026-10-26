@@ -251,14 +251,12 @@ namespace AdventureRogueLikeForm.Logic
         /// </summary>
         public void UpdateCombatStats()
         {
-            // Versatility contributes linearly: every 6 Versatility adds +1 AP, +1 SP, +4 HP healing.
-            // (HealingPower is not currently a stat but the AP/SP contributions are applied here.)
-            int versatilityBonus = Versatility / 6;
+            // Versatility was removed (Classic-style stats), so it adds nothing here.
             // Agility classes (Rogue, Hunter, Monk) get Attack Power from Dexterity.
             // Everyone else gets it from Strength.
             int primaryAttackStat = UsesDexterityForAttackPower ? Dexterity : Strength;
-            AttackPower = primaryAttackStat + BonusAttackPower + versatilityBonus;
-            SpellPower  = Intellect + BonusSpellPower + versatilityBonus;
+            AttackPower = primaryAttackStat + BonusAttackPower;
+            SpellPower  = Intellect + BonusSpellPower;
         }
     }
 }

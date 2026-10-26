@@ -153,6 +153,9 @@ namespace AdventureRogueLikeForm.Logic
 
         // ── Named helpers (for combat readability) ──────────────────────────
 
+        /// <summary>Classic-style crits: always double damage. Crit Power gear no longer exists.</summary>
+        public const double CritDamageMultiplier = 2.0;
+
         /// <summary>
         /// Physical damage mitigation from armor.
         /// Returns 0.0 (no mitigation) to 0.60 (60% reduction).
@@ -184,12 +187,12 @@ namespace AdventureRogueLikeForm.Logic
             => GetScaledValue(level, ScaledStatType.CritChance, critChanceRating);
 
         /// <summary>
-        /// Critical hit damage multiplier.
-        /// Returns 1.50 (150% — floor at 0 rating) to 2.75 (275% cap).
+        /// Critical hit damage multiplier. Always <see cref="CritDamageMultiplier"/> (x2);
+        /// the level and rating are ignored.
         /// Use directly as: finalDamage = baseDamage * GetCritEffectMultiplier(...).
         /// </summary>
         public double GetCritEffectMultiplier(int level, double critEffectRating)
-            => GetScaledValue(level, ScaledStatType.CritEffect, critEffectRating);
+            => CritDamageMultiplier;
 
         /// <summary>
         /// Dodge chance. Applies to ALL attack types.
