@@ -207,6 +207,13 @@ namespace AdventureRogueLikeForm.Logic
         /// <summary>Debuffs like Brittle: when set, this effect only raises damage of that school.</summary>
         public SpellSchool? OnlySchool;
 
+        /// <summary>Damage buffs: the school it raises (null = physical only), or all damage.</summary>
+        public SpellSchool? BuffSchool;
+        public bool BuffAllDamage;
+
+        /// <summary>Shield: damage this effect can still absorb. At 0 the shield is gone.</summary>
+        public int AbsorbRemaining;
+
         /// <summary>Buffs like Thrill of the Hunt: extra crit chance in % points while active.</summary>
         public int CritModPercent;
         /// <summary>Buffs like Spirit Walker: extra dodge chance in % points while active.</summary>
@@ -977,6 +984,37 @@ namespace AdventureRogueLikeForm.Logic
                     EmitCombatEvent(result, new CombatEvent { Type = CombatEventType.HealApplied, ActorIsPlayer = true, TargetIsPlayer = true, Amount = heal, Spell = spell, Context = ctx });
                 }
 
+                else if (spell.HealPercentMaxHp.HasValue && !spell.IsHealOverTime)
+                {
+                    int heal = Math.Max(1, Player.MaxHp * spell.HealPercentMaxHp.Value / 100);
+                    Player.Hp = Math.Min(Player.MaxHp, Player.Hp + heal);
+                    result.Log.Add(new LogEntry($"     → You restore {heal} HP.", LogLevel.Heal));
+                    EmitCombatEvent(result, new CombatEvent { Type = CombatEventType.HealApplied, ActorIsPlayer = true, TargetIsPlayer = true, Amount = heal, Spell = spell, Context = ctx });
+                }
+
+                if (spell.RestoreResourcePercent.HasValue && spell.RestoreResourcePercent > 0)
+                {
+                    int restored = Math.Max(1, Player.MaxMana * spell.RestoreResourcePercent.Value / 100);
+                    int before = Player.Mana;
+                    Player.Mana = Math.Min(Player.MaxMana, Player.Mana + restored);
+                    result.Log.Add(new LogEntry($"     → You restore {Player.Mana - before} {Player.ResourceName}.", LogLevel.Resource));
+                }
+
+                if (spell.DispelsEnemyBuffs.HasValue && spell.DispelsEnemyBuffs > 0)
+                {
+                    foreach (var buff in EnemyEffects.Where(e => e.IsBuff && e.TurnsLeft > 0).Take(spell.DispelsEnemyBuffs.Value).ToList())
+                    {
+                        EnemyEffects.Remove(buff);
+                        result.Log.Add(new LogEntry($"     → {buff.Name} is stripped from {Enemy.Name}!", LogLevel.CC));
+                    }
+                }
+
+                if (spell.ResetsCooldowns)
+                {
+                    for (int i = 0; i < SpellCooldowns.Length; i++) SpellCooldowns[i] = 0;
+                    result.Log.Add(new LogEntry("     → All your cooldowns are reset!", LogLevel.Heal));
+                }
+
                 // TODO: Migrate to listener — HoT application
                 if (spell.IsHealOverTime && spell.HotHealDuration.HasValue &&
                     (spell.HealAmount.HasValue || spell.HealPercentMaxHp.HasValue))
@@ -1174,6 +1212,7 @@ namespace AdventureRogueLikeForm.Logic
                         int dmg = ComputeEnemyDamage(out bool isCrit);
                         dmg = Math.Max(1, dmg / 2);
                         int angerBefore = Player.Mana;
+                        dmg = AbsorbPlayerDamage(dmg, result.Log);
                         Player.Hp = Math.Max(0, Player.Hp - dmg);
                         string crit = isCrit ? " ★ CRITICAL!" : "";
                         result.Log.Add(new LogEntry(
@@ -1188,6 +1227,7 @@ namespace AdventureRogueLikeForm.Logic
                     {
                         int dmg = ComputeEnemyDamage(out bool isCrit, out int blocked, canBeBlocked: true);
                         int angerBefore = Player.Mana;
+                        dmg = AbsorbPlayerDamage(dmg, result.Log);
                         Player.Hp = Math.Max(0, Player.Hp - dmg);
                         string crit = isCrit ? " ★ CRITICAL!" : "";
                         string blockStr = blocked > 0 ? $" (🛡 {blocked} blocked)" : "";
@@ -1293,6 +1333,28 @@ namespace AdventureRogueLikeForm.Logic
             return (spell.HealAmount ?? 0) + (int)(modifier * Player.SpellPower);
         }
 
+        /// <summary>
+        /// Shields soak damage before HP does. Returns the damage that gets through.
+        /// A shield that runs dry is removed.
+        /// </summary>
+        internal int AbsorbPlayerDamage(int damage, List<LogEntry> log)
+        {
+            if (damage <= 0) return damage;
+
+            foreach (var shield in PlayerEffects.Where(e => e.AbsorbRemaining > 0 && e.TurnsLeft > 0).ToList())
+            {
+                int soaked = Math.Min(damage, shield.AbsorbRemaining);
+                shield.AbsorbRemaining -= soaked;
+                damage -= soaked;
+                log.Add(new LogEntry(
+                    $"     → {shield.Name} absorbs {soaked} damage." + (shield.AbsorbRemaining <= 0 ? " It breaks!" : $" ({shield.AbsorbRemaining} left)"),
+                    LogLevel.Heal));
+                if (shield.AbsorbRemaining <= 0) PlayerEffects.Remove(shield);
+                if (damage <= 0) break;
+            }
+            return damage;
+        }
+
         /// <summary>Sum of one modifier over the player's active buffs.</summary>
         private int PlayerBuffTotal(Func<ActiveEffect, int> selector)
             => PlayerEffects.Where(e => e.TurnsLeft > 0).Sum(selector);
@@ -1362,6 +1424,7 @@ namespace AdventureRogueLikeForm.Logic
                 if (isCrit) dmg = (int)(dmg * EnemyCritMultiplier);
 
                 int angerBefore = Player.Mana;
+                dmg = AbsorbPlayerDamage(dmg, result.Log);
                 Player.Hp = Math.Max(0, Player.Hp - dmg);
                 result.Log.Add(new LogEntry(
                     $"     → {spell.SpellName} hits you for {dmg} {spell.School} damage!{(isCrit ? " ★ CRITICAL!" : "")}",
@@ -1791,6 +1854,7 @@ namespace AdventureRogueLikeForm.Logic
                     }
                     else if (affectsPlayer)
                     {
+                        dot = AbsorbPlayerDamage(dot, log);
                         Player.Hp = Math.Max(0, Player.Hp - dot);
                         log.Add(new LogEntry(
                             $"  🔥 {fx.Name}{stackInfo}: you take {dot} damage. ({Player.Hp}/{Player.MaxHp} HP)",
