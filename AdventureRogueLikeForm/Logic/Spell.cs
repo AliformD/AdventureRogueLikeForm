@@ -117,6 +117,27 @@ namespace AdventureRogueLikeForm.Logic
         public int? BuffPercentHealth { get; set; }
         public int? BuffPercentDodge { get; set; }
         public int? BuffPercentBlock { get; set; }
+        /// <summary>
+        /// Which damage buffDamPercent raises. Not set = physical damage only (old behaviour).
+        /// Set to a school (Fire, Holy...) to raise that school only.
+        /// </summary>
+        public SpellSchool? BuffSchool { get; set; }
+        /// <summary>When true, buffDamPercent raises all your damage, whatever the school.</summary>
+        public bool BuffAllDamage { get; set; }
+        /// <summary>Removes up to this many beneficial effects from the target (Spell Steal, Purge).</summary>
+        public int? DispelsEnemyBuffs { get; set; }
+        /// <summary>Damage you take while the buff lasts, in %. Negative = less damage (-50 = half, -100 = none).</summary>
+        public int? BuffDamageTakenPercent { get; set; }
+        /// <summary>Shield: absorbs this much damage while the buff lasts (needs spellIsBuff and buffDuration).</summary>
+        public int? AbsorbAmount { get; set; }
+        /// <summary>Shield size as % of the caster's max HP (added to AbsorbAmount).</summary>
+        public int? AbsorbPercentMaxHp { get; set; }
+        /// <summary>Shield size as % of the caster's max mana/resource (added to AbsorbAmount).</summary>
+        public int? AbsorbPercentMaxMana { get; set; }
+        /// <summary>Gives back this % of the caster's max mana/resource when cast.</summary>
+        public int? RestoreResourcePercent { get; set; }
+        /// <summary>When true, casting this resets all your other spell cooldowns.</summary>
+        public bool ResetsCooldowns { get; set; }
         public int? BuffPercentSpeed { get; set; }
         public int? BuffPercentArmor { get; set; }
         public int? BuffPercentParry { get; set; }
