@@ -42,6 +42,8 @@ namespace AdventureRogueLikeForm
         private ShopScreen _shopScreen = null!;
         private InventoryScreen _inventoryScreen = null!;
         private SpellBookScreen _spellBookScreen = null!;
+        private TalentScreen _talentScreen = null!;
+        private Panel _pnlTalents = null!;
         private StatsScreen _statsScreen = null!;
         private BossIntroScreen _bossIntroScreen = null!;
         private RunEndScreen _runEndScreen = null!;
@@ -124,6 +126,7 @@ namespace AdventureRogueLikeForm
             }
             catch { _allSpells = new List<Spell>(); }
 
+            TalentLibrary.Load(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Data", "talents.json"));
             EnemySpellLibrary.Load(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Data", "enemy_spells.json"), _allSpells);
         }
 
@@ -258,6 +261,11 @@ namespace AdventureRogueLikeForm
                 _spellBookScreen.Show(_run, _allSpells, _profile);
                 ShowScreen(_pnlSpellBook);
             };
+            _restScreen.OnOpenTalents += () =>
+            {
+                _talentScreen.Show(_run);
+                ShowScreen(_pnlTalents);
+            };
             _restScreen.OnOpenShop += () =>
             {
                 _shopScreen.Show(_run, sellMode: false);
@@ -286,6 +294,11 @@ namespace AdventureRogueLikeForm
             _spellBookScreen.OnBack += () => ShowScreen(_pnlRest);
             _spellBookScreen.OnSpellPurchased += (spellName) =>
                 _mainMenuScreen.ShowEventMessage($"Learned {spellName}!");
+
+            // ── Talents ───────────────────────────────────────────────────
+            _talentScreen = new TalentScreen();
+            _pnlTalents = _talentScreen.Build();
+            _talentScreen.OnBack += () => ShowScreen(_pnlRest);
 
             // ── Stats ─────────────────────────────────────────────────────
             _statsScreen = new StatsScreen();
@@ -317,7 +330,7 @@ namespace AdventureRogueLikeForm
             // ── Add all panels to form ────────────────────────────────────
             foreach (var p in new[] {
                 _pnlClassSelect, _pnlStartup, _pnlSaveSlots, _pnlMainMenu, _pnlPostCombat,
-                _pnlRest, _pnlInventory, _pnlSpellBook, _pnlStats, _pnlBossIntro,
+                _pnlRest, _pnlInventory, _pnlSpellBook, _pnlTalents, _pnlStats, _pnlBossIntro,
                 _pnlRunEnd, _pnlShop, _pnlSettings })
             {
                 p.Dock = DockStyle.Fill;

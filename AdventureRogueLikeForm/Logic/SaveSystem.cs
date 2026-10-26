@@ -53,6 +53,9 @@ namespace AdventureRogueLikeForm.Logic
         public int XP { get; set; }
         public int XPToNextLevel { get; set; }
 
+        public int TalenPoints { get; set; }
+        public Dictionary<string, int> TalentRanks { get; set; } = new();
+
         public int GoldCoins { get; set; }
         public int SilverCoins { get; set; }
         public int CopperCoins { get; set; }
@@ -368,6 +371,8 @@ namespace AdventureRogueLikeForm.Logic
                 ClassType = c.ClassType,
                 XP = c.XP,
                 XPToNextLevel = c.XPToNextLevel,
+                TalenPoints = c.TalenPoints,
+                TalentRanks = new Dictionary<string, int>(c.TalentRanks),
                 GoldCoins = c.GoldCoins,
                 SilverCoins = c.SilverCoins,
                 CopperCoins = c.CopperCoins,
@@ -445,6 +450,8 @@ namespace AdventureRogueLikeForm.Logic
                 ClassType = dto.ClassType,
                 XP = dto.XP,
                 XPToNextLevel = dto.XPToNextLevel,
+                TalenPoints = dto.TalenPoints,
+                TalentRanks = dto.TalentRanks ?? new Dictionary<string, int>(),
                 GoldCoins = dto.GoldCoins,
                 SilverCoins = dto.SilverCoins,
                 CopperCoins = dto.CopperCoins,
