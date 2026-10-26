@@ -538,6 +538,7 @@ namespace AdventureRogueLikeForm.Logic
 
             result.Log.Add(new LogEntry($"\n  ══════ Round {TurnCount + 1} ══════", LogLevel.Header));
 
+            int playerHpAtStart = Player.Hp, enemyHpAtStart = EnemyCurrentHP;
             bool fasterIsPlayer = PlayerIsFasterThisRound();
             bool playerFirst = PlayerActsFirst(action, fasterIsPlayer, out string orderReason);
             if (!string.IsNullOrEmpty(orderReason))
@@ -570,9 +571,20 @@ namespace AdventureRogueLikeForm.Logic
                     return result;
             }
 
+            result.Log.Add(RoundSummary(playerHpAtStart, enemyHpAtStart));
             EndOfRound(result);
             MarkBeat(result);
             return result;
+        }
+
+        /// <summary>One line at the end of each round: how both HP bars changed.</summary>
+        private LogEntry RoundSummary(int playerHpAtStart, int enemyHpAtStart)
+        {
+            static string Change(int before, int after) => after == before ? "±0" : after < before ? $"-{before - after}" : $"+{after - before}";
+            return new LogEntry(
+                $"  📊 Round {TurnCount + 1}: {Enemy.Name} {enemyHpAtStart} → {EnemyCurrentHP} HP ({Change(enemyHpAtStart, EnemyCurrentHP)})" +
+                $"  ·  You {playerHpAtStart} → {Player.Hp} HP ({Change(playerHpAtStart, Player.Hp)})",
+                LogLevel.System);
         }
 
         /// <summary>Checks the player's choice before the round starts.</summary>
@@ -635,6 +647,17 @@ namespace AdventureRogueLikeForm.Logic
             => IsSlowed(EnemyEffects) ? Enemy.Spd / 2f : Enemy.Spd;
 
         private static bool IsSlowed(List<ActiveEffect> effects) => HasCc(effects, CcFamily.Slow);
+
+        /// <summary>
+        /// For the combat screen: would you act first with a normal move this round
+        /// (speed with slows, ties go to you)? Also gives both speeds.
+        /// </summary>
+        public bool PlayerIsFasterThisRoundPreview(out float playerSpeed, out float enemySpeed)
+        {
+            playerSpeed = PlayerSpeedThisRound();
+            enemySpeed = EnemySpeedThisRound();
+            return playerSpeed >= enemySpeed;
+        }
 
         /// <summary>Faster side by speed only (ties go to the player). Used for end-of-round order.</summary>
         private bool PlayerIsFasterThisRound()
