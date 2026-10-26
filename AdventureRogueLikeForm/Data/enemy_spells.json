@@ -223,6 +223,226 @@
       "spellPowerModifier": 0.4,
       "crowdControlEffect": "Silence",
       "crowdControlDuration": 2
+    },
+    {
+      "spellName": "Crushing Slam",
+      "ClassType": "Enemy",
+      "spellType": "Damage",
+      "spellRange": "Melee",
+      "school": "Physical",
+      "description": "A huge two-handed smash.",
+      "cooldown": 4,
+      "manaCost": 0,
+      "attackPowerModifier": 1.6
+    },
+    {
+      "spellName": "Earthen Stomp",
+      "ClassType": "Enemy",
+      "spellType": "Crowd Control",
+      "spellRange": "Melee",
+      "school": "Physical",
+      "description": "Stomps the ground and stuns you.",
+      "cooldown": 6,
+      "manaCost": 0,
+      "attackPowerModifier": 0.8,
+      "crowdControlEffect": "Stun",
+      "crowdControlDuration": 1
+    },
+    {
+      "spellName": "Frost Breath",
+      "ClassType": "Enemy",
+      "spellType": "Crowd Control",
+      "spellRange": "Ranged",
+      "school": "Frost",
+      "description": "Breathes freezing air and slows you.",
+      "cooldown": 4,
+      "manaCost": 20,
+      "spellPowerModifier": 1.3,
+      "crowdControlEffect": "Slow",
+      "crowdControlDuration": 2
+    },
+    {
+      "spellName": "Fire Breath",
+      "ClassType": "Enemy",
+      "spellType": "Damage",
+      "spellRange": "Ranged",
+      "school": "Fire",
+      "description": "Breathes a cone of flame.",
+      "cooldown": 4,
+      "manaCost": 20,
+      "spellPowerModifier": 1.5
+    },
+    {
+      "spellName": "Burning Claws",
+      "ClassType": "Enemy",
+      "spellType": "Damage",
+      "spellRange": "Melee",
+      "school": "Fire",
+      "description": "Raking claws that leave you burning.",
+      "cooldown": 4,
+      "manaCost": 0,
+      "attackPowerModifier": 0.6,
+      "isDamageOverTime": true,
+      "dotDamageDuration": 3,
+      "dotDamageSPModifier": 0.3
+    },
+    {
+      "spellName": "Tail Swipe",
+      "ClassType": "Enemy",
+      "spellType": "Damage",
+      "spellRange": "Melee",
+      "school": "Physical",
+      "description": "A heavy sweep of the tail.",
+      "cooldown": 3,
+      "manaCost": 0,
+      "attackPowerModifier": 1.2
+    },
+    {
+      "spellName": "Constrict",
+      "ClassType": "Enemy",
+      "spellType": "Crowd Control",
+      "spellRange": "Melee",
+      "school": "Physical",
+      "description": "Coils around you and roots you.",
+      "cooldown": 6,
+      "manaCost": 0,
+      "attackPowerModifier": 0.7,
+      "crowdControlEffect": "Root",
+      "crowdControlDuration": 2
+    },
+    {
+      "spellName": "Tidal Wave",
+      "ClassType": "Enemy",
+      "spellType": "Damage",
+      "spellRange": "Ranged",
+      "school": "Frost",
+      "description": "A crashing wave of water.",
+      "cooldown": 5,
+      "manaCost": 25,
+      "spellPowerModifier": 1.6
+    },
+    {
+      "spellName": "Ink Cloud",
+      "ClassType": "Enemy",
+      "spellType": "Crowd Control",
+      "spellRange": "Ranged",
+      "school": "Shadow",
+      "description": "Blinds you with ink.",
+      "cooldown": 6,
+      "manaCost": 20,
+      "spellPowerModifier": 0.4,
+      "crowdControlEffect": "Disorient",
+      "crowdControlDuration": 2
+    },
+    {
+      "spellName": "Petrifying Gaze",
+      "ClassType": "Enemy",
+      "spellType": "Crowd Control",
+      "spellRange": "Ranged",
+      "school": "Nature",
+      "description": "A stare that locks you in place.",
+      "cooldown": 7,
+      "manaCost": 25,
+      "spellPowerModifier": 0.5,
+      "crowdControlEffect": "Stun",
+      "crowdControlDuration": 1
+    },
+    {
+      "spellName": "Sandstorm",
+      "ClassType": "Enemy",
+      "spellType": "Crowd Control",
+      "spellRange": "Ranged",
+      "school": "Nature",
+      "description": "A blinding storm of sand.",
+      "cooldown": 5,
+      "manaCost": 20,
+      "spellPowerModifier": 0.9,
+      "crowdControlEffect": "Disorient",
+      "crowdControlDuration": 2
+    },
+    {
+      "spellName": "Wind Slash",
+      "ClassType": "Enemy",
+      "spellType": "Damage",
+      "spellRange": "Ranged",
+      "school": "Nature",
+      "description": "A razor gust.",
+      "cooldown": 3,
+      "manaCost": 10,
+      "spellPowerModifier": 1.1
+    },
+    {
+      "spellName": "Meteor",
+      "ClassType": "Enemy",
+      "spellType": "Damage",
+      "spellRange": "Ranged",
+      "school": "Fire",
+      "description": "Calls a flaming rock from the sky.",
+      "cooldown": 6,
+      "manaCost": 30,
+      "spellPowerModifier": 2.0
+    },
+    {
+      "spellName": "Death Coil",
+      "ClassType": "Enemy",
+      "spellType": "Damage",
+      "spellRange": "Ranged",
+      "school": "Shadow",
+      "description": "Drains your life with dark magic.",
+      "cooldown": 4,
+      "manaCost": 25,
+      "spellPowerModifier": 1.4
+    },
+    {
+      "spellName": "Void Bolt",
+      "ClassType": "Enemy",
+      "spellType": "Damage",
+      "spellRange": "Ranged",
+      "school": "Shadow",
+      "description": "A bolt of pure void.",
+      "cooldown": 3,
+      "manaCost": 20,
+      "spellPowerModifier": 1.4
+    },
+    {
+      "spellName": "Void Rift",
+      "ClassType": "Enemy",
+      "spellType": "Crowd Control",
+      "spellRange": "Ranged",
+      "school": "Shadow",
+      "description": "Tears open the void and scares you.",
+      "cooldown": 7,
+      "manaCost": 30,
+      "spellPowerModifier": 0.6,
+      "crowdControlEffect": "Fear",
+      "crowdControlDuration": 2
+    },
+    {
+      "spellName": "Bone Shatter",
+      "ClassType": "Enemy",
+      "spellType": "Crowd Control",
+      "spellRange": "Melee",
+      "school": "Physical",
+      "description": "Breaks bones with a heavy strike.",
+      "cooldown": 5,
+      "manaCost": 0,
+      "attackPowerModifier": 1.4,
+      "crowdControlEffect": "Slow",
+      "crowdControlDuration": 2
+    },
+    {
+      "spellName": "Thorn Barrage",
+      "ClassType": "Enemy",
+      "spellType": "Damage",
+      "spellRange": "Ranged",
+      "school": "Nature",
+      "description": "A volley of thorns that makes you bleed.",
+      "cooldown": 4,
+      "manaCost": 15,
+      "spellPowerModifier": 0.8,
+      "isDamageOverTime": true,
+      "dotDamageDuration": 3,
+      "dotDamageSPModifier": 0.3
     }
   ],
   "types": {
@@ -489,6 +709,104 @@
     ],
     "Haunting": [
       "Terrify"
+    ]
+  },
+  "bosses": {
+    "Ancient Oak Golem": [
+      "Crushing Slam",
+      "Entangling Roots",
+      "Earthen Stomp",
+      "Crushing Slam"
+    ],
+    "Forest Dryad": [
+      "Thorn Barrage",
+      "Entangling Roots",
+      "Lightning Strike",
+      "Poison Spit",
+      "Terrify"
+    ],
+    "Glacial Yeti": [
+      "Crushing Slam",
+      "Frost Nova",
+      "Earthen Stomp",
+      "Frostbolt"
+    ],
+    "Ice Wyrm": [
+      "Frost Breath",
+      "Tail Swipe",
+      "Frost Nova",
+      "Frostbolt",
+      "Terrify"
+    ],
+    "Abyssal Kraken": [
+      "Tidal Wave",
+      "Constrict",
+      "Ink Cloud",
+      "Tail Swipe"
+    ],
+    "Sea Serpent": [
+      "Poison Spit",
+      "Tail Swipe",
+      "Constrict",
+      "Tidal Wave"
+    ],
+    "Cinderwing Dragon": [
+      "Fire Breath",
+      "Burning Claws",
+      "Tail Swipe",
+      "Meteor",
+      "Terrify"
+    ],
+    "Lava Titan": [
+      "Crushing Slam",
+      "Fireball",
+      "Earthen Stomp",
+      "Meteor"
+    ],
+    "Sand Djinn Overlord": [
+      "Sandstorm",
+      "Wind Slash",
+      "Fireball",
+      "Silencing Shriek",
+      "Arcane Missiles"
+    ],
+    "Desert Drake": [
+      "Fire Breath",
+      "Burning Claws",
+      "Sandstorm",
+      "Tail Swipe"
+    ],
+    "Stone Colossus": [
+      "Crushing Slam",
+      "Earthen Stomp",
+      "Net",
+      "Crushing Slam"
+    ],
+    "Mountain Wyvern": [
+      "Wind Slash",
+      "Poison Spit",
+      "Tail Swipe",
+      "Lightning Strike"
+    ],
+    "The Undying Lich": [
+      "Death Coil",
+      "Shadow Bolt",
+      "Weakening Curse",
+      "Silencing Shriek",
+      "Terrify"
+    ],
+    "Cave Basilisk": [
+      "Petrifying Gaze",
+      "Poison Spit",
+      "Bone Shatter",
+      "Tail Swipe"
+    ],
+    "The Void Sovereign": [
+      "Void Bolt",
+      "Void Rift",
+      "Death Coil",
+      "Silencing Shriek",
+      "Meteor"
     ]
   }
 }

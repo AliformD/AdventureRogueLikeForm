@@ -261,6 +261,9 @@ namespace AdventureRogueLikeForm.Logic
         /// <summary>Spells this enemy can cast (see enemy_spells.json). Empty = basic attacks only.</summary>
         public List<Spell> Spells = new();
 
+        /// <summary>True for bosses: <see cref="Spells"/> is a move script used in order, not a kit to choose from.</summary>
+        public bool UsesScript;
+
         /// <summary>Resistance to a school in %, 0 if none.</summary>
         public int GetResistance(SpellSchool school)
             => Resistances.TryGetValue(school, out int r) ? r : 0;
