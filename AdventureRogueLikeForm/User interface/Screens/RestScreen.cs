@@ -18,6 +18,9 @@ namespace AdventureRogueLikeForm.Screens
         /// <summary>Fired when the player opens the talent tree from camp.</summary>
         public event Action? OnOpenTalents;
 
+        /// <summary>Fired when the player opens crafting from camp.</summary>
+        public event Action? OnOpenCraft;
+
         /// <summary>Fired when the player opens the shop from camp.</summary>
         public event Action? OnOpenShop;
 
@@ -36,15 +39,15 @@ namespace AdventureRogueLikeForm.Screens
             _panel.Controls.Add(sep);
 
             int btnY = 300, btnW = 320, btnH = 100, gap = 20, startX = 20;
-            string[] labels = { "✨  Spells", "🌟  Talents", "🏪  Shop", "⚒  Craft (soon)" };
+            string[] labels = { "✨  Spells", "🌟  Talents", "🏪  Shop", "⚒  Craft" };
             Action[] handlers =
             {
                 () => OnOpenSpells?.Invoke(),
                 () => OnOpenTalents?.Invoke(),
                 () => OnOpenShop?.Invoke(),
-                () => ShowMessage("Crafting coming in a future update."),
+                () => OnOpenCraft?.Invoke(),
             };
-            Color[] colors = { UITheme.COL_GOLD, UITheme.COL_GOLD, UITheme.COL_GOLD, UITheme.COL_TEXT_DIM };
+            Color[] colors = { UITheme.COL_GOLD, UITheme.COL_GOLD, UITheme.COL_GOLD, UITheme.COL_GOLD };
 
             for (int i = 0; i < labels.Length; i++)
             {

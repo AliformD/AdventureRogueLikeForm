@@ -8,6 +8,8 @@ namespace AdventureRogueLikeForm.Logic
         public int XPGained    { get; set; }
         public int GoldGained  { get; set; }
         public List<GearItem> DroppedItems { get; set; } = new List<GearItem>();
+        /// <summary>Crafting materials dropped (name to count). See CraftingLibrary.</summary>
+        public Dictionary<string, int> Materials { get; set; } = new Dictionary<string, int>();
 
         public bool HasItems => DroppedItems != null && DroppedItems.Count > 0;
     }
@@ -29,6 +31,7 @@ namespace AdventureRogueLikeForm.Logic
             int gold = isElite ? 3 : rng.Next(1, 3);
 
             var result = new LootResult { XPGained = xp, GoldGained = gold };
+            result.Materials = CraftingLibrary.RollDrops(isElite, false, GameRandom.Create("Loot:Materials"));
 
             // Item drop chance
             double dropChance = isElite ? 0.80 : 0.40;
@@ -57,6 +60,7 @@ namespace AdventureRogueLikeForm.Logic
             int gold = 10;
 
             var result = new LootResult { XPGained = xp, GoldGained = gold };
+            result.Materials = CraftingLibrary.RollDrops(false, true, GameRandom.Create("Loot:Materials"));
 
             // World boss guarantees 1–2 items
             int count = bossTier >= 2 ? 2 : 1;
@@ -79,6 +83,7 @@ namespace AdventureRogueLikeForm.Logic
             int gold = 30;
 
             var result = new LootResult { XPGained = xp, GoldGained = gold };
+            result.Materials = CraftingLibrary.RollDrops(false, true, GameRandom.Create("Loot:Materials"));
 
             // Final boss guarantees 2–3 items
             int count = rng.Next(2, 4);

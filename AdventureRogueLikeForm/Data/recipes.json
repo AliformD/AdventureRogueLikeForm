@@ -1,0 +1,11 @@
+{
+  "recipes": [
+    { "id": "lesser_health", "name": "Lesser Health Potion", "description": "Restores 40 HP.", "minLevel": 1, "materials": { "Scrap": 2 }, "resultType": "Potion", "resultName": "Lesser Health Potion" },
+    { "id": "lesser_mana", "name": "Lesser Mana Potion", "description": "Restores 40 Mana.", "minLevel": 1, "materials": { "Scrap": 2 }, "resultType": "Potion", "resultName": "Lesser Mana Potion" },
+    { "id": "health", "name": "Health Potion", "description": "Restores 600 HP.", "minLevel": 10, "materials": { "Scrap": 5, "Essence": 1 }, "resultType": "Potion", "resultName": "Health Potion" },
+    { "id": "mana", "name": "Mana Potion", "description": "Restores 600 Mana.", "minLevel": 10, "materials": { "Scrap": 5, "Essence": 1 }, "resultType": "Potion", "resultName": "Mana Potion" },
+    { "id": "greater_health", "name": "Greater Health Potion", "description": "Restores 2000 HP.", "minLevel": 25, "materials": { "Scrap": 8, "Essence": 3 }, "resultType": "Potion", "resultName": "Greater Health Potion" },
+    { "id": "greater_mana", "name": "Greater Mana Potion", "description": "Restores 2000 Mana.", "minLevel": 25, "materials": { "Scrap": 8, "Essence": 3 }, "resultType": "Potion", "resultName": "Greater Mana Potion" },
+    { "id": "gear", "name": "Forged Gear", "description": "One random piece of gear for your class and level.", "minLevel": 1, "materials": { "Scrap": 10, "Essence": 3 }, "resultType": "Gear", "resultName": "" }
+  ]
+}
