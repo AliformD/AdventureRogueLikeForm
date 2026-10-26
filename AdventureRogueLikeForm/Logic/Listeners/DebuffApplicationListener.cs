@@ -11,7 +11,7 @@ namespace AdventureRogueLikeForm.Logic.Listeners
     /// </summary>
     public class DebuffApplicationListener : ICombatListener
     {
-        private readonly Random _rng = new Random();
+        private readonly Random _rng = GameRandom.Create("Combat:Debuff");
 
         public void OnEvent(CombatEventType eventType, CombatEvent evt)
         {
@@ -48,6 +48,8 @@ namespace AdventureRogueLikeForm.Logic.Listeners
             if (spell.IsDebuffStackable && spell.DebuffStackSizeMax.HasValue)
                 effect.MaxStacks = spell.DebuffStackSizeMax.Value;
 
+            effect.OnlySchool = spell.DebuffSchool;
+            effect.DamageDealtModPercent = spell.DebuffDamageDealtPercent ?? 0;
             effect.Description = spell.DebuffEffects ?? string.Empty;
 
             var active = ctx.Engine.ApplyOrRefreshEffect(

@@ -52,6 +52,8 @@ namespace AdventureRogueLikeForm.Logic.Controllers
 
             foreach (var item in loot.DroppedItems)
                 InventoryHelper.TryAddItem(run.Player, item);
+            foreach (var mat in loot.Materials)
+                CraftingLibrary.AddMaterial(run.Player, mat.Key, mat.Value);
 
             // Mirrors the original: every 5 kills since last refresh, 90% chance to regenerate
             bool shouldRefreshShop =
@@ -85,6 +87,8 @@ namespace AdventureRogueLikeForm.Logic.Controllers
 
             foreach (var item in loot.DroppedItems)
                 InventoryHelper.TryAddItem(run.Player, item);
+            foreach (var mat in loot.Materials)
+                CraftingLibrary.AddMaterial(run.Player, mat.Key, mat.Value);
 
             string? unlockedClass = null;
             if (isFinal)

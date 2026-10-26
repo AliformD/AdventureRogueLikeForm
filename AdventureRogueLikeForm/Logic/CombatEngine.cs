@@ -64,6 +64,9 @@ namespace AdventureRogueLikeForm.Logic
         public bool WasDodgedLastTurn { get; set; }
         /// <summary>Preserved from the previous enemy turn — allows OverPower to fire on the NEXT player turn after a parry.</summary>
         public bool WasParriedLastTurn { get; set; }
+        public bool CritThisTurn { get; set; }
+        /// <summary>Preserved from the previous turn — allows Thrill of the Hunt to be used after a crit.</summary>
+        public bool CritLastTurn { get; set; }
         public Dictionary<string, int> PerSpellCastStreaks { get; } = new();
 
         public void StartTurn()
@@ -71,6 +74,8 @@ namespace AdventureRogueLikeForm.Logic
             // Carry last-turn state forward BEFORE clearing current turn
             WasDodgedLastTurn = DodgedThisTurn;
             WasParriedLastTurn = ParriedThisTurn;
+            CritLastTurn = CritThisTurn;
+            CritThisTurn = false;
             DodgedThisTurn = false;
             ParriedThisTurn = false;
         }
@@ -198,6 +203,24 @@ namespace AdventureRogueLikeForm.Logic
         /// DoTs, HoTs, and CC leave this false.
         /// </summary>
         public bool SkipNextTick;
+
+        /// <summary>Debuffs like Brittle: when set, this effect only raises damage of that school.</summary>
+        public SpellSchool? OnlySchool;
+
+        /// <summary>Debuffs on the enemy: damage it deals changes by this % (negative = weaker).</summary>
+        public int DamageDealtModPercent;
+
+        /// <summary>Damage buffs: the school it raises (null = physical only), or all damage.</summary>
+        public SpellSchool? BuffSchool;
+        public bool BuffAllDamage;
+
+        /// <summary>Shield: damage this effect can still absorb. At 0 the shield is gone.</summary>
+        public int AbsorbRemaining;
+
+        /// <summary>Buffs like Thrill of the Hunt: extra crit chance in % points while active.</summary>
+        public int CritModPercent;
+        /// <summary>Buffs like Spirit Walker: extra dodge chance in % points while active.</summary>
+        public int DodgeModPercent;
 
         // Armor / block modifiers (% — may be negative for debuffs like Recklessness)
         public int ArmorModPercent;
@@ -366,7 +389,7 @@ namespace AdventureRogueLikeForm.Logic
         // Internal RNG shared across the engine.
         private readonly Random _rng;
 
-        public CombatEngine() : this(new Random()) { }
+        public CombatEngine() : this(GameRandom.Create("Combat")) { }
 
         /// <summary>Lets tests pass in a fixed Random so rolls are predictable.</summary>
         internal CombatEngine(Random rng)
@@ -376,6 +399,8 @@ namespace AdventureRogueLikeForm.Logic
 
         // Enemy spell cooldowns by spell name (see enemy_spells.json).
         private readonly Dictionary<string, int> _enemySpellCooldowns = new(StringComparer.OrdinalIgnoreCase);
+        /// <summary>Which move of a boss's script is next.</summary>
+        private int _bossScriptIndex;
 
         // Diminishing returns on crowd control, one tracker per side.
         private readonly CcDiminishingReturns _playerCcDr = new();
@@ -420,6 +445,7 @@ namespace AdventureRogueLikeForm.Logic
             _playerCcDr.Clear();
             _enemyCcDr.Clear();
             _enemySpellCooldowns.Clear();
+            _bossScriptIndex = 0;
 
             // Initialize Shaman totem manager if applicable
             TotemManager = player.ResourceType == ResourceType.Mana ? new ShamanTotemManager() : null;
@@ -756,7 +782,8 @@ namespace AdventureRogueLikeForm.Logic
                 Caster = Player,
                 Target = Enemy,
                 Spell = spell,
-                IsPhysical = spell.SpellRange == "Melee",
+                // Melee attacks and weapon (Physical school) shots, like a Hunter's, are physical.
+                IsPhysical = spell.SpellRange == "Melee" || spell.School == SpellSchool.Physical,
                 CanMiss = spell.CanSpellMiss,
                 Engine = this
             };
@@ -834,8 +861,8 @@ namespace AdventureRogueLikeForm.Logic
                         ctx.BaseDamage,
                         ctx.IsPhysical,
                         defenderLevel: Player.Level,
-                        defenderArmorRating: Enemy.Def,
-                        defenderBlockRating: Enemy.Def);
+                        defenderArmorRating: spell.PiercesArmor ? 0 : Enemy.Def,
+                        defenderBlockRating: spell.PiercesArmor ? 0 : Enemy.Def);
 
                     if (DevMode)
                         result.Log.Add(new LogEntry(
@@ -884,7 +911,8 @@ namespace AdventureRogueLikeForm.Logic
                             $"     → {BonusLabel(bonus)}: guaranteed critical strike!{extra}", LogLevel.DamageCrit));
                     }
 
-                    double critChance = _scaler.GetCritChance(Player.Level, Player.CritRating) + ctx.BonusCritChance;
+                    double critChance = _scaler.GetCritChance(Player.Level, Player.CritRating) + ctx.BonusCritChance
+                                        + PlayerBuffTotal(e => e.CritModPercent) / 100.0;
                     double critRoll = _rng.NextDouble();
                     ctx.IsCrit = ctx.CritGuaranteed || critRoll < critChance;
 
@@ -943,32 +971,76 @@ namespace AdventureRogueLikeForm.Logic
                     EmitCombatEvent(result, new CombatEvent { Type = CombatEventType.SpellHit, ActorIsPlayer = true, TargetIsPlayer = false, Spell = spell, Amount = dmg, IsCritical = ctx.IsCrit, Context = ctx });
                     if (ctx.IsCrit)
                     {
+                        PlayerMemory.CritThisTurn = true;
                         EmitCombatEvent(result, new CombatEvent { Type = CombatEventType.CriticalHit, ActorIsPlayer = true, TargetIsPlayer = false, Spell = spell, Amount = dmg, IsCritical = true, Context = ctx });
                     }
 
                     // DamageApplied — leech listener handles healing from here
                     EmitCombatEvent(result, new CombatEvent { Type = CombatEventType.DamageApplied, ActorIsPlayer = true, TargetIsPlayer = false, Spell = spell, Amount = dmg, IsCritical = ctx.IsCrit, Context = ctx });
 
-                    // TODO: Migrate to listener — mastery secondary effect
-                    if (spell.HasSecondaryEffect && Player.MasteryRating > 0)
-                    {
-                        double finalProcChance = _scaler.GetFinalMasteryProcChance(
-                            Player.Level, Player.MasteryRating, spell.BaseSecondaryProcChance);
-                        if (_rng.NextDouble() < finalProcChance)
-                        {
-                            result.Log.Add(new LogEntry(
-                                $"     → Mastery: secondary effect triggered! ({finalProcChance:P0} chance)",
-                                LogLevel.Damage));
-                        }
-                    }
                 }
 
                 if (spell.HealAmount.HasValue && spell.HealAmount > 0)
                 {
-                    int heal = spell.HealAmount.Value;
+                    int heal = GetPlayerHealAmount(spell);
                     Player.Hp = Math.Min(Player.MaxHp, Player.Hp + heal);
                     result.Log.Add(new LogEntry($"     → You restore {heal} HP.", LogLevel.Heal));
                     EmitCombatEvent(result, new CombatEvent { Type = CombatEventType.HealApplied, ActorIsPlayer = true, TargetIsPlayer = true, Amount = heal, Spell = spell, Context = ctx });
+                }
+
+                else if (spell.HealPercentMaxHp.HasValue && !spell.IsHealOverTime)
+                {
+                    int heal = Math.Max(1, Player.MaxHp * spell.HealPercentMaxHp.Value / 100);
+                    Player.Hp = Math.Min(Player.MaxHp, Player.Hp + heal);
+                    result.Log.Add(new LogEntry($"     → You restore {heal} HP.", LogLevel.Heal));
+                    EmitCombatEvent(result, new CombatEvent { Type = CombatEventType.HealApplied, ActorIsPlayer = true, TargetIsPlayer = true, Amount = heal, Spell = spell, Context = ctx });
+                }
+
+                if (spell.RestoreResourcePercent.HasValue && spell.RestoreResourcePercent > 0)
+                {
+                    int restored = Math.Max(1, Player.MaxMana * spell.RestoreResourcePercent.Value / 100);
+                    int before = Player.Mana;
+                    Player.Mana = Math.Min(Player.MaxMana, Player.Mana + restored);
+                    result.Log.Add(new LogEntry($"     → You restore {Player.Mana - before} {Player.ResourceName}.", LogLevel.Resource));
+                }
+
+                if (spell.SelfDamagePercentMaxHp.HasValue && spell.SelfDamagePercentMaxHp > 0)
+                {
+                    int cost = Math.Min(Player.Hp - 1, Math.Max(1, Player.MaxHp * spell.SelfDamagePercentMaxHp.Value / 100));
+                    if (cost > 0)
+                    {
+                        Player.Hp -= cost;
+                        result.Log.Add(new LogEntry($"     → {spell.SpellName} costs you {cost} HP.", LogLevel.DoT));
+                    }
+                }
+
+                if (spell.ExtendsDotsByTurns.HasValue && spell.ExtendsDotsByTurns > 0)
+                {
+                    foreach (var dot in EnemyEffects.Where(e => e.Type == "dot" && e.TurnsLeft > 0 && e.BurstDamage <= 0))
+                        dot.TurnsLeft += spell.ExtendsDotsByTurns.Value;
+                    result.Log.Add(new LogEntry($"     → Your damage over time effects last {spell.ExtendsDotsByTurns} turn(s) longer.", LogLevel.DoT));
+                }
+
+                if (spell.DrainsEnemyResource.HasValue && spell.DrainsEnemyResource > 0)
+                {
+                    int drained = Math.Min(EnemyCurrentResource, spell.DrainsEnemyResource.Value);
+                    EnemyCurrentResource -= drained;
+                    result.Log.Add(new LogEntry($"     → {Enemy.Name} loses {drained} energy.", LogLevel.Resource));
+                }
+
+                if (spell.DispelsEnemyBuffs.HasValue && spell.DispelsEnemyBuffs > 0)
+                {
+                    foreach (var buff in EnemyEffects.Where(e => e.IsBuff && e.TurnsLeft > 0).Take(spell.DispelsEnemyBuffs.Value).ToList())
+                    {
+                        EnemyEffects.Remove(buff);
+                        result.Log.Add(new LogEntry($"     → {buff.Name} is stripped from {Enemy.Name}!", LogLevel.CC));
+                    }
+                }
+
+                if (spell.ResetsCooldowns)
+                {
+                    for (int i = 0; i < SpellCooldowns.Length; i++) SpellCooldowns[i] = 0;
+                    result.Log.Add(new LogEntry("     → All your cooldowns are reset!", LogLevel.Heal));
                 }
 
                 // TODO: Migrate to listener — HoT application
@@ -977,7 +1049,7 @@ namespace AdventureRogueLikeForm.Logic
                 {
                     int hotHeal = spell.HealPercentMaxHp.HasValue
                         ? Math.Max(1, (int)(Player.MaxHp * spell.HealPercentMaxHp.Value / 100.0))
-                        : Math.Max(1, spell.HealAmount!.Value / spell.HotHealDuration.Value);
+                        : Math.Max(1, GetPlayerHealAmount(spell) / spell.HotHealDuration.Value);
                     var effect = new ActiveEffect($"{spell.SpellName} HoT", "hot", hotHeal, spell.HotHealDuration.Value, true);
                     effect.Description = spell.Description ?? string.Empty;
                     var activeHot = ApplyOrRefreshEffect(PlayerEffects, effect, result.Log);
@@ -1153,7 +1225,7 @@ namespace AdventureRogueLikeForm.Logic
                 {
                     result.Log.Add(new LogEntry($"  {Enemy.Name} is disoriented and misses you!", LogLevel.Miss));
                 }
-                else if (_rng.NextDouble() < _scaler.GetDodgeChance(Player.Level, Player.DodgeRating))
+                else if (_rng.NextDouble() < GetPlayerDodgeChance())
                 {
                     PlayerMemory.DodgedThisTurn = true;
                     result.Log.Add(new LogEntry($"  You dodge {Enemy.Name}'s attack!", LogLevel.Dodge));
@@ -1168,6 +1240,7 @@ namespace AdventureRogueLikeForm.Logic
                         int dmg = ComputeEnemyDamage(out bool isCrit);
                         dmg = Math.Max(1, dmg / 2);
                         int angerBefore = Player.Mana;
+                        dmg = AbsorbPlayerDamage(dmg, result.Log);
                         Player.Hp = Math.Max(0, Player.Hp - dmg);
                         string crit = isCrit ? " ★ CRITICAL!" : "";
                         result.Log.Add(new LogEntry(
@@ -1182,6 +1255,7 @@ namespace AdventureRogueLikeForm.Logic
                     {
                         int dmg = ComputeEnemyDamage(out bool isCrit, out int blocked, canBeBlocked: true);
                         int angerBefore = Player.Mana;
+                        dmg = AbsorbPlayerDamage(dmg, result.Log);
                         Player.Hp = Math.Max(0, Player.Hp - dmg);
                         string crit = isCrit ? " ★ CRITICAL!" : "";
                         string blockStr = blocked > 0 ? $" (🛡 {blocked} blocked)" : "";
@@ -1226,6 +1300,7 @@ namespace AdventureRogueLikeForm.Logic
         private Spell? ChooseEnemySpell()
         {
             if (Enemy.Spells.Count == 0) return null;
+            if (Enemy.UsesScript) return ChooseScriptedMove();
             var ready = Enemy.Spells.Where(sp => IsEnemySpellReady(sp)).ToList();
             if (ready.Count == 0) return null;
 
@@ -1256,6 +1331,73 @@ namespace AdventureRogueLikeForm.Logic
                 .OrderByDescending(sp => EnemySpellLibrary.GetPower(sp, Enemy))
                 .FirstOrDefault();
         }
+
+        /// <summary>
+        /// Boss move: the next move in the script that is ready. A move that is not ready
+        /// (cooldown, cost, or blocked by the boss's own CC) is skipped, and the script
+        /// carries on from the move after the one used. If nothing is ready, the boss attacks normally.
+        /// </summary>
+        private Spell? ChooseScriptedMove()
+        {
+            int count = Enemy.Spells.Count;
+            for (int i = 0; i < count; i++)
+            {
+                int index = (_bossScriptIndex + i) % count;
+                var move = Enemy.Spells[index];
+                if (!IsEnemySpellReady(move)) continue;
+                _bossScriptIndex = (index + 1) % count;
+                return move;
+            }
+            return null;
+        }
+
+        /// <summary>
+        /// Total healing of a spell: its base amount plus Spell Power × the spell's modifier
+        /// (the same scaling rule as damage). A heal over time spreads this over its duration.
+        /// </summary>
+        internal int GetPlayerHealAmount(Spell spell)
+        {
+            float modifier = spell.SpellPowerModifier ?? spell.ScalingModifier;
+            return (spell.HealAmount ?? 0) + (int)(modifier * Player.SpellPower);
+        }
+
+        /// <summary>
+        /// Shields soak damage before HP does. Returns the damage that gets through.
+        /// A shield that runs dry is removed.
+        /// </summary>
+        internal int AbsorbPlayerDamage(int damage, List<LogEntry> log)
+        {
+            if (damage <= 0) return damage;
+
+            foreach (var shield in PlayerEffects.Where(e => e.AbsorbRemaining > 0 && e.TurnsLeft > 0).ToList())
+            {
+                int soaked = Math.Min(damage, shield.AbsorbRemaining);
+                shield.AbsorbRemaining -= soaked;
+                damage -= soaked;
+                log.Add(new LogEntry(
+                    $"     → {shield.Name} absorbs {soaked} damage." + (shield.AbsorbRemaining <= 0 ? " It breaks!" : $" ({shield.AbsorbRemaining} left)"),
+                    LogLevel.Heal));
+                if (shield.AbsorbRemaining <= 0) PlayerEffects.Remove(shield);
+                if (damage <= 0) break;
+            }
+            return damage;
+        }
+
+        /// <summary>Weakening curses lower the damage the enemy deals.</summary>
+        private int ApplyEnemyDamageDealt(int damage)
+        {
+            int percent = EnemyEffects.Where(e => e.TurnsLeft > 0).Sum(e => e.DamageDealtModPercent);
+            if (percent == 0 || damage <= 0) return damage;
+            return Math.Max(1, (int)(damage * Math.Max(0.0, 1.0 + percent / 100.0)));
+        }
+
+        /// <summary>Sum of one modifier over the player's active buffs.</summary>
+        private int PlayerBuffTotal(Func<ActiveEffect, int> selector)
+            => PlayerEffects.Where(e => e.TurnsLeft > 0).Sum(selector);
+
+        /// <summary>The player's dodge chance: from rating, plus dodge buffs.</summary>
+        private double GetPlayerDodgeChance()
+            => Math.Clamp(_scaler.GetDodgeChance(Player.Level, Player.DodgeRating) + PlayerBuffTotal(e => e.DodgeModPercent) / 100.0, 0.0, 0.75);
 
         /// <summary>The player's armor and extra-damage-taken % after buffs and debuffs.</summary>
         private void GetPlayerDefense(out int armor, out int extraDamageTakenPct)
@@ -1293,7 +1435,7 @@ namespace AdventureRogueLikeForm.Logic
             }
 
             // Melee spells can be dodged, like a normal attack.
-            if (spell.IsMeleeAttack && _rng.NextDouble() < _scaler.GetDodgeChance(Player.Level, Player.DodgeRating))
+            if (spell.IsMeleeAttack && _rng.NextDouble() < GetPlayerDodgeChance())
             {
                 PlayerMemory.DodgedThisTurn = true;
                 result.Log.Add(new LogEntry($"     → You dodge {spell.SpellName}!", LogLevel.Dodge));
@@ -1309,6 +1451,7 @@ namespace AdventureRogueLikeForm.Logic
                 int dmg = CalculateDamage(power, physical, Player.Level, armor, armor / 2);
                 if (physical && IsEnemyDisarmed())
                     dmg = Math.Max(1, dmg / 2);
+                dmg = ApplyEnemyDamageDealt(dmg);
                 if (extraPct != 0)
                     dmg = (int)(dmg * (1.0 + extraPct / 100.0));
 
@@ -1318,6 +1461,7 @@ namespace AdventureRogueLikeForm.Logic
                 if (isCrit) dmg = (int)(dmg * EnemyCritMultiplier);
 
                 int angerBefore = Player.Mana;
+                dmg = AbsorbPlayerDamage(dmg, result.Log);
                 Player.Hp = Math.Max(0, Player.Hp - dmg);
                 result.Log.Add(new LogEntry(
                     $"     → {spell.SpellName} hits you for {dmg} {spell.School} damage!{(isCrit ? " ★ CRITICAL!" : "")}",
@@ -1747,6 +1891,7 @@ namespace AdventureRogueLikeForm.Logic
                     }
                     else if (affectsPlayer)
                     {
+                        dot = AbsorbPlayerDamage(dot, log);
                         Player.Hp = Math.Max(0, Player.Hp - dot);
                         log.Add(new LogEntry(
                             $"  🔥 {fx.Name}{stackInfo}: you take {dot} damage. ({Player.Hp}/{Player.MaxHp} HP)",
@@ -2108,6 +2253,30 @@ namespace AdventureRogueLikeForm.Logic
                 case "AfterSuccessfulParryOrDodge":
                     return casterMemory.WasParriedLastTurn || casterMemory.WasDodgedLastTurn;
 
+                // Description holds an effect name on the caster, e.g. "Summon Beast" for Beast Stomp.
+                case "CasterHasStatus":
+                    var caster = casterIsPlayer ? PlayerEffects : EnemyEffects;
+                    return caster.Any(e => e.TurnsLeft > 0 &&
+                                           e.Name.Contains(condition.Description, StringComparison.OrdinalIgnoreCase));
+
+                case "AfterOwnCrit":
+                    return casterMemory.CritLastTurn;
+
+                case "CasterManaAbovePercent":
+                    return Player.MaxMana > 0 && (double)Player.Mana / Player.MaxMana * 100.0 > condition.Value;
+
+                // Description holds a comma list of effect names or CC families, e.g. "Snare, Brittle".
+                case "TargetHasAnyStatus":
+                    return condition.Description.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries)
+                        .Any(status => targetEffects.Any(e => e.TurnsLeft > 0 &&
+                            (e.Name.Contains(status, StringComparison.OrdinalIgnoreCase) ||
+                             (e.Type == "cc" && string.Equals(CrowdControl.GetFamily(e.Name).ToString(), status, StringComparison.OrdinalIgnoreCase)))));
+
+                // Charge: the enemy is channeling, or the caster is crowd controlled.
+                case "EnemyChannelingOrCasterControlled":
+                    return IsEnemyChanneling ||
+                           PlayerEffects.Any(e => e.Type == "cc" && e.TurnsLeft > 0 && CrowdControl.GetFamily(e.Name) != CcFamily.None);
+
                 case "CasterHpBelowPercent":
                     double hpPercent = (double)Player.Hp / Player.MaxHp * 100.0;
                     return hpPercent <= condition.Value;
@@ -2148,6 +2317,7 @@ namespace AdventureRogueLikeForm.Logic
             int baseDmg = Enemy.Atk + _rng.Next(EnemyAtkVarianceMin, EnemyAtkVarianceMax);
             if (IsEnemyDisarmed())
                 baseDmg = Math.Max(1, baseDmg / 2);   // Disarm: weapon hits deal half damage
+            baseDmg = ApplyEnemyDamageDealt(baseDmg);
             blockedAmount = 0;
 
             // Apply armor/block modifiers from active player buff/debuff effects

@@ -37,6 +37,9 @@ namespace AdventureRogueLikeForm.Logic
         public int TotalKills { get; set; }
         public int WorldBossesDefeated { get; set; }
         public bool FinalBossDefeated { get; set; }
+        /// <summary>Seed of the run, so it can be shared and replayed. Empty in older saves.</summary>
+        public string RunSeed { get; set; } = string.Empty;
+        public int AdventureStepIndex { get; set; }
         public CharacterStateDto Player { get; set; } = new CharacterStateDto();
     }
 
@@ -49,6 +52,10 @@ namespace AdventureRogueLikeForm.Logic
 
         public int XP { get; set; }
         public int XPToNextLevel { get; set; }
+
+        public int TalenPoints { get; set; }
+        public Dictionary<string, int> TalentRanks { get; set; } = new();
+        public Dictionary<string, int> Materials { get; set; } = new();
 
         public int GoldCoins { get; set; }
         public int SilverCoins { get; set; }
@@ -319,6 +326,8 @@ namespace AdventureRogueLikeForm.Logic
                 TotalKills = run.TotalKills,
                 WorldBossesDefeated = run.WorldBossesDefeated,
                 FinalBossDefeated = run.FinalBossDefeated,
+                RunSeed = run.RunSeed,
+                AdventureStepIndex = run.AdventureStepIndex,
                 Player = CaptureCharacter(run.Player)
             };
         }
@@ -363,6 +372,9 @@ namespace AdventureRogueLikeForm.Logic
                 ClassType = c.ClassType,
                 XP = c.XP,
                 XPToNextLevel = c.XPToNextLevel,
+                TalenPoints = c.TalenPoints,
+                TalentRanks = new Dictionary<string, int>(c.TalentRanks),
+                Materials = new Dictionary<string, int>(c.Materials),
                 GoldCoins = c.GoldCoins,
                 SilverCoins = c.SilverCoins,
                 CopperCoins = c.CopperCoins,
@@ -424,7 +436,9 @@ namespace AdventureRogueLikeForm.Logic
                 dto.TotalKills,
                 dto.WorldBossesDefeated,
                 dto.FinalBossDefeated,
-                dto.RunActive);
+                dto.RunActive,
+                dto.RunSeed,
+                dto.AdventureStepIndex);
         }
 
         internal static Character HydrateCharacter(CharacterStateDto dto, List<Spell> allSpells)
@@ -438,6 +452,9 @@ namespace AdventureRogueLikeForm.Logic
                 ClassType = dto.ClassType,
                 XP = dto.XP,
                 XPToNextLevel = dto.XPToNextLevel,
+                TalenPoints = dto.TalenPoints,
+                TalentRanks = dto.TalentRanks ?? new Dictionary<string, int>(),
+                Materials = dto.Materials ?? new Dictionary<string, int>(),
                 GoldCoins = dto.GoldCoins,
                 SilverCoins = dto.SilverCoins,
                 CopperCoins = dto.CopperCoins,

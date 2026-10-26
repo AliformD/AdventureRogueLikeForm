@@ -15,6 +15,12 @@ namespace AdventureRogueLikeForm.Screens
         /// <summary>Fired when the player opens the spellbook from camp.</summary>
         public event Action? OnOpenSpells;
 
+        /// <summary>Fired when the player opens the talent tree from camp.</summary>
+        public event Action? OnOpenTalents;
+
+        /// <summary>Fired when the player opens crafting from camp.</summary>
+        public event Action? OnOpenCraft;
+
         /// <summary>Fired when the player opens the shop from camp.</summary>
         public event Action? OnOpenShop;
 
@@ -32,15 +38,16 @@ namespace AdventureRogueLikeForm.Screens
             var sep = new Panel { BackColor = UITheme.COL_BORDER, Location = new Point(0, 120), Size = new Size(1920, 4) };
             _panel.Controls.Add(sep);
 
-            int btnY = 300, btnW = 340, btnH = 100, gap = 20, startX = 20;
-            string[] labels = { "✨  Spells", "🏪  Shop", "⚒  Craft (soon)" };
+            int btnY = 300, btnW = 320, btnH = 100, gap = 20, startX = 20;
+            string[] labels = { "✨  Spells", "🌟  Talents", "🏪  Shop", "⚒  Craft" };
             Action[] handlers =
             {
                 () => OnOpenSpells?.Invoke(),
+                () => OnOpenTalents?.Invoke(),
                 () => OnOpenShop?.Invoke(),
-                () => ShowMessage("Crafting coming in a future update."),
+                () => OnOpenCraft?.Invoke(),
             };
-            Color[] colors = { UITheme.COL_GOLD, UITheme.COL_GOLD, UITheme.COL_TEXT_DIM };
+            Color[] colors = { UITheme.COL_GOLD, UITheme.COL_GOLD, UITheme.COL_GOLD, UITheme.COL_GOLD };
 
             for (int i = 0; i < labels.Length; i++)
             {

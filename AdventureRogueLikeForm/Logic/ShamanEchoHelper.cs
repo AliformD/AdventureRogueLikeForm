@@ -74,7 +74,7 @@ namespace AdventureRogueLikeForm.Logic
                 engine.TotemManager.IsTotemActive("Totem of Echoing Streams") &&
                 currentDepth + 1 < MaxEchoDepth)
             {
-                var rng = new Random();
+                var rng = GameRandom.Create("Combat:ShamanEcho");
                 if (rng.NextDouble() < 0.60)
                 {
                     TryEcho(engine, echoDamage, spellName, log, guaranteed: false);

@@ -13,6 +13,10 @@ namespace AdventureRogueLikeForm.Logic
         public string Description { get; set; } = default!;
         public string UnspentTalenPoints { get; set; } = default!;
         public int TalenPoints { get; set; }
+        /// <summary>Talent id to ranks bought (see TalentLibrary). Their stat bonuses are already inside the stats above.</summary>
+        public Dictionary<string, int> TalentRanks { get; set; } = new();
+        /// <summary>Crafting materials (name to count), kept apart from the bag. See CraftingLibrary.</summary>
+        public Dictionary<string, int> Materials { get; set; } = new();
         public int GoldCoins { get; set; }
         public int SilverCoins { get; set; }
         public int CopperCoins { get; set; }
@@ -251,14 +255,12 @@ namespace AdventureRogueLikeForm.Logic
         /// </summary>
         public void UpdateCombatStats()
         {
-            // Versatility contributes linearly: every 6 Versatility adds +1 AP, +1 SP, +4 HP healing.
-            // (HealingPower is not currently a stat but the AP/SP contributions are applied here.)
-            int versatilityBonus = Versatility / 6;
+            // Versatility was removed (Classic-style stats), so it adds nothing here.
             // Agility classes (Rogue, Hunter, Monk) get Attack Power from Dexterity.
             // Everyone else gets it from Strength.
             int primaryAttackStat = UsesDexterityForAttackPower ? Dexterity : Strength;
-            AttackPower = primaryAttackStat + BonusAttackPower + versatilityBonus;
-            SpellPower  = Intellect + BonusSpellPower + versatilityBonus;
+            AttackPower = primaryAttackStat + BonusAttackPower;
+            SpellPower  = Intellect + BonusSpellPower;
         }
     }
 }

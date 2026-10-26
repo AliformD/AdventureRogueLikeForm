@@ -1,0 +1,508 @@
+{
+  "classes": {
+    "Warrior": [
+      {
+        "id": "war_toughness",
+        "name": "Toughness",
+        "description": "+10 max HP per rank",
+        "tier": 0,
+        "maxRank": 3,
+        "stat": "MaxHp",
+        "perRank": 10
+      },
+      {
+        "id": "war_brute_force",
+        "name": "Brute Force",
+        "description": "+2 Strength per rank",
+        "tier": 0,
+        "maxRank": 3,
+        "stat": "Strength",
+        "perRank": 2
+      },
+      {
+        "id": "war_iron_skin",
+        "name": "Iron Skin",
+        "description": "+6 Armor per rank",
+        "tier": 1,
+        "maxRank": 3,
+        "stat": "Armor",
+        "perRank": 6
+      },
+      {
+        "id": "war_shield_wall",
+        "name": "Shield Wall",
+        "description": "+3 Block per rank",
+        "tier": 1,
+        "maxRank": 3,
+        "stat": "Block",
+        "perRank": 3
+      },
+      {
+        "id": "war_deadly_aim",
+        "name": "Deadly Aim",
+        "description": "+3 Crit per rank",
+        "tier": 2,
+        "maxRank": 3,
+        "stat": "Crit",
+        "perRank": 3
+      },
+      {
+        "id": "war_unbreakable",
+        "name": "Unbreakable",
+        "description": "+15 max HP per rank",
+        "tier": 2,
+        "maxRank": 3,
+        "stat": "MaxHp",
+        "perRank": 15
+      }
+    ],
+    "Monk": [
+      {
+        "id": "mon_inner_calm",
+        "name": "Inner Calm",
+        "description": "+2 Spirit per rank",
+        "tier": 0,
+        "maxRank": 3,
+        "stat": "Spirit",
+        "perRank": 2
+      },
+      {
+        "id": "mon_swift_palms",
+        "name": "Swift Palms",
+        "description": "+2 Dexterity per rank",
+        "tier": 0,
+        "maxRank": 3,
+        "stat": "Dexterity",
+        "perRank": 2
+      },
+      {
+        "id": "mon_fluid_motion",
+        "name": "Fluid Motion",
+        "description": "+3 Dodge per rank",
+        "tier": 1,
+        "maxRank": 3,
+        "stat": "Dodge",
+        "perRank": 3
+      },
+      {
+        "id": "mon_pressure_point",
+        "name": "Pressure Point",
+        "description": "+3 Crit per rank",
+        "tier": 1,
+        "maxRank": 3,
+        "stat": "Crit",
+        "perRank": 3
+      },
+      {
+        "id": "mon_iron_body",
+        "name": "Iron Body",
+        "description": "+12 max HP per rank",
+        "tier": 2,
+        "maxRank": 3,
+        "stat": "MaxHp",
+        "perRank": 12
+      },
+      {
+        "id": "mon_focused_strikes",
+        "name": "Focused Strikes",
+        "description": "+3 Hit per rank",
+        "tier": 2,
+        "maxRank": 3,
+        "stat": "Hit",
+        "perRank": 3
+      }
+    ],
+    "Mage": [
+      {
+        "id": "mag_arcane_mind",
+        "name": "Arcane Mind",
+        "description": "+2 Intellect per rank",
+        "tier": 0,
+        "maxRank": 3,
+        "stat": "Intellect",
+        "perRank": 2
+      },
+      {
+        "id": "mag_deep_reserves",
+        "name": "Deep Reserves",
+        "description": "+10 max Mana per rank",
+        "tier": 0,
+        "maxRank": 3,
+        "stat": "MaxMana",
+        "perRank": 10
+      },
+      {
+        "id": "mag_clear_thought",
+        "name": "Clear Thought",
+        "description": "+2 Mana Regen per rank",
+        "tier": 1,
+        "maxRank": 3,
+        "stat": "ManaRegen",
+        "perRank": 2
+      },
+      {
+        "id": "mag_precision",
+        "name": "Precision",
+        "description": "+3 Hit per rank",
+        "tier": 1,
+        "maxRank": 3,
+        "stat": "Hit",
+        "perRank": 3
+      },
+      {
+        "id": "mag_spell_edge",
+        "name": "Spell Edge",
+        "description": "+3 Crit per rank",
+        "tier": 2,
+        "maxRank": 3,
+        "stat": "Crit",
+        "perRank": 3
+      },
+      {
+        "id": "mag_mage_armor",
+        "name": "Mage Armor",
+        "description": "+8 Armor per rank",
+        "tier": 2,
+        "maxRank": 3,
+        "stat": "Armor",
+        "perRank": 8
+      }
+    ],
+    "Rogue": [
+      {
+        "id": "rog_nimble",
+        "name": "Nimble",
+        "description": "+2 Dexterity per rank",
+        "tier": 0,
+        "maxRank": 3,
+        "stat": "Dexterity",
+        "perRank": 2
+      },
+      {
+        "id": "rog_evasion",
+        "name": "Evasion",
+        "description": "+3 Dodge per rank",
+        "tier": 0,
+        "maxRank": 3,
+        "stat": "Dodge",
+        "perRank": 3
+      },
+      {
+        "id": "rog_vital_strikes",
+        "name": "Vital Strikes",
+        "description": "+3 Crit per rank",
+        "tier": 1,
+        "maxRank": 3,
+        "stat": "Crit",
+        "perRank": 3
+      },
+      {
+        "id": "rog_sure_hands",
+        "name": "Sure Hands",
+        "description": "+3 Hit per rank",
+        "tier": 1,
+        "maxRank": 3,
+        "stat": "Hit",
+        "perRank": 3
+      },
+      {
+        "id": "rog_slippery",
+        "name": "Slippery",
+        "description": "+3 Parry per rank",
+        "tier": 2,
+        "maxRank": 3,
+        "stat": "Parry",
+        "perRank": 3
+      },
+      {
+        "id": "rog_thick_hide",
+        "name": "Thick Hide",
+        "description": "+10 max HP per rank",
+        "tier": 2,
+        "maxRank": 3,
+        "stat": "MaxHp",
+        "perRank": 10
+      }
+    ],
+    "Priest": [
+      {
+        "id": "pri_devotion",
+        "name": "Devotion",
+        "description": "+2 Intellect per rank",
+        "tier": 0,
+        "maxRank": 3,
+        "stat": "Intellect",
+        "perRank": 2
+      },
+      {
+        "id": "pri_inner_light",
+        "name": "Inner Light",
+        "description": "+2 Spirit per rank",
+        "tier": 0,
+        "maxRank": 3,
+        "stat": "Spirit",
+        "perRank": 2
+      },
+      {
+        "id": "pri_blessed_reserves",
+        "name": "Blessed Reserves",
+        "description": "+10 max Mana per rank",
+        "tier": 1,
+        "maxRank": 3,
+        "stat": "MaxMana",
+        "perRank": 10
+      },
+      {
+        "id": "pri_renewal",
+        "name": "Renewal",
+        "description": "+2 HP Regen per rank",
+        "tier": 1,
+        "maxRank": 3,
+        "stat": "HpRegen",
+        "perRank": 2
+      },
+      {
+        "id": "pri_holy_fortitude",
+        "name": "Holy Fortitude",
+        "description": "+12 max HP per rank",
+        "tier": 2,
+        "maxRank": 3,
+        "stat": "MaxHp",
+        "perRank": 12
+      },
+      {
+        "id": "pri_meditation",
+        "name": "Meditation",
+        "description": "+2 Mana Regen per rank",
+        "tier": 2,
+        "maxRank": 3,
+        "stat": "ManaRegen",
+        "perRank": 2
+      }
+    ],
+    "Hunter": [
+      {
+        "id": "hun_keen_eye",
+        "name": "Keen Eye",
+        "description": "+2 Dexterity per rank",
+        "tier": 0,
+        "maxRank": 3,
+        "stat": "Dexterity",
+        "perRank": 2
+      },
+      {
+        "id": "hun_endurance",
+        "name": "Endurance",
+        "description": "+10 max HP per rank",
+        "tier": 0,
+        "maxRank": 3,
+        "stat": "MaxHp",
+        "perRank": 10
+      },
+      {
+        "id": "hun_steady_aim",
+        "name": "Steady Aim",
+        "description": "+3 Hit per rank",
+        "tier": 1,
+        "maxRank": 3,
+        "stat": "Hit",
+        "perRank": 3
+      },
+      {
+        "id": "hun_predator",
+        "name": "Predator",
+        "description": "+3 Crit per rank",
+        "tier": 1,
+        "maxRank": 3,
+        "stat": "Crit",
+        "perRank": 3
+      },
+      {
+        "id": "hun_quick_feet",
+        "name": "Quick Feet",
+        "description": "+3 Dodge per rank",
+        "tier": 2,
+        "maxRank": 3,
+        "stat": "Dodge",
+        "perRank": 3
+      },
+      {
+        "id": "hun_tough_hide",
+        "name": "Tough Hide",
+        "description": "+8 Armor per rank",
+        "tier": 2,
+        "maxRank": 3,
+        "stat": "Armor",
+        "perRank": 8
+      }
+    ],
+    "Warlock": [
+      {
+        "id": "war_dark_knowledge",
+        "name": "Dark Knowledge",
+        "description": "+2 Intellect per rank",
+        "tier": 0,
+        "maxRank": 3,
+        "stat": "Intellect",
+        "perRank": 2
+      },
+      {
+        "id": "war_life_tap_reserves",
+        "name": "Life Tap Reserves",
+        "description": "+10 max Mana per rank",
+        "tier": 0,
+        "maxRank": 3,
+        "stat": "MaxMana",
+        "perRank": 10
+      },
+      {
+        "id": "war_soul_strength",
+        "name": "Soul Strength",
+        "description": "+12 max HP per rank",
+        "tier": 1,
+        "maxRank": 3,
+        "stat": "MaxHp",
+        "perRank": 12
+      },
+      {
+        "id": "war_cruel_aim",
+        "name": "Cruel Aim",
+        "description": "+3 Hit per rank",
+        "tier": 1,
+        "maxRank": 3,
+        "stat": "Hit",
+        "perRank": 3
+      },
+      {
+        "id": "war_shadow_edge",
+        "name": "Shadow Edge",
+        "description": "+3 Crit per rank",
+        "tier": 2,
+        "maxRank": 3,
+        "stat": "Crit",
+        "perRank": 3
+      },
+      {
+        "id": "war_dark_ward",
+        "name": "Dark Ward",
+        "description": "+8 Armor per rank",
+        "tier": 2,
+        "maxRank": 3,
+        "stat": "Armor",
+        "perRank": 8
+      }
+    ],
+    "Paladin": [
+      {
+        "id": "pal_holy_might",
+        "name": "Holy Might",
+        "description": "+2 Strength per rank",
+        "tier": 0,
+        "maxRank": 3,
+        "stat": "Strength",
+        "perRank": 2
+      },
+      {
+        "id": "pal_faith",
+        "name": "Faith",
+        "description": "+2 Intellect per rank",
+        "tier": 0,
+        "maxRank": 3,
+        "stat": "Intellect",
+        "perRank": 2
+      },
+      {
+        "id": "pal_plate_mastery",
+        "name": "Plate Mastery",
+        "description": "+8 Armor per rank",
+        "tier": 1,
+        "maxRank": 3,
+        "stat": "Armor",
+        "perRank": 8
+      },
+      {
+        "id": "pal_stalwart",
+        "name": "Stalwart",
+        "description": "+12 max HP per rank",
+        "tier": 1,
+        "maxRank": 3,
+        "stat": "MaxHp",
+        "perRank": 12
+      },
+      {
+        "id": "pal_shield_of_faith",
+        "name": "Shield of Faith",
+        "description": "+3 Block per rank",
+        "tier": 2,
+        "maxRank": 3,
+        "stat": "Block",
+        "perRank": 3
+      },
+      {
+        "id": "pal_righteous_blows",
+        "name": "Righteous Blows",
+        "description": "+3 Crit per rank",
+        "tier": 2,
+        "maxRank": 3,
+        "stat": "Crit",
+        "perRank": 3
+      }
+    ],
+    "Shaman": [
+      {
+        "id": "sha_spirit_link",
+        "name": "Spirit Link",
+        "description": "+2 Spirit per rank",
+        "tier": 0,
+        "maxRank": 3,
+        "stat": "Spirit",
+        "perRank": 2
+      },
+      {
+        "id": "sha_elemental_focus",
+        "name": "Elemental Focus",
+        "description": "+2 Intellect per rank",
+        "tier": 0,
+        "maxRank": 3,
+        "stat": "Intellect",
+        "perRank": 2
+      },
+      {
+        "id": "sha_earthen_hide",
+        "name": "Earthen Hide",
+        "description": "+8 Armor per rank",
+        "tier": 1,
+        "maxRank": 3,
+        "stat": "Armor",
+        "perRank": 8
+      },
+      {
+        "id": "sha_totemic_reserves",
+        "name": "Totemic Reserves",
+        "description": "+10 max Mana per rank",
+        "tier": 1,
+        "maxRank": 3,
+        "stat": "MaxMana",
+        "perRank": 10
+      },
+      {
+        "id": "sha_storm_edge",
+        "name": "Storm Edge",
+        "description": "+3 Crit per rank",
+        "tier": 2,
+        "maxRank": 3,
+        "stat": "Crit",
+        "perRank": 3
+      },
+      {
+        "id": "sha_ancestral_vigor",
+        "name": "Ancestral Vigor",
+        "description": "+12 max HP per rank",
+        "tier": 2,
+        "maxRank": 3,
+        "stat": "MaxHp",
+        "perRank": 12
+      }
+    ]
+  }
+}

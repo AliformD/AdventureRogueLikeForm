@@ -32,6 +32,11 @@ namespace AdventureRogueLikeForm.Logic
             { "Intellect", "Strength", "Dexterity", "Dodge", "Crit", "Block",
               "Haste", "Versatility", "Mastery", "Stamina", "Spirit", "Armor", "Leech", "HitRating" };
 
+        // Modern WoW stats we dropped for a Classic-style stat list. Old gear that has them
+        // still loads, but they no longer do anything and no new gear rolls them.
+        private static readonly HashSet<string> RetiredStats = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+            { "Versatility", "Mastery" };
+
         // Armor bonus per level by material: Cloth +1, Leather +2, Chainmail +4, Plate +6
         private static readonly Dictionary<string, int> ArmorPerLevel = new Dictionary<string, int>
         {
@@ -190,7 +195,7 @@ namespace AdventureRogueLikeForm.Logic
         public LootGenerator(Random? rng = null)
         {
             DebugLogger.Log();
-            _rng = rng ?? new Random();
+            _rng = rng ?? GameRandom.Create("Loot:Generator");
         }
 
         // ── Public API ──────────────────────────────────────────────────
@@ -199,8 +204,9 @@ namespace AdventureRogueLikeForm.Logic
         /// Generates a single piece of random gear for the given player.
         /// </summary>
         /// <param name="player">The character receiving the loot (used for level and class).</param>
+        /// <param name="minimumRarity">If given (e.g. "Epic"), a lower roll is raised to this rarity.</param>
         /// <returns>A fully populated GearItem.</returns>
-        public GearItem Generate(Character player)
+        public GearItem Generate(Character player, string? minimumRarity = null)
         {
             DebugLogger.Log();
 
@@ -213,6 +219,9 @@ namespace AdventureRogueLikeForm.Logic
             // Early-game cap: levels 1–4 drop Common or Uncommon only
             if (gearLevel < 5)
                 rarity = CapRarityToUncommon(rarity);
+
+            if (minimumRarity != null && Array.IndexOf(Rarities, minimumRarity) > Array.IndexOf(Rarities, rarity))
+                rarity = minimumRarity;
 
             int rarityTier = Array.IndexOf(Rarities, rarity) + 1;
 
@@ -568,6 +577,17 @@ namespace AdventureRogueLikeForm.Logic
         /// Otherwise averages the weights of all classes that use this material.
         /// </summary>
         private int[] GetMaterialStatWeights(string material, string classType)
+        {
+            // Copy, then zero the retired stats so new gear never rolls them.
+            // (They stay in GearStats so old saved item IDs still decode.)
+            int[] weights = (int[])GetRawMaterialStatWeights(material, classType).Clone();
+            for (int i = 0; i < GearStats.Length; i++)
+                if (RetiredStats.Contains(GearStats[i]))
+                    weights[i] = 0;
+            return weights;
+        }
+
+        private int[] GetRawMaterialStatWeights(string material, string classType)
         {
             DebugLogger.Log();
             // If the player's class has weights, use them directly

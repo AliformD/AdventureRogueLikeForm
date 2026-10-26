@@ -9,7 +9,7 @@ namespace AdventureRogueLikeForm.Logic.Listeners
     /// </summary>
     public class OneInchPunchListener : ICombatListener
     {
-        private readonly Random _rng = new Random();
+        private readonly Random _rng = GameRandom.Create("Combat:OneInch");
 
         public void OnEvent(CombatEventType eventType, CombatEvent evt)
         {

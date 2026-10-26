@@ -20,7 +20,7 @@ namespace AdventureRogueLikeForm
         private GameRun _run = null!;
         private List<Spell> _allSpells = new();
         private ProfileStateDto _profile = new ProfileStateDto();
-        private readonly Random _rng = new();
+        private Random _rng => GameRandom.Create("UI:Main");
         private int _activeSaveSlot = 0;
         private bool _debugModeEnabled;
         private string? _lastUnlockedClass;
@@ -42,6 +42,10 @@ namespace AdventureRogueLikeForm
         private ShopScreen _shopScreen = null!;
         private InventoryScreen _inventoryScreen = null!;
         private SpellBookScreen _spellBookScreen = null!;
+        private TalentScreen _talentScreen = null!;
+        private CraftScreen _craftScreen = null!;
+        private Panel _pnlCraft = null!;
+        private Panel _pnlTalents = null!;
         private StatsScreen _statsScreen = null!;
         private BossIntroScreen _bossIntroScreen = null!;
         private RunEndScreen _runEndScreen = null!;
@@ -124,6 +128,8 @@ namespace AdventureRogueLikeForm
             }
             catch { _allSpells = new List<Spell>(); }
 
+            CraftingLibrary.Load(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Data", "recipes.json"));
+            TalentLibrary.Load(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Data", "talents.json"));
             EnemySpellLibrary.Load(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Data", "enemy_spells.json"), _allSpells);
         }
 
@@ -258,6 +264,16 @@ namespace AdventureRogueLikeForm
                 _spellBookScreen.Show(_run, _allSpells, _profile);
                 ShowScreen(_pnlSpellBook);
             };
+            _restScreen.OnOpenTalents += () =>
+            {
+                _talentScreen.Show(_run);
+                ShowScreen(_pnlTalents);
+            };
+            _restScreen.OnOpenCraft += () =>
+            {
+                _craftScreen.Show(_run);
+                ShowScreen(_pnlCraft);
+            };
             _restScreen.OnOpenShop += () =>
             {
                 _shopScreen.Show(_run, sellMode: false);
@@ -286,6 +302,16 @@ namespace AdventureRogueLikeForm
             _spellBookScreen.OnBack += () => ShowScreen(_pnlRest);
             _spellBookScreen.OnSpellPurchased += (spellName) =>
                 _mainMenuScreen.ShowEventMessage($"Learned {spellName}!");
+
+            // ── Talents ───────────────────────────────────────────────────
+            _talentScreen = new TalentScreen();
+            _pnlTalents = _talentScreen.Build();
+            _talentScreen.OnBack += () => ShowScreen(_pnlRest);
+
+            // ── Crafting ──────────────────────────────────────────────────
+            _craftScreen = new CraftScreen();
+            _pnlCraft = _craftScreen.Build();
+            _craftScreen.OnBack += () => ShowScreen(_pnlRest);
 
             // ── Stats ─────────────────────────────────────────────────────
             _statsScreen = new StatsScreen();
@@ -317,7 +343,7 @@ namespace AdventureRogueLikeForm
             // ── Add all panels to form ────────────────────────────────────
             foreach (var p in new[] {
                 _pnlClassSelect, _pnlStartup, _pnlSaveSlots, _pnlMainMenu, _pnlPostCombat,
-                _pnlRest, _pnlInventory, _pnlSpellBook, _pnlStats, _pnlBossIntro,
+                _pnlRest, _pnlInventory, _pnlSpellBook, _pnlTalents, _pnlCraft, _pnlStats, _pnlBossIntro,
                 _pnlRunEnd, _pnlShop, _pnlSettings })
             {
                 p.Dock = DockStyle.Fill;

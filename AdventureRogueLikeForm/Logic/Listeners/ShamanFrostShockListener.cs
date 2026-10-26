@@ -12,7 +12,7 @@ namespace AdventureRogueLikeForm.Logic.Listeners
     /// </summary>
     public class ShamanFrostShockListener : ICombatListener
     {
-        private readonly Random _rng = new();
+        private readonly Random _rng = GameRandom.Create("Combat:ShamanFrostShock");
 
         public void OnEvent(CombatEventType eventType, CombatEvent evt)
         {

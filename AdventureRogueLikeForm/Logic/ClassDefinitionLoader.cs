@@ -6,7 +6,7 @@ using Newtonsoft.Json;
 namespace AdventureRogueLikeForm.Logic
 {
     /// <summary>
-    /// Loads class definitions from ClassDefinitions.json using the same pattern as GearLoader.
+    /// Loads class definitions from ClassDefinitions.json from a JSON file.
     /// Results are cached after the first successful load.
     /// </summary>
     public static class ClassDefinitionLoader
