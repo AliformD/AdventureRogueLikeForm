@@ -116,6 +116,9 @@ namespace AdventureRogueLikeForm
             DebugLogger.Log();
             BuildUI();
             LoadGameData();
+            UiFit.Apply(this);                  // full screen, text that ignores Windows display scaling
+            UiFit.CenterPlacedControls(this);   // bigger screens: keep the 1920x1080 layout centred
+            UiFit.AllowScrollWhenSmall(this);   // smaller screens: scroll instead of cutting off
         }
 
         /// <summary>
@@ -156,7 +159,6 @@ namespace AdventureRogueLikeForm
             DebugLogger.Log();
             Text = "Adventure Rogue-Like — Combat";
             Size = new Size(screenWidth, screenHeight);
-            MinimumSize = new Size(1536, 864);
             BackColor = COL_BG;
             ForeColor = COL_TEXT;
             Font = new Font("Segoe UI", 18f);
@@ -325,7 +327,6 @@ namespace AdventureRogueLikeForm
                 ReadOnly = true,
                 BorderStyle = BorderStyle.None,
                 ScrollBars = RichTextBoxScrollBars.Vertical,
-                Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right | AnchorStyles.Bottom,
             };
             Controls.Add(rtbLog);
             

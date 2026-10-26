@@ -58,7 +58,7 @@ namespace AdventureRogueLikeForm
                 FlatStyle = FlatStyle.Flat,
                 BackColor = backColor,
                 ForeColor = accentColor,
-                Font = new Font("Segoe UI", 11f, FontStyle.Bold),
+                Font = new Font("Segoe UI", 16f, FontStyle.Bold),
                 Text = title + "\n" + sub,
                 TextAlign = ContentAlignment.MiddleCenter,
                 Cursor = Cursors.Hand,
