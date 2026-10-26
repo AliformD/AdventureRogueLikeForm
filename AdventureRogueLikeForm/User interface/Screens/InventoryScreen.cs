@@ -89,111 +89,148 @@ namespace AdventureRogueLikeForm.Screens
             Refresh(run);
         }
 
+        // Every row is the same height with a gap, so rows never overlap.
+        private const int RowHeight = 48;
+        private const int RowStep = RowHeight + 6;
+        private static readonly string[] SlotOrder = { "Helm", "Chest", "Gloves", "Pants", "Boots", "Weapon", "Ring" };
+        private static readonly Color RowBack = Color.FromArgb(20, 20, 34);
+        private static readonly Color RowHover = Color.FromArgb(34, 34, 56);
+
         private void Refresh(GameRun run)
         {
             DebugLogger.Log();
+            _pnlList.SuspendLayout();
             _pnlList.Controls.Clear();
-            if (run == null) return;
+            if (run == null) { _pnlList.ResumeLayout(); return; }
 
+            // Scrolling keeps its position offset, so build from the top.
+            _pnlList.AutoScrollPosition = Point.Empty;
             int y = 0;
             int bagCount = run.Player.Bag.Count;
             int bagMax = run.Player.InventorySize;
 
-            ScreenHelpers.Add(_pnlList, $"Bag: {bagCount} / {bagMax} slots", 0, y, 400, 40,
+            ScreenHelpers.Add(_pnlList, $"Bag: {bagCount} / {bagMax} slots   ·   hover an item to compare, click it for details", 0, y, 1000, 32,
                 new Font("Segoe UI", 12f, FontStyle.Italic), UITheme.COL_TEXT_DIM);
-            y += 55;
+            y += 40;
 
-            if (run.Player.EquippedGear?.Count > 0)
+            // Equipped: always show every slot, so empty slots are easy to spot.
+            AddSectionHeader(_pnlList, ref y, "EQUIPPED");
+            var worn = run.Player.EquippedGear ?? new System.Collections.Generic.List<GearItem>();
+            foreach (var slotName in SlotOrder)
             {
-                ScreenHelpers.Add(_pnlList, "EQUIPPED", 0, y, 400, 30,
-                    new Font("Segoe UI", 10f, FontStyle.Bold), UITheme.COL_TEXT_DIM);
-                y += 28;
-                var slotOrder = new[] { "Helm", "Chest", "Gloves", "Pants", "Boots", "Weapon", "Ring" };
-                foreach (var g in run.Player.EquippedGear
-                    .OrderBy(g => { int i = System.Array.IndexOf(slotOrder, g.Slot); return i < 0 ? 99 : i; })
-                    .ThenBy(g => g.ItemName))
-                {
-                    AddItemRow(_pnlList, ref y, run, g, equipped: true);
-                }
-                y += 28;
+                var inSlot = worn.Where(g => string.Equals(g.Slot, slotName, StringComparison.OrdinalIgnoreCase)).ToList();
+                if (inSlot.Count == 0) AddEmptySlotRow(_pnlList, ref y, slotName);
+                foreach (var g in inSlot) AddItemRow(_pnlList, ref y, run, g, equipped: true);
             }
+            foreach (var g in worn.Where(g => Array.IndexOf(SlotOrder, g.Slot) < 0))
+                AddItemRow(_pnlList, ref y, run, g, equipped: true);
 
             var gearInBag = run.Player.Bag.OfType<GearItem>()
                 .OrderBy(g => g.LevelRequired).ThenBy(g => g.Slot)
                 .ThenByDescending(g => g.RarityTier).ThenBy(g => g.ItemName)
                 .ToList();
-            if (gearInBag.Count > 0)
-            {
-                ScreenHelpers.Add(_pnlList, "BAG", 0, y, 400, 24,
-                    new Font("Segoe UI", 10f, FontStyle.Bold), UITheme.COL_TEXT_DIM);
-                y += 28;
-                foreach (var g in gearInBag)
-                    AddItemRow(_pnlList, ref y, run, g, equipped: false);
-            }
+            AddSectionHeader(_pnlList, ref y, $"BAG GEAR ({gearInBag.Count})");
+            if (gearInBag.Count == 0)
+                AddNote(_pnlList, ref y, "No spare gear. Loot drops after fights.");
+            foreach (var g in gearInBag)
+                AddItemRow(_pnlList, ref y, run, g, equipped: false);
 
             var consumables = run.Player.Bag.OfType<ConsumableItem>().OrderBy(c => c.ItemName).ToList();
-            if (consumables.Count > 0)
-            {
-                ScreenHelpers.Add(_pnlList, "CONSUMABLES", 0, y + 13, 400, 24,
-                    new Font("Segoe UI", 10f, FontStyle.Bold), UITheme.COL_TEXT_DIM);
-                y += 28;
-                foreach (var c in consumables)
-                    AddConsumableRow(_pnlList, ref y, run, c);
-                y += 12;
-            }
+            AddSectionHeader(_pnlList, ref y, $"CONSUMABLES ({consumables.Count})");
+            if (consumables.Count == 0)
+                AddNote(_pnlList, ref y, "No potions.");
+            foreach (var c in consumables)
+                AddConsumableRow(_pnlList, ref y, run, c);
 
-            if (bagCount == 0 && (run.Player.EquippedGear == null || run.Player.EquippedGear.Count == 0))
+            // A little empty space at the bottom so the last row is not stuck to the edge.
+            _pnlList.Controls.Add(new Panel { Location = new Point(0, y), Size = new Size(1, 20), BackColor = Color.Transparent });
+            _pnlList.ResumeLayout();
+        }
+
+        private static void AddSectionHeader(Panel parent, ref int y, string text)
+        {
+            y += 10;
+            ScreenHelpers.Add(parent, text, 0, y, 600, 30, new Font("Segoe UI", 13f, FontStyle.Bold), UITheme.COL_GOLD);
+            y += 34;
+        }
+
+        private static void AddNote(Panel parent, ref int y, string text)
+        {
+            ScreenHelpers.Add(parent, text, 16, y, 800, 30, new Font("Segoe UI", 12f, FontStyle.Italic), UITheme.COL_TEXT_DIM);
+            y += 36;
+        }
+
+        private static int RowWidth(Panel parent) => (parent.Width > 0 ? parent.Width : 1100) - SystemInformation.VerticalScrollBarWidth - 4;
+
+        /// <summary>A dark row with a coloured strip on the left (rarity colour for gear) that lights up on hover.</summary>
+        private static Panel MakeRow(Panel parent, int y, Color stripColor)
+        {
+            var row = new Panel { Location = new Point(0, y), Size = new Size(RowWidth(parent), RowHeight), BackColor = RowBack };
+            row.Controls.Add(new Panel { Location = new Point(0, 0), Size = new Size(5, RowHeight), BackColor = stripColor });
+            return row;
+        }
+
+        /// <summary>Hovering anywhere on the row (or its labels) lights the row up.</summary>
+        private static void HookRowHover(Panel row)
+        {
+            void On(object? s, EventArgs e) => row.BackColor = RowHover;
+            void Off(object? s, EventArgs e)
             {
-                ScreenHelpers.Add(_pnlList, "No items in inventory.", 0, y, 600, 30,
-                    new Font("Segoe UI", 11f, FontStyle.Italic), UITheme.COL_TEXT_DIM);
+                if (!row.ClientRectangle.Contains(row.PointToClient(Cursor.Position))) row.BackColor = RowBack;
             }
+            row.MouseEnter += On; row.MouseLeave += Off;
+            foreach (Control c in row.Controls)
+                if (c is Label) { c.MouseEnter += On; c.MouseLeave += Off; }
+        }
+
+        private static Label RowLabel(string text, int x, int w, Font font, Color color, bool clickable = false) => new Label
+        {
+            Text = text, Location = new Point(x, 0), Size = new Size(w, RowHeight),
+            Font = font, ForeColor = color, BackColor = Color.Transparent, AutoSize = false,
+            AutoEllipsis = true, TextAlign = ContentAlignment.MiddleLeft,
+            Cursor = clickable ? Cursors.Hand : Cursors.Default,
+        };
+
+        private void AddEmptySlotRow(Panel parent, ref int y, string slotName)
+        {
+            var row = MakeRow(parent, y, UITheme.COL_BORDER);
+            int w = row.Width;
+            row.Controls.Add(RowLabel("— empty —", 16, (int)(w * 0.45), new Font("Segoe UI", 14f, FontStyle.Italic), UITheme.COL_TEXT_DIM));
+            row.Controls.Add(RowLabel(slotName, (int)(w * 0.47), (int)(w * 0.2), new Font("Segoe UI", 13f), UITheme.COL_TEXT_DIM));
+            parent.Controls.Add(row);
+            y += RowStep;
         }
 
         private void AddItemRow(Panel parent, ref int y, GameRun run, GearItem item, bool equipped)
         {
             DebugLogger.Log();
-            int rowWidth = parent.Width > 0 ? parent.Width - 4 : 700;
+            var rarity = UITheme.RarityColor(item.Rarity);
+            var row = MakeRow(parent, y, rarity);
+            int w = row.Width;
+            int btnW = (int)(w * 0.14);
 
-            var row = new Panel { Location = new Point(0, y), Size = new Size(rowWidth, 50), BackColor = Color.Transparent };
-
-            int nameWidth = (int)(rowWidth * 0.40);
-            int slotWidth = (int)(rowWidth * 0.26);
-            int btnWidth  = (int)(rowWidth * 0.15);
-            int btnEquipX = (int)(rowWidth * 0.68);
-            int btnDelX   = (int)(rowWidth * 0.84);
-
-            var name = new Label
-            {
-                Text = (equipped ? "[E] " : "     ") + item.ItemName,
-                Location = new Point(0, 6), Size = new Size(nameWidth, 40),
-                Font = new Font("Segoe UI", 14f), ForeColor = UITheme.RarityColor(item.Rarity),
-                BackColor = Color.Transparent, Cursor = Cursors.Hand, AutoSize = false,
-                TextAlign = ContentAlignment.MiddleLeft,
-            };
-            name.Click += (s, e) => ShowItemDetail(run, item);
+            var name = RowLabel(item.ItemName, 16, (int)(w * 0.45), new Font("Segoe UI", 14f, FontStyle.Bold), rarity, clickable: true);
+            var slot = RowLabel($"{item.Slot}  ·  Lv {item.LevelRequired}", (int)(w * 0.47), (int)(w * 0.2),
+                new Font("Segoe UI", 13f), item.LevelRequired > run.Player.Level ? UITheme.COL_RED_LIGHT : UITheme.COL_TEXT_DIM);
             row.Controls.Add(name);
-
-            var slot = new Label
-            {
-                Text = $"{item.Slot} · Lv{item.LevelRequired}",
-                Location = new Point(nameWidth + 5, 8), Size = new Size(slotWidth, 40),
-                Font = new Font("Segoe UI", 14f), ForeColor = UITheme.COL_TEXT_DIM,
-                BackColor = Color.Transparent, AutoSize = false, TextAlign = ContentAlignment.MiddleLeft,
-            };
             row.Controls.Add(slot);
 
-            string tipText = ScreenHelpers.BuildItemTooltipText(item);
-            name.MouseEnter += (s, e) => { UIAudioHelper.PlayTooltipSound(); _itemTooltip.ShowBelow(tipText, name); };
-            _itemTooltip.SetTitleColor(name, UITheme.RarityColor(item.Rarity));
-            name.MouseLeave += (s, e) => _itemTooltip.Hide(name);
-            slot.MouseEnter += (s, e) => { UIAudioHelper.PlayTooltipSound(); _itemTooltip.ShowBelow(tipText, slot); };
-            _itemTooltip.SetTitleColor(slot, UITheme.RarityColor(item.Rarity));
-            slot.MouseLeave += (s, e) => _itemTooltip.Hide(slot);
+            // Click anywhere on the row for the detail panel; hover for the stats and comparison.
+            string tipText = ScreenHelpers.BuildItemTooltipText(item, equipped ? null : run.Player);
+            foreach (Control c in new Control[] { row, name, slot })
+            {
+                var target = c;
+                target.Click += (s, e) => ShowItemDetail(run, item);
+                target.MouseEnter += (s, e) => { UIAudioHelper.PlayTooltipSound(); _itemTooltip.ShowBelow(tipText, target); };
+                target.MouseLeave += (s, e) => _itemTooltip.Hide(target);
+                _itemTooltip.SetTitleColor(target, rarity);
+            }
 
-            string btnLabel = equipped ? "Unequip" : (item.CanEquip(run.Player) ? "Equip" : "Can't equip");
-            var btnAct = UITheme.MakeActionButton(btnLabel, btnEquipX, 4, btnWidth, 40,
+            bool canEquip = item.CanEquip(run.Player);
+            string btnLabel = equipped ? "Unequip" : (canEquip ? "Equip" : $"Needs Lv {item.LevelRequired}");
+            var btnAct = UITheme.MakeActionButton(btnLabel, w - btnW * 2 - 20, 4, btnW, RowHeight - 8,
                 equipped ? UITheme.COL_TEXT_DIM : UITheme.COL_HP_GREEN, UITheme.COL_PANEL2);
-            btnAct.Enabled = item.CanEquip(run.Player) || equipped;
+            btnAct.Enabled = canEquip || equipped;
             btnAct.Click += (s, e) =>
             {
                 if (equipped) _inventoryController.UnequipGear(run.Player, item);
@@ -206,7 +243,7 @@ namespace AdventureRogueLikeForm.Screens
 
             if (!equipped)
             {
-                var btnDelete = UITheme.MakeActionButton("Delete", btnDelX, 4, btnWidth, 40,
+                var btnDelete = UITheme.MakeActionButton("Delete", w - btnW - 10, 4, btnW, RowHeight - 8,
                     Color.FromArgb(180, 60, 60), UITheme.COL_PANEL2);
                 btnDelete.Click += (s, e) =>
                 {
@@ -222,42 +259,28 @@ namespace AdventureRogueLikeForm.Screens
                 row.Controls.Add(btnDelete);
             }
 
+            HookRowHover(row);
             parent.Controls.Add(row);
-            y += 36;
+            y += RowStep;
         }
 
         private void AddConsumableRow(Panel parent, ref int y, GameRun run, ConsumableItem item)
         {
             DebugLogger.Log();
-            int rowWidth = parent.Width > 0 ? parent.Width - 4 : 700;
-            var row = new Panel { Location = new Point(0, y), Size = new Size(rowWidth, 50), BackColor = Color.Transparent };
-
-            int nameWidth = (int)(rowWidth * 0.45);
-            int infoWidth = (int)(rowWidth * 0.20);
-            int btnWidth  = (int)(rowWidth * 0.15);
-            int btnUseX   = (int)(rowWidth * 0.68);
-            int btnDelX   = (int)(rowWidth * 0.84);
-
             var potionColor = item.ItemType == ConsumableType.HealthPotion ? UITheme.COL_HP_GREEN : UITheme.COL_MANA_BLUE;
+            var row = MakeRow(parent, y, potionColor);
+            int w = row.Width;
+            int btnW = (int)(w * 0.14);
 
-            var name = new Label
-            {
-                Text = item.DisplayName, Location = new Point(0, 6), Size = new Size(nameWidth, 40),
-                Font = new Font("Segoe UI", 14f), ForeColor = potionColor,
-                BackColor = Color.Transparent, Cursor = Cursors.Hand, TextAlign = ContentAlignment.MiddleLeft,
-            };
-            name.Click += (s, e) => ShowConsumableDetail(item);
-            row.Controls.Add(name);
-
+            var name = RowLabel(item.DisplayName, 16, (int)(w * 0.45), new Font("Segoe UI", 14f, FontStyle.Bold), potionColor, clickable: true);
             string info = item.HealAmount > 0 ? $"+{item.HealAmount} HP" : $"+{item.ManaAmount} Mana";
-            row.Controls.Add(new Label
-            {
-                Text = info, Location = new Point(nameWidth + 5, 8), Size = new Size(infoWidth, 40),
-                Font = new Font("Segoe UI", 12f), ForeColor = UITheme.COL_TEXT_DIM,
-                BackColor = Color.Transparent, TextAlign = ContentAlignment.MiddleLeft,
-            });
+            var infoLbl = RowLabel(info, (int)(w * 0.47), (int)(w * 0.2), new Font("Segoe UI", 13f), UITheme.COL_TEXT_DIM);
+            row.Controls.Add(name);
+            row.Controls.Add(infoLbl);
+            foreach (Control c in new Control[] { row, name, infoLbl })
+                c.Click += (s, e) => ShowConsumableDetail(item);
 
-            var btnUse = UITheme.MakeActionButton("Use", btnUseX, 4, btnWidth, 40,
+            var btnUse = UITheme.MakeActionButton("Use", w - btnW * 2 - 20, 4, btnW, RowHeight - 8,
                 UITheme.COL_HP_GREEN, UITheme.COL_PANEL2);
             btnUse.Click += (s, e) =>
             {
@@ -268,7 +291,7 @@ namespace AdventureRogueLikeForm.Screens
             };
             row.Controls.Add(btnUse);
 
-            var btnDel = UITheme.MakeActionButton("Delete", btnDelX, 4, btnWidth, 40,
+            var btnDel = UITheme.MakeActionButton("Delete", w - btnW - 10, 4, btnW, RowHeight - 8,
                 Color.FromArgb(180, 60, 60), UITheme.COL_PANEL2);
             btnDel.Click += (s, e) =>
             {
@@ -282,8 +305,9 @@ namespace AdventureRogueLikeForm.Screens
             };
             row.Controls.Add(btnDel);
 
+            HookRowHover(row);
             parent.Controls.Add(row);
-            y += 36;
+            y += RowStep;
         }
 
         private void ShowConsumableDetail(ConsumableItem item)
@@ -404,8 +428,7 @@ namespace AdventureRogueLikeForm.Screens
                 new Font("Segoe UI", 10f, FontStyle.Bold), UITheme.COL_TEXT_DIM, ContentAlignment.TopLeft));
             y += 28;
 
-            var equipped = run?.Player?.EquippedGear?.FirstOrDefault(e =>
-                string.Equals(e.Slot, item.Slot, StringComparison.OrdinalIgnoreCase));
+            var equipped = run?.Player == null ? null : GearCompare.EquippedInSlot(run.Player, item);
 
             if (equipped == null)
             {
@@ -432,8 +455,8 @@ namespace AdventureRogueLikeForm.Screens
 
             foreach (var statName in allStatNames)
             {
-                int newVal = GetGearStatValue(item, statName);
-                int equippedVal = GetGearStatValue(equipped, statName);
+                int newVal = GearCompare.StatValue(item, statName);
+                int equippedVal = GearCompare.StatValue(equipped, statName);
                 int delta = newVal - equippedVal;
 
                 string deltaText = delta == 0 ? "" : (delta > 0 ? $"  (+{delta})" : $"  ({delta})");
@@ -457,18 +480,11 @@ namespace AdventureRogueLikeForm.Screens
             }
         }
 
-        private static int GetGearStatValue(GearItem item, string statName)
-        {
-            if (string.Equals(statName, "Armor", StringComparison.OrdinalIgnoreCase)) return item.Armor;
-            var match = item.Stats?.FirstOrDefault(s => string.Equals(s.Stat, statName, StringComparison.OrdinalIgnoreCase));
-            return match?.Value ?? 0;
-        }
-
         private void ResetDetailPanel()
         {
             _pnlDetail.Controls.Clear();
-            var ph = UITheme.MakeLabel("Click an item\nto view details", 0, 20, _pnlDetail.Width, 60,
-                new Font("Segoe UI", 10f, FontStyle.Italic), UITheme.COL_TEXT_DIM, ContentAlignment.TopCenter);
+            var ph = UITheme.MakeLabel("Click an item\nto view details", 0, 20, _pnlDetail.Width, 120,
+                new Font("Segoe UI", 14f, FontStyle.Italic), UITheme.COL_TEXT_DIM, ContentAlignment.TopCenter);
             _pnlDetail.Controls.Add(ph);
         }
     }

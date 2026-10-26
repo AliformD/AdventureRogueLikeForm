@@ -12,6 +12,7 @@ namespace AdventureRogueLikeForm
     /// Text rules:
     ///   • the first line is the title, drawn bigger in gold (or the colour from SetTitleColor)
     ///   • a line made of "─" is drawn as a thin divider
+    ///   • a line like "+5 Armor" is green and "-2 Crit" is red
     ///   • every other line is normal text
     /// </summary>
     internal sealed class GameTooltip : ToolTip
@@ -95,9 +96,24 @@ namespace AdventureRogueLikeForm
                 var font = FontFor(i);
                 var size = Measure(lines[i], font);
                 TextRenderer.DrawText(g, lines[i], font, new Rectangle(Pad, y, MaxTextWidth, size.Height),
-                    i == 0 ? titleColor : UITheme.COL_TEXT, TextFormatFlags.WordBreak | TextFormatFlags.NoPadding);
+                    LineColor(lines[i], i, titleColor), TextFormatFlags.WordBreak | TextFormatFlags.NoPadding);
                 y += size.Height + (i == 0 ? 4 : 1);
             }
+        }
+
+        private static readonly Color Gain = Color.FromArgb(80, 220, 100);
+        private static readonly Color Loss = Color.FromArgb(235, 90, 75);
+
+        // Title line, then "+5 Armor" in green and "-2 Crit" in red (item comparisons).
+        private static Color LineColor(string line, int index, Color titleColor)
+        {
+            if (index == 0) return titleColor;
+            if (line.Length > 1 && char.IsDigit(line[1]))
+            {
+                if (line[0] == '+') return Gain;
+                if (line[0] == '-') return Loss;
+            }
+            return UITheme.COL_TEXT;
         }
 
         private string? _lastShown;
