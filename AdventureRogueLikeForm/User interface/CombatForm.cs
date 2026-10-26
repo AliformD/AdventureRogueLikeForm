@@ -55,6 +55,12 @@ namespace AdventureRogueLikeForm
             ShowAlways = true, AutoPopDelay = 9000, InitialDelay = 300, ReshowDelay = 100
         };
 
+        // ── Enemy card and spell button tooltips ────────────────────
+        private readonly ToolTip _infoTooltip = new ToolTip
+        {
+            ShowAlways = true, AutoPopDelay = 30000, InitialDelay = 250, ReshowDelay = 100
+        };
+
         // ── UI state ───────────────────────────────────────────────
         /// <summary>True while it is the player's input phase (buttons active).</summary>
         private bool _playerInputEnabled = false;
@@ -74,6 +80,7 @@ namespace AdventureRogueLikeForm
         // Enemy panel
         private Panel pnlEnemy = null!;
         private Label lblEnemyName = null!, lblEnemyClass = null!, lblEnemyHP = null!, lblEnemyResource = null!;
+        private Label lblEnemyStats = null!;
         private Panel pnlEnemyHPBar = null!, pnlEnemyHPFill = null!;
         private Panel pnlEnemyResBar = null!, pnlEnemyResFill = null!;
         private FlowLayoutPanel flpEnemyEffects = null!;
@@ -168,8 +175,9 @@ namespace AdventureRogueLikeForm
 
             // ── Turn indicator ────────────────────────────────────
                  
-            lblTurnIndicator = MakeLabel("YOUR TURN", 15, 45, 10, 10,
-                new Font("Segoe UI", 8f, FontStyle.Bold), COL_GOLD, ContentAlignment.MiddleCenter);
+            // Sits in the gap between the two cards, above "VS", so you always see who goes first.
+            lblTurnIndicator = MakeLabel("YOUR TURN", 700, 100, 520, 95,
+                new Font("Segoe UI", 13f, FontStyle.Bold), COL_GOLD, ContentAlignment.MiddleCenter);
             Controls.Add(lblTurnIndicator);
 
             
@@ -391,9 +399,14 @@ namespace AdventureRogueLikeForm
             MakeBarRow(parent, "ENERGY", 10, HpBarY +50 , parent.Width - 60,
                 out pnlEnemyResBar, out pnlEnemyResFill, out lblEnemyResource, COL_ENERGY_YEL);
 
+            // Stats line under the bars. Hover anywhere on the card for the full details.
+            lblEnemyStats = MakeLabel("ATK --  ·  ARMOR --  ·  SPD --", 10, HpBarY + 82, parent.Width - 20, 30,
+                new Font("Segoe UI", 10f), COL_TEXT, ContentAlignment.MiddleLeft);
+            parent.Controls.Add(lblEnemyStats);
+
             flpEnemyEffects = new FlowLayoutPanel
             {
-                Location = new Point(10, HpBarY + 80),
+                Location = new Point(10, HpBarY + 115),
                 Size = new Size(parent.Width - 40, 100),
                 BackColor = Color.Transparent,
                 AutoSize = false,
@@ -503,6 +516,7 @@ namespace AdventureRogueLikeForm
                 {
                     var spell = _engine.PlayerLoadout[i];
                     _spellButtons[i].Text = FormatSpellButtonText(spell);
+                    _infoTooltip.SetToolTip(_spellButtons[i], CombatInfo.DescribeSpell(spell, _engine.Player.ResourceName));
                     _spellButtons[i].Tag = i;
                     _spellButtons[i].Visible = true;
                     _spellButtons[i].Enabled = true;
@@ -907,24 +921,17 @@ namespace AdventureRogueLikeForm
             lblEnemyName.Text = enemy.Name;
             lblEnemyClass.Text = $"Lv.{enemy.Level} {enemy.Class}";
             lblEnemyClass.ForeColor = LevelColor(enemy.Level - player.Level);
+            lblEnemyStats.Text = CombatInfo.EnemyStatLine(enemy) + "   (hover for details)";
+            string enemyInfo = string.Join("\n", CombatInfo.DescribeEnemy(enemy, _engine.EnemyCurrentHP, _engine.EnemyMaxHP, player.Level));
+            foreach (Control c in new Control[] { pnlEnemy, lblEnemyName, lblEnemyClass, lblEnemyStats })
+                _infoTooltip.SetToolTip(c, enemyInfo);
             UpdateBar(pnlEnemyHPFill, pnlEnemyHPBar, _engine.EnemyCurrentHP, _engine.EnemyMaxHP);
             lblEnemyHP.Text = $"{_engine.EnemyCurrentHP} / {_engine.EnemyMaxHP}";
             UpdateBar(pnlEnemyResFill, pnlEnemyResBar, _engine.EnemyCurrentResource, 100);
             lblEnemyResource.Text = $"{_engine.EnemyCurrentResource} / 100";
             UpdateEffectBadges(flpEnemyEffects, _engine.EnemyEffects);
 
-            // Turn indicator
-            if (_engine.CombatActive)
-            {
-                lblTurnIndicator.Text = _playerInputEnabled ? "▶  CHOOSE YOUR MOVE"
-                    : _roundPlaying ? "▶  ROUND IN PROGRESS…" : $"▶  {enemy.Name.ToUpper()}'S TURN";
-                lblTurnIndicator.ForeColor = _playerInputEnabled ? COL_GOLD : COL_RED_LIGHT;
-            }
-            else
-            {
-                lblTurnIndicator.Text = "— COMBAT ENDED —";
-                lblTurnIndicator.ForeColor = COL_TEXT_DIM;
-            }
+            UpdateTurnIndicator();
 
             // Stats strip
             double hit = CombatStatScaler.Default.GetHitChance(player.Level, player.HitRating, enemy.Level);
@@ -937,6 +944,24 @@ namespace AdventureRogueLikeForm
 
             // Sync spell cooldown visuals
             UpdateSpellCooldowns();
+        }
+
+        /// <summary>The label between the cards: whose move it is, and who will act first.</summary>
+        private void UpdateTurnIndicator()
+        {
+            if (_engine.Player == null || _engine.Enemy == null) return;
+            var enemy = _engine.Enemy;
+            if (_engine.CombatActive)
+            {
+                lblTurnIndicator.Text = _playerInputEnabled ? $"CHOOSE YOUR MOVE\n{CombatInfo.DescribeTurnOrder(_engine)}"
+                    : _roundPlaying ? "ROUND IN PROGRESS…" : $"{enemy.Name.ToUpper()}'S TURN";
+                lblTurnIndicator.ForeColor = _playerInputEnabled ? COL_GOLD : COL_RED_LIGHT;
+            }
+            else
+            {
+                lblTurnIndicator.Text = "— COMBAT ENDED —";
+                lblTurnIndicator.ForeColor = COL_TEXT_DIM;
+            }
         }
 
         private void UpdateSpellCooldowns()
@@ -1019,6 +1044,7 @@ namespace AdventureRogueLikeForm
             container.Controls.Clear();
             foreach (var fx in effects)
             {
+                if (CombatInfo.IsHidden(fx)) continue;
                 var badge = new Label
                 {
                     Text = fx.MaxStacks > 1
@@ -1026,49 +1052,16 @@ namespace AdventureRogueLikeForm
                         : $"{fx.Name} ({fx.TurnsLeft}t)",
                     AutoSize = true,
                     Padding = new Padding(4, 2, 4, 2),
-                    Font = new Font("Segoe UI", 7.5f),
+                    Font = new Font("Segoe UI", 9f),
                     ForeColor = fx.IsBuff ? COL_HP_GREEN : Color.FromArgb(240, 140, 130),
                     BackColor = fx.IsBuff ? Color.FromArgb(20, 60, 30) : Color.FromArgb(60, 20, 20),
                 };
                 container.Controls.Add(badge);
 
-                string tip = BuildEffectTooltipText(fx);
+                string tip = CombatInfo.ExplainEffect(fx);
                 badge.MouseEnter += (s, e) => _effectTooltip.Show(tip, badge, 0, badge.Height);
                 badge.MouseLeave += (s, e) => _effectTooltip.Hide(badge);
             }
-        }
-
-        private string BuildEffectTooltipText(ActiveEffect fx)
-        {
-            var sb = new System.Text.StringBuilder();
-
-            // Line 1: name + stack info
-            if (fx.MaxStacks > 1)
-                sb.AppendLine($"{fx.Name}  [x{fx.StackCount} / {fx.MaxStacks} max]");
-            else
-                sb.AppendLine(fx.Name);
-
-            // Line 2: type label + magnitude + turns
-            string typeLabel = fx.Type switch
-            {
-                "dot" => "Damage over Time",
-                "hot" => "Heal over Time",
-                "cc"  => "Crowd Control",
-                _     => fx.IsBuff ? "Buff" : "Debuff",
-            };
-            string magPart = fx.Magnitude > 0
-                ? fx.Type == "hot" ? $"  |  +{fx.Magnitude}/turn" : $"  |  {fx.Magnitude} dmg/turn"
-                : string.Empty;
-            sb.AppendLine($"{typeLabel}{magPart}  |  {fx.TurnsLeft} turn{(fx.TurnsLeft == 1 ? "" : "s")} left");
-
-            // Description (if available)
-            if (!string.IsNullOrWhiteSpace(fx.Description))
-            {
-                sb.AppendLine("────────────────────────────────");
-                sb.Append(fx.Description);
-            }
-
-            return sb.ToString().TrimEnd();
         }
 
         /// <summary>Enables or disables all player input controls.
@@ -1085,6 +1078,7 @@ namespace AdventureRogueLikeForm
                 btn.Enabled = false; // reset; UpdateSpellCooldowns will enable ready ones
             if (enabled)
                 UpdateSpellCooldowns();
+            UpdateTurnIndicator();
         }
 
         private void LogMessage(string text, Color color)
@@ -1138,7 +1132,7 @@ namespace AdventureRogueLikeForm
         private Color LogLevelToColor(LogLevel level) => level switch
         {
             LogLevel.Dim => COL_TEXT_DIM,
-            LogLevel.Header => COL_BORDER,
+            LogLevel.Header => COL_GOLD,   // round headers stand out
             LogLevel.Damage => COL_HP_ORANGE,
             LogLevel.DamageCrit => COL_GOLD,
             LogLevel.Heal => COL_HP_GREEN,
@@ -1149,7 +1143,7 @@ namespace AdventureRogueLikeForm
             LogLevel.Gold => COL_GOLD,
             LogLevel.Mana => COL_MANA_BLUE,
             LogLevel.Resource => GetResourceColor(),
-            LogLevel.System => COL_BORDER,
+            LogLevel.System => Color.FromArgb(150, 160, 200),   // readable on the dark log
             LogLevel.Parry => Color.FromArgb(100, 200, 255),
             LogLevel.Dodge => COL_HP_GREEN,
             LogLevel.Debug => Color.FromArgb(110, 110, 150),
