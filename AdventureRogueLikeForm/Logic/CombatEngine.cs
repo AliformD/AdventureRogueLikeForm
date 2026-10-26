@@ -712,15 +712,18 @@ namespace AdventureRogueLikeForm.Logic
             {
                 LogStart = start,
                 LogCount = count,
-                Snapshot = new CombatSnapshot
-                {
-                    PlayerHp = Player.Hp, PlayerMaxHp = Player.MaxHp,
-                    PlayerResource = Player.Mana, PlayerMaxResource = Player.MaxMana,
-                    EnemyHp = EnemyCurrentHP, EnemyMaxHp = EnemyMaxHP,
-                    EnemyResource = EnemyCurrentResource
-                }
+                Snapshot = TakeSnapshot()
             });
         }
+
+        /// <summary>HP and resources right now (the screen compares these to animate hits and heals).</summary>
+        public CombatSnapshot TakeSnapshot() => new CombatSnapshot
+        {
+            PlayerHp = Player.Hp, PlayerMaxHp = Player.MaxHp,
+            PlayerResource = Player.Mana, PlayerMaxResource = Player.MaxMana,
+            EnemyHp = EnemyCurrentHP, EnemyMaxHp = EnemyMaxHP,
+            EnemyResource = EnemyCurrentResource
+        };
 
         // ── Player turn ──────────────────────────────────────────────────
         private void PlayerActs(PlayerAction action, CombatActionResult result)
