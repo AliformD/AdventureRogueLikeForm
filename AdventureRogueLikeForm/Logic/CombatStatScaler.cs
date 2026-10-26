@@ -116,14 +116,39 @@ namespace AdventureRogueLikeForm.Logic
         /// </summary>
         public double GetScaledValue(int level, ScaledStatType statType, double rating)
         {
-            var band    = ProgressionBandResolver.ResolveBand(level);
-            var profile = _profileProvider.GetProfile(band);
             var rule    = Rules[statType];
-            double targetRating = profile.TargetRatings[statType];
+            double targetRating = GetTargetRating(level, statType);
 
             return rule.UsesDiminishingReturns
                 ? StatScalingMath.ScaleWithDiminishingReturns(rating, targetRating, rule.Floor, rule.Cap, rule.DrFactor)
                 : StatScalingMath.ScaleLinearlyToCap(rating, targetRating, rule.Floor, rule.Cap);
+        }
+
+        /// <summary>
+        /// The rating that gives the stat's cap at this level.
+        /// The four bands give the target at levels 15, 30, 45 and 50. Levels in between
+        /// slide smoothly from one to the next, so a rating is never worth far less just
+        /// because you levelled up (the old level 16/31/46 cliffs). Levels 1-15 use the
+        /// first band's target.
+        /// </summary>
+        public double GetTargetRating(int level, ScaledStatType statType)
+        {
+            double Target(ProgressionBand band) => _profileProvider.GetProfile(band).TargetRatings[statType];
+            var bands = new[] { ProgressionBand.Band15, ProgressionBand.Band30, ProgressionBand.Band45, ProgressionBand.Band50 };
+
+            var first = _profileProvider.GetProfile(bands[0]);
+            if (level <= first.BandTargetLevel) return Target(bands[0]);
+
+            for (int i = 1; i < bands.Length; i++)
+            {
+                var from = _profileProvider.GetProfile(bands[i - 1]);
+                var to   = _profileProvider.GetProfile(bands[i]);
+                if (level > to.BandTargetLevel) continue;
+
+                double t = (double)(level - from.BandTargetLevel) / (to.BandTargetLevel - from.BandTargetLevel);
+                return Target(bands[i - 1]) + (Target(bands[i]) - Target(bands[i - 1])) * t;
+            }
+            return Target(bands[^1]);   // above the last band
         }
 
         // ── Named helpers (for combat readability) ──────────────────────────
