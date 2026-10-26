@@ -124,6 +124,14 @@ namespace AdventureRogueLikeForm.Logic
         public SpellSchool? BuffSchool { get; set; }
         /// <summary>When true, buffDamPercent raises all your damage, whatever the school.</summary>
         public bool BuffAllDamage { get; set; }
+        /// <summary>Costs you this % of your max HP when cast (Life Tap). You are never killed by it.</summary>
+        public int? SelfDamagePercentMaxHp { get; set; }
+        /// <summary>Adds this many turns to every damage-over-time effect you have on the target (Drain Soul).</summary>
+        public int? ExtendsDotsByTurns { get; set; }
+        /// <summary>Takes this much of the target's resource (its 100 point pool) away (Drain Mana).</summary>
+        public int? DrainsEnemyResource { get; set; }
+        /// <summary>Debuff only: the target deals this % more damage. Negative = less (Curse of Weakness).</summary>
+        public int? DebuffDamageDealtPercent { get; set; }
         /// <summary>Removes up to this many beneficial effects from the target (Spell Steal, Purge).</summary>
         public int? DispelsEnemyBuffs { get; set; }
         /// <summary>Damage you take while the buff lasts, in %. Negative = less damage (-50 = half, -100 = none).</summary>

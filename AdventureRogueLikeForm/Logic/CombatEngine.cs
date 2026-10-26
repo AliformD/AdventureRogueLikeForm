@@ -207,6 +207,9 @@ namespace AdventureRogueLikeForm.Logic
         /// <summary>Debuffs like Brittle: when set, this effect only raises damage of that school.</summary>
         public SpellSchool? OnlySchool;
 
+        /// <summary>Debuffs on the enemy: damage it deals changes by this % (negative = weaker).</summary>
+        public int DamageDealtModPercent;
+
         /// <summary>Damage buffs: the school it raises (null = physical only), or all damage.</summary>
         public SpellSchool? BuffSchool;
         public bool BuffAllDamage;
@@ -1001,6 +1004,30 @@ namespace AdventureRogueLikeForm.Logic
                     result.Log.Add(new LogEntry($"     → You restore {Player.Mana - before} {Player.ResourceName}.", LogLevel.Resource));
                 }
 
+                if (spell.SelfDamagePercentMaxHp.HasValue && spell.SelfDamagePercentMaxHp > 0)
+                {
+                    int cost = Math.Min(Player.Hp - 1, Math.Max(1, Player.MaxHp * spell.SelfDamagePercentMaxHp.Value / 100));
+                    if (cost > 0)
+                    {
+                        Player.Hp -= cost;
+                        result.Log.Add(new LogEntry($"     → {spell.SpellName} costs you {cost} HP.", LogLevel.DoT));
+                    }
+                }
+
+                if (spell.ExtendsDotsByTurns.HasValue && spell.ExtendsDotsByTurns > 0)
+                {
+                    foreach (var dot in EnemyEffects.Where(e => e.Type == "dot" && e.TurnsLeft > 0 && e.BurstDamage <= 0))
+                        dot.TurnsLeft += spell.ExtendsDotsByTurns.Value;
+                    result.Log.Add(new LogEntry($"     → Your damage over time effects last {spell.ExtendsDotsByTurns} turn(s) longer.", LogLevel.DoT));
+                }
+
+                if (spell.DrainsEnemyResource.HasValue && spell.DrainsEnemyResource > 0)
+                {
+                    int drained = Math.Min(EnemyCurrentResource, spell.DrainsEnemyResource.Value);
+                    EnemyCurrentResource -= drained;
+                    result.Log.Add(new LogEntry($"     → {Enemy.Name} loses {drained} energy.", LogLevel.Resource));
+                }
+
                 if (spell.DispelsEnemyBuffs.HasValue && spell.DispelsEnemyBuffs > 0)
                 {
                     foreach (var buff in EnemyEffects.Where(e => e.IsBuff && e.TurnsLeft > 0).Take(spell.DispelsEnemyBuffs.Value).ToList())
@@ -1356,6 +1383,14 @@ namespace AdventureRogueLikeForm.Logic
             return damage;
         }
 
+        /// <summary>Weakening curses lower the damage the enemy deals.</summary>
+        private int ApplyEnemyDamageDealt(int damage)
+        {
+            int percent = EnemyEffects.Where(e => e.TurnsLeft > 0).Sum(e => e.DamageDealtModPercent);
+            if (percent == 0 || damage <= 0) return damage;
+            return Math.Max(1, (int)(damage * Math.Max(0.0, 1.0 + percent / 100.0)));
+        }
+
         /// <summary>Sum of one modifier over the player's active buffs.</summary>
         private int PlayerBuffTotal(Func<ActiveEffect, int> selector)
             => PlayerEffects.Where(e => e.TurnsLeft > 0).Sum(selector);
@@ -1416,6 +1451,7 @@ namespace AdventureRogueLikeForm.Logic
                 int dmg = CalculateDamage(power, physical, Player.Level, armor, armor / 2);
                 if (physical && IsEnemyDisarmed())
                     dmg = Math.Max(1, dmg / 2);
+                dmg = ApplyEnemyDamageDealt(dmg);
                 if (extraPct != 0)
                     dmg = (int)(dmg * (1.0 + extraPct / 100.0));
 
@@ -2281,6 +2317,7 @@ namespace AdventureRogueLikeForm.Logic
             int baseDmg = Enemy.Atk + _rng.Next(EnemyAtkVarianceMin, EnemyAtkVarianceMax);
             if (IsEnemyDisarmed())
                 baseDmg = Math.Max(1, baseDmg / 2);   // Disarm: weapon hits deal half damage
+            baseDmg = ApplyEnemyDamageDealt(baseDmg);
             blockedAmount = 0;
 
             // Apply armor/block modifiers from active player buff/debuff effects

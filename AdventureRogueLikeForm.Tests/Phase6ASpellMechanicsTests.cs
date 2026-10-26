@@ -234,6 +234,74 @@ public class Phase6ASpellMechanicsTests
         Assert.True(Dealt(true) < Dealt(false));
     }
 
+    [Fact]
+    public void SelfDamage_CostsHp_ButNeverKills()
+    {
+        var tap = SelfSpell("Tap", s => { s.SelfDamagePercentMaxHp = 25; s.RestoreResourcePercent = 35; });
+        var engine = StartFight(tap);
+        engine.Player.Hp = 100;
+        engine.Player.Mana = 10;
+
+        engine.ExecuteRound(PlayerAction.Cast(0));
+
+        Assert.InRange(engine.Player.Mana, 40, 60);   // +35 of 100
+        Assert.True(engine.Player.Hp >= 1);
+    }
+
+    [Fact]
+    public void SelfDamage_LeavesAtLeastOneHp()
+    {
+        var tap = SelfSpell("Tap", s => s.SelfDamagePercentMaxHp = 90);
+        var engine = StartFight(tap);
+        engine.Player.Hp = 5;
+        var enemy = engine.Enemy;
+        enemy.Atk = 0;
+
+        engine.ExecuteRound(PlayerAction.Cast(0));
+
+        Assert.True(engine.Player.Hp >= 1);
+    }
+
+    [Fact]
+    public void ExtendsDots_AddsTurnsToDamageOverTime()
+    {
+        var drain = new Spell { SpellName = "Drain Soul", SpellType = "Damage", SpellRange = "Ranged", Damage = 5, ExtendsDotsByTurns = 2, CanSpellMiss = false };
+        var engine = StartFight(drain);
+        engine.EnemyEffects.Add(new ActiveEffect("Corruption DoT", "dot", 1, 3, false));
+
+        engine.ExecuteRound(PlayerAction.Cast(0));
+
+        Assert.True(engine.EnemyEffects.Single(e => e.Name == "Corruption DoT").TurnsLeft >= 4);   // 3 + 2, minus one tick
+    }
+
+    [Fact]
+    public void DrainEnemyResource_LowersTheEnemysPool()
+    {
+        var drain = new Spell { SpellName = "Drain Mana", SpellType = "Utility", SpellRange = "Ranged", Damage = 1, DrainsEnemyResource = 40, CanSpellMiss = false };
+        var engine = StartFight(drain);
+
+        engine.ExecuteRound(PlayerAction.Cast(0));
+
+        Assert.True(engine.EnemyCurrentResource <= 60 + 20);   // 100 - 40, plus one turn of regen
+        Assert.True(engine.EnemyCurrentResource < 100);
+    }
+
+    [Fact]
+    public void WeakeningCurse_MakesTheEnemyHitSofter()
+    {
+        int DamageTaken(bool cursed)
+        {
+            var engine = StartFight();
+            if (cursed)
+                engine.EnemyEffects.Add(new ActiveEffect("Weakness", "debuff", 0, 5, false) { DamageDealtModPercent = -50 });
+            int before = engine.Player.Hp;
+            engine.ExecuteRound(PlayerAction.Wait());
+            return before - engine.Player.Hp;
+        }
+
+        Assert.True(DamageTaken(true) < DamageTaken(false));
+    }
+
     // ── The finished Mage spells ────────────────────────────────────
 
     [Fact]
