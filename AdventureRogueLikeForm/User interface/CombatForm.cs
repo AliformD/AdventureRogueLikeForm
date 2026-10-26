@@ -716,6 +716,9 @@ namespace AdventureRogueLikeForm
 
         private bool _roundPlaying;
 
+        /// <summary>Border art for the current enemy (family pattern and elite/boss frame).</summary>
+        private EnemyFrameStyle? _enemyFrame;
+
         /// <summary>The HP values currently on screen, so each step can show what changed.</summary>
         private CombatSnapshot? _shownSnapshot;
 
@@ -950,6 +953,8 @@ namespace AdventureRogueLikeForm
 
             // Enemy card
             lblEnemyName.Text = enemy.Name;
+            var frame = EnemyFrame.For(enemy);
+            if (frame != _enemyFrame) { _enemyFrame = frame; pnlEnemy.Invalidate(true); }
             lblEnemyClass.Text = $"Lv.{enemy.Level} {enemy.Class}";
             lblEnemyClass.ForeColor = LevelColor(enemy.Level - player.Level);
             lblEnemyStats.Text = CombatInfo.EnemyStatLine(enemy) + "   (hover for details)";
@@ -1211,6 +1216,12 @@ namespace AdventureRogueLikeForm
             };
             p.Paint += (s, e) =>
             {
+                // The enemy card gets border art for its family and tier (Phase 7D-2).
+                if (isEnemy && _enemyFrame != null)
+                {
+                    EnemyFrameArt.Draw(e.Graphics, p.Size, _enemyFrame);
+                    return;
+                }
                 var pen = new Pen(isEnemy ? COL_RED : COL_BORDER, 1);
                 e.Graphics.DrawRectangle(pen, 0, 0, p.Width - 1, p.Height - 1);
                 pen.Dispose();
