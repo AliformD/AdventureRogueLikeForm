@@ -123,7 +123,7 @@ namespace AdventureRogueLikeForm.Screens
             if (purchased.Count == 0)
             {
                 ScreenHelpers.Add(_pnlList, "No spells owned yet.", 0, y, 600, 28,
-                    new Font("Segoe UI", 10f, FontStyle.Italic), UITheme.COL_TEXT_DIM);
+                    new Font("Segoe UI", 12f, FontStyle.Italic), UITheme.COL_TEXT_DIM);
                 y += 30;
             }
 

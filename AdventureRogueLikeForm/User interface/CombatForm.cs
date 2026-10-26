@@ -268,19 +268,19 @@ namespace AdventureRogueLikeForm
                 pnlSpells.Controls.Add(btn);
                 _spellButtons[i] = btn;
 
+                // Cooldown badge sits on the right side of the button, so the spell name stays readable.
                 var cdLbl = new Label
                 {
-                    Size = new Size(sbW, sbH),
-                    Location = new Point(cols[col], rows[row]),
-                    TextAlign = ContentAlignment.MiddleCenter,
+                    Size = new Size(220, sbH - 4),
+                    Location = new Point(sbW - 230, 2),
+                    TextAlign = ContentAlignment.MiddleRight,
                     Font = new Font("Segoe UI", 13f, FontStyle.Bold),
                     ForeColor = COL_RED_LIGHT,
                     BackColor = Color.Transparent,
                     Text = "",
                     Visible = false,
                 };
-                pnlSpells.Controls.Add(cdLbl);
-                cdLbl.BringToFront();
+                btn.Controls.Add(cdLbl);
                 _spellCDLabels[i] = cdLbl;
             }
 
@@ -373,6 +373,7 @@ namespace AdventureRogueLikeForm
                 WrapContents = true,
             };
             parent.Controls.Add(flpPlayerEffects);
+            flpPlayerEffects.BringToFront(); // on top of the bar labels, so hovering a badge reaches it
         }
 
         private void BuildEnemyCard(Panel parent)
@@ -408,6 +409,7 @@ namespace AdventureRogueLikeForm
                 WrapContents = true,
             };
             parent.Controls.Add(flpEnemyEffects);
+            flpEnemyEffects.BringToFront(); // on top of the bar labels, so hovering a badge reaches it
         }
 
         // ══════════════════════════════════════════════════════════
@@ -972,7 +974,7 @@ namespace AdventureRogueLikeForm
                     _spellButtons[i].Enabled = false;
                     _spellButtons[i].BackColor = COL_PANEL2;
                     _spellButtons[i].ForeColor = COL_TEXT_DIM;
-                    _spellCDLabels[i].Text = $"CD: {cd}t";
+                    _spellCDLabels[i].Text = cd == 1 ? "⏳ Ready next turn" : $"⏳ Ready in {cd} turns";
                     _spellCDLabels[i].Visible = true;
                 }
                 else
@@ -1054,8 +1056,7 @@ namespace AdventureRogueLikeForm
                 container.Controls.Add(badge);
 
                 string tip = CombatInfo.ExplainEffect(fx);
-                badge.MouseEnter += (s, e) => _effectTooltip.ShowBelow(tip, badge);
-                badge.MouseLeave += (s, e) => _effectTooltip.Hide(badge);
+                _effectTooltip.SetToolTip(badge, tip);
             }
         }
 
