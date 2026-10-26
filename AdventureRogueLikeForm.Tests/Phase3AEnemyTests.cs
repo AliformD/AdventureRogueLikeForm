@@ -63,14 +63,14 @@ public class Phase3AEnemyTests
     [Fact]
     public void SpeedForLevel_FollowsTheTypicalPlayerCurve()
     {
-        Assert.Equal(17, EnemyScaling.SpeedForLevel(1));
-        Assert.Equal(35, EnemyScaling.SpeedForLevel(10));
-        Assert.Equal(95, EnemyScaling.SpeedForLevel(40));
+        Assert.Equal(13, EnemyScaling.SpeedForLevel(1));
+        Assert.Equal(31, EnemyScaling.SpeedForLevel(10));
+        Assert.Equal(91, EnemyScaling.SpeedForLevel(40));
     }
 
     [Theory]
     [InlineData(EnemyTier.Normal, 9, 12)]
-    [InlineData(EnemyTier.Elite, 11, 14)]
+    [InlineData(EnemyTier.Elite, 10, 13)]
     public void RollLevel_StaysInRange(EnemyTier tier, int min, int max)
     {
         var rng = new Random(1);
@@ -87,9 +87,9 @@ public class Phase3AEnemyTests
             var enemy = EnemyGenerator.GenerateEnemy(20, player);
             Assert.InRange(enemy.Level, 19, 22);
 
-            // 75%-105% of the curve, with room for prefix and type speed changes.
+            // 85%-105% of the curve, with room for prefix and type speed changes.
             int curve = EnemyScaling.SpeedForLevel(enemy.Level);
-            Assert.InRange(enemy.Spd, (int)(curve * 0.75) - 10, (int)(curve * 1.05) + 20);
+            Assert.InRange(enemy.Spd, (int)(curve * 0.85) - 10, (int)(curve * 1.05) + 20);
         }
     }
 

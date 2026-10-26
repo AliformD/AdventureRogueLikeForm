@@ -120,16 +120,22 @@ namespace AdventureRogueLikeForm.Logic
     public static class EnemyScaling
     {
         /// <summary>
-        /// A typical player's speed at this level (the middle of the 9 classes).
+        /// A typical player's speed at this level (the middle of the 9 classes:
+        /// about 13 at level 1, plus about 2 Haste per level).
         /// Enemies and bosses use this so their speed is on the same scale as yours.
         /// </summary>
-        public static int SpeedForLevel(int level) => 15 + 2 * Math.Max(1, level);
+        public static int SpeedForLevel(int level) => 11 + 2 * Math.Max(1, level);
 
-        /// <summary>Enemy level: your level -1 to +2. Elites and legendaries get +2 more.</summary>
+        /// <summary>
+        /// Enemy level, near your level: -1 (25%), same (45%), +1 (20%), +2 (10%).
+        /// Elites and legendaries get +1 more.
+        /// </summary>
         public static int RollLevel(int playerLevel, EnemyTier tier, Random rng)
         {
-            int level = playerLevel + rng.Next(-1, 3);
-            if (tier != EnemyTier.Normal) level += 2;
+            int roll = rng.Next(100);
+            int offset = roll < 25 ? -1 : roll < 70 ? 0 : roll < 90 ? 1 : 2;
+            int level = playerLevel + offset;
+            if (tier != EnemyTier.Normal) level += 1;
             return Math.Clamp(level, 1, 50);
         }
     }

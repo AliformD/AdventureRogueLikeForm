@@ -45,8 +45,10 @@ namespace AdventureRogueLikeForm.Logic
             },
             [ScaledStatType.Hit] = new StatScalingRule
             {
+                // The BONUS hit chance from rating, added on top of BaseHitChance.
+                // Like Classic: 0 rating = 95% vs a same-level enemy, full rating = 100%.
                 StatType = ScaledStatType.Hit,
-                Floor = 0.70, Cap = 1.00, DrFactor = 0.15,
+                Floor = 0.0, Cap = 0.05, DrFactor = 0.15,
                 UsesDiminishingReturns = true
             },
             [ScaledStatType.CritChance] = new StatScalingRule
@@ -172,12 +174,37 @@ namespace AdventureRogueLikeForm.Logic
         public double GetBlockMitigation(int level, double blockRating)
             => GetScaledValue(level, ScaledStatType.Block, blockRating);
 
+        /// <summary>Chance to hit a same-level target with no Hit rating (Classic: 5% miss).</summary>
+        public const double BaseHitChance = 0.95;
+
         /// <summary>
-        /// Hit chance. Returns 0.70 (floor with 0 rating) to 1.00 (full accuracy).
+        /// Hit chance against a target of the same level. 0.95 with no rating, up to 1.00.
         /// Use in any accuracy check: roll < GetHitChance means the attack lands.
         /// </summary>
         public double GetHitChance(int level, double hitRating)
-            => GetScaledValue(level, ScaledStatType.Hit, hitRating);
+            => GetHitChance(level, hitRating, level);
+
+        /// <summary>
+        /// Hit chance against a target of another level, Classic-style:
+        /// 95% base, plus up to 5% from Hit rating, minus a penalty when the target is higher level.
+        /// </summary>
+        public double GetHitChance(int attackerLevel, double hitRating, int defenderLevel)
+        {
+            double bonus = GetScaledValue(attackerLevel, ScaledStatType.Hit, hitRating);
+            return Math.Clamp(BaseHitChance + bonus - LevelGapMissPenalty(defenderLevel - attackerLevel), 0.40, 1.0);
+        }
+
+        /// <summary>
+        /// Extra miss chance when the target is above your level.
+        /// +1 level: 1%, +2: 2%, then 5% more for each level after that (Classic's "skull" jump).
+        /// A target at or below your level gives no penalty.
+        /// </summary>
+        public static double LevelGapMissPenalty(int levelsAbove)
+        {
+            if (levelsAbove <= 0) return 0.0;
+            if (levelsAbove <= 2) return 0.01 * levelsAbove;
+            return 0.02 + 0.05 * (levelsAbove - 2);
+        }
 
         /// <summary>
         /// Critical strike chance.

@@ -1,5 +1,6 @@
 using System.Text;
 using AdventureRogueLikeForm.Logic;
+using AdventureRogueLikeForm.Logic.Controllers;
 
 namespace AdventureRogueLikeForm.Tests;
 
@@ -50,7 +51,7 @@ public static class FightSimulator
         for (int i = 0; i < fights; i++)
         {
             var player = CreatePlayer(className, level, allSpells, out var loadout);
-            var enemy = EnemyGenerator.GenerateEnemy(level, player);
+            var enemy = EnemyGenerator.GenerateEnemy(level, player, rng: new Random(rng.Next()));
             var engine = new CombatEngine(new Random(rng.Next()));
             engine.StartCombat(player, enemy, loadout);
 
@@ -61,8 +62,10 @@ public static class FightSimulator
                 var action = ChooseAction(engine, player, loadout);
                 int turnBefore = engine.TurnCount;
                 var round = engine.ExecuteRound(action);
+                if (round.NotEnoughResource && action.Kind != PlayerActionKind.Wait)
+                    round = engine.ExecuteRound(PlayerAction.Wait());   // move not allowed (CC, etc.): skip the turn
 
-                if (engine.TurnCount != turnBefore) rounds++;
+                if (engine.TurnCount != turnBefore || round.CombatEnded) rounds++;   // a fight can end mid-round
                 else if (action.Kind == PlayerActionKind.Wait && !round.CombatEnded) rounds++;   // never get stuck
 
                 if (round.CombatEnded) { over = true; won = round.Victory; }
@@ -89,11 +92,14 @@ public static class FightSimulator
         player.Hp = player.MaxHp;
         if (player.ResourceType != ResourceType.Anger) player.Mana = player.MaxMana;
 
-        loadout = allSpells
-            .Where(s => s.SpellClass == className && s.UnlockLevel <= level)
-            .OrderBy(s => s.UnlockLevel)
-            .Take(6)
-            .ToList();
+        // Level 1 uses the real new-character loadout; higher levels take the first 6 unlocked spells.
+        loadout = level <= 1
+            ? RunFlowController.StarterSpells(className, allSpells)
+            : allSpells
+                .Where(s => s.SpellClass == className && s.UnlockLevel <= level)
+                .OrderBy(s => s.UnlockLevel)
+                .Take(6)
+                .ToList();
         player.EquippedSpells = loadout;
         return player;
     }

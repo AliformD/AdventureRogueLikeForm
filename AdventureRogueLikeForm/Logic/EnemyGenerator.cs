@@ -15,22 +15,24 @@ namespace AdventureRogueLikeForm.Logic
 
     public static class EnemyGenerator
     {
-        private static Random random => GameRandom.Create("Enemy:Generator");
+        private static Random DefaultRandom => GameRandom.Create("Enemy:Generator");
 
-        public static Enemy GenerateEnemy(int worldLevel, Character player, Biome? biome = null, EnemyTier tier = EnemyTier.Normal)
+        /// <param name="rng">Optional random source (the fight simulator passes its own). Null = the run's.</param>
+        public static Enemy GenerateEnemy(int worldLevel, Character player, Biome? biome = null, EnemyTier tier = EnemyTier.Normal, Random? rng = null)
         {
             DebugLogger.Log();
+            var random = rng ?? DefaultRandom;
             // 1. Determine enemy class (e.g. Warrior, Shaman, etc.)
-            string enemyClass = GetRandomFromList(EnemyPools.Classes);
+            string enemyClass = GetRandomFromList(EnemyPools.Classes, random);
 
             // 2. Determine enemy type — biome-weighted if a biome is provided
             string enemyType = biome != null
-                ? GetWeightedType(biome, EnemyPools.Types)
-                : GetRandomFromList(EnemyPools.Types);
+                ? GetWeightedType(biome, EnemyPools.Types, random)
+                : GetRandomFromList(EnemyPools.Types, random);
 
             // 3. Optionally assign a prefix and suffix
-            string? prefix = random.NextDouble() < 0.08 ? GetRandomFromList(EnemyPools.Prefixes) : null;
-            string? suffix = random.NextDouble() < 0.08 ? GetRandomFromList(EnemyPools.Suffixes) : null;
+            string? prefix = random.NextDouble() < 0.08 ? GetRandomFromList(EnemyPools.Prefixes, random) : null;
+            string? suffix = random.NextDouble() < 0.08 ? GetRandomFromList(EnemyPools.Suffixes, random) : null;
 
             // 4. Construct full enemy name based on tier passed by the caller
             bool isElite = tier == EnemyTier.Elite || tier == EnemyTier.Legendary;
@@ -40,33 +42,34 @@ namespace AdventureRogueLikeForm.Logic
                         + (suffix != null ? suffix + " " : "")
                         + enemyType + " " + enemyClass;
 
-            // 5. Base stats, from the enemy's own level (your level -1 to +2, elites +2 more).
+            // 5. Base stats, from the enemy's own level (your level -1 to +2, elites +1 more).
             //    Speed is on the same scale as the player's: around a typical class at
-            //    that level, rolled between 75% and 105% of it.
+            //    that level, rolled between 85% and 105% of it.
             int level = EnemyScaling.RollLevel(worldLevel, tier, random);
             int baseHP = 50 + 10 * level;
             int baseAtk = 10 + 2 * level;
             int baseDef = 5 + level;
-            int baseSpd = (int)(EnemyScaling.SpeedForLevel(level) * (0.75 + random.NextDouble() * 0.30));
+            int baseSpd = (int)(EnemyScaling.SpeedForLevel(level) * (0.85 + random.NextDouble() * 0.20));
 
             // 6. Apply modifiers (if present)
             if (prefix != null) ApplyModifierStats(ref baseHP, ref baseAtk, ref baseDef, ref baseSpd, prefix);
             if (suffix != null) ApplyModifierStats(ref baseHP, ref baseAtk, ref baseDef, ref baseSpd, suffix);
 
-            // 7. Apply tier stat multipliers
+            // 7. Apply tier stat multipliers. Elites are tougher, but still a fair solo fight:
+            //    mostly more HP (a longer fight), a bit more damage.
             if (tier == EnemyTier.Elite)
             {
                 baseHP  = (int)(baseHP  * 1.5);
-                baseAtk = (int)(baseAtk * 1.5);
-                baseDef = (int)(baseDef * 1.5);
-                baseSpd += 2;
+                baseAtk = (int)(baseAtk * 1.25);
+                baseDef = (int)(baseDef * 1.25);
+                baseSpd += 1;
             }
             else if (tier == EnemyTier.Legendary)
             {
                 baseHP  *= 2;
-                baseAtk *= 2;
-                baseDef *= 2;
-                baseSpd += 5;
+                baseAtk = (int)(baseAtk * 1.5);
+                baseDef = (int)(baseDef * 1.5);
+                baseSpd += 2;
             }
 
             // 8. Build the enemy, then add crit, dodge, and its type/prefix abilities
@@ -81,7 +84,7 @@ namespace AdventureRogueLikeForm.Logic
             return enemy;
         }
 
-        private static string GetRandomFromList(List<string> list)
+        private static string GetRandomFromList(List<string> list, Random random)
         {
             DebugLogger.Log();
             return list[random.Next(list.Count)];
@@ -92,7 +95,7 @@ namespace AdventureRogueLikeForm.Logic
         /// Types in the biome's EnemyTypeWeights get their specified weight;
         /// all other types in the pool default to weight 1.
         /// </summary>
-        private static string GetWeightedType(Biome biome, List<string> allTypes)
+        private static string GetWeightedType(Biome biome, List<string> allTypes, Random random)
         {
             DebugLogger.Log();
             var weighted = new List<string>();

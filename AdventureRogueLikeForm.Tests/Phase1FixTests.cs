@@ -31,7 +31,21 @@ public class Phase1FixTests
     };
 
     private static Enemy MakeEnemy(int atk = 20, int spd = 10)
-        => new Enemy("Test Wolf", "Warrior", "Beast", 200, atk, 10, spd, false);
+        => new Enemy("Test Wolf", "Warrior", "Beast", 200, atk, 10, spd, false) { Level = 10 };
+
+    /// <summary>Returns the given rolls in order, then repeats the last one.</summary>
+    private sealed class SequenceRandom : Random
+    {
+        private readonly Queue<double> _rolls;
+        private double _last;
+        public SequenceRandom(params double[] rolls) { _rolls = new Queue<double>(rolls); _last = rolls[^1]; }
+        private double NextRoll() => _rolls.Count > 0 ? _rolls.Dequeue() : _last;
+        protected override double Sample() => NextRoll();
+        public override double NextDouble() => NextRoll();
+        public override int Next() => 0;
+        public override int Next(int maxValue) => 0;
+        public override int Next(int minValue, int maxValue) => minValue;
+    }
 
     private static CombatEngine StartFight(Character player, Enemy enemy, Random? rng = null)
     {
@@ -66,7 +80,7 @@ public class Phase1FixTests
     public void Snare_DoesNotSkipEnemyTurn()
     {
         var player = MakePlayer();
-        var engine = StartFight(player, MakeEnemy());
+        var engine = StartFight(player, MakeEnemy(), new FixedRandom(0.99));   // 0.99: the enemy doesn't miss
         engine.ApplyOrRefreshEffect(engine.EnemyEffects, new ActiveEffect("Snare", "cc", 0, 2, false), new List<LogEntry>());
 
         engine.ExecuteRound(PlayerAction.Wait());
@@ -205,8 +219,8 @@ public class Phase1FixTests
         var player = MakePlayer();
         player.Block = 40;
         player.Strength = 20;
-        // 0.0 rolls: no dodge/parry (player has none), block always succeeds.
-        var engine = StartFight(player, MakeEnemy(atk: 20), new FixedRandom(0.0));
+        // First roll 0.5: the enemy doesn't miss. Then 0.0 rolls: no dodge/parry (player has none), block always succeeds.
+        var engine = StartFight(player, MakeEnemy(atk: 20), new SequenceRandom(0.5, 0.0));
 
         engine.ExecuteRound(PlayerAction.Wait());
 

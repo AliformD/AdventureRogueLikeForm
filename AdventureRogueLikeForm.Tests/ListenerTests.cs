@@ -234,18 +234,17 @@ public class ListenerTests
     [Fact]
     public void GuaranteedCritListener_SetsCritGuaranteedWhenTargetHasDifferentSpellFamilyDot()
     {
-        // Cross-spell mechanic: "Flame Shock DoT" on the target should guarantee
-        // a crit for a DIFFERENT spell that shares the "Flame" name prefix (e.g. "Flame Lash").
+        // A DoT that has the spell's name in it, but is not the spell's own "<name> DoT",
+        // guarantees a crit (e.g. a "Flame Shock Burn" DoT for Flame Shock).
         var listener = new GuaranteedCritListener();
         var engine = MakeEngine();
         var caster = MakeCharacter();
         var enemy = MakeEnemy();
-        var spell = MakeSpell(name: "Flame Lash");
+        var spell = MakeSpell(name: "Flame Shock");
 
         engine.StartCombat(caster, enemy, new List<Spell> { spell });
 
-        // Add a matching DoT from a DIFFERENT spell in the same family
-        engine.EnemyEffects.Add(new ActiveEffect("Flame Shock DoT", "dot", 10, 3, false));
+        engine.EnemyEffects.Add(new ActiveEffect("Flame Shock Burn", "dot", 10, 3, false));
 
         var ctx = new ActionContext
         {

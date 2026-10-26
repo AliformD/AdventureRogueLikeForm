@@ -27,7 +27,7 @@ public class Phase4BSpellFieldTests
         Hp = 1000, MaxHp = 1000, Mana = 100, MaxMana = 100, Speed = 100,
     };
 
-    private static Enemy MakeEnemy() => new("Test Warrior", "Warrior", "Beast", 1000, 20, 80, 10, false);
+    private static Enemy MakeEnemy() => new("Test Warrior", "Warrior", "Beast", 1000, 20, 80, 10, false) { Level = 10 };
 
     private static CombatEngine StartFight(double roll, params Spell[] spells)
     {
@@ -39,7 +39,7 @@ public class Phase4BSpellFieldTests
     private static Spell Strike(bool pierces) => new()
     {
         SpellName = "Strike", SpellType = "Damage", SpellRange = "Melee",
-        School = SpellSchool.Physical, Damage = 100, PiercesArmor = pierces,
+        School = SpellSchool.Physical, Damage = 100, PiercesArmor = pierces, CanSpellMiss = false,
     };
 
     private static Spell Buff(int crit = 0, int dodge = 0) => new()
@@ -69,12 +69,12 @@ public class Phase4BSpellFieldTests
         // A roll of 0.30 misses the base crit chance but beats it with +40%.
         var withoutBuff = StartFight(0.30, Strike(false));
         var r1 = withoutBuff.ExecuteRound(PlayerAction.Cast(0));
-        Assert.DoesNotContain(r1.Log, e => e.Text.Contains("CRITICAL"));
+        Assert.DoesNotContain(r1.Log, e => e.Text.Contains("damage dealt") && e.Text.Contains("CRITICAL"));   // the enemy's hits don't count
 
         var withBuff = StartFight(0.30, Strike(false));
         withBuff.PlayerEffects.Add(new ActiveEffect("Focus", "buff", 0, 3, true) { CritModPercent = 40 });
         var r2 = withBuff.ExecuteRound(PlayerAction.Cast(0));
-        Assert.Contains(r2.Log, e => e.Text.Contains("CRITICAL"));
+        Assert.Contains(r2.Log, e => e.Text.Contains("damage dealt") && e.Text.Contains("CRITICAL"));
     }
 
     [Fact]

@@ -43,7 +43,7 @@ namespace AdventureRogueLikeForm.Logic
     /// Conversion-based rating stats (CritRating, CritEffectRating, DodgeRating,
     /// ParryRating, MasteryRating, Versatility) should start at 0 for all classes.
     /// The scaling framework's floor values provide the gameplay baseline
-    /// (e.g. Hit floor = 70%, CritEffect floor = 1.50×).
+    /// (e.g. 95% base hit vs a same-level enemy).
     /// A class may intentionally start with non-zero raw rating, but that must
     /// be a deliberate design choice, not a legacy artifact.
     /// </summary>

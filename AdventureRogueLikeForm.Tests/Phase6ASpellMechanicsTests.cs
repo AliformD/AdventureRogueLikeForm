@@ -254,8 +254,8 @@ public class Phase6ASpellMechanicsTests
         var tap = SelfSpell("Tap", s => s.SelfDamagePercentMaxHp = 90);
         var engine = StartFight(tap);
         engine.Player.Hp = 5;
-        var enemy = engine.Enemy;
-        enemy.Atk = 0;
+        // Stun the enemy so only the spell's own self-damage is tested.
+        engine.ApplyOrRefreshEffect(engine.EnemyEffects, new ActiveEffect("Stun", "cc", 0, 2, false), new List<LogEntry>());
 
         engine.ExecuteRound(PlayerAction.Cast(0));
 
