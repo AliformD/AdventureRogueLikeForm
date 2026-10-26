@@ -48,11 +48,14 @@ public class Phase4ESimulatorTests
             return;   // opt-in: this takes a while
 
         int fights = int.TryParse(Environment.GetEnvironmentVariable("SIM_FIGHTS"), out var n) ? n : 1000;
+        // SIM_LEVELS picks the levels, for example "1,3,5". Default: 1, 5, 10, 20, 30, 40, 50.
+        var levels = (Environment.GetEnvironmentVariable("SIM_LEVELS") ?? "1,5,10,20,30,40,50")
+            .Split(',', StringSplitOptions.RemoveEmptyEntries).Select(int.Parse).ToArray();
         var spells = FightSimulator.LoadGameData();
         var results = new List<FightSimulator.Result>();
 
         foreach (var className in FightSimulator.Classes)
-            foreach (int level in new[] { 5, 10, 20, 30, 40, 50 })
+            foreach (int level in levels)
                 results.Add(FightSimulator.Simulate(className, level, fights, spells, seed: level * 1000 + className.Length));
 
         string table = FightSimulator.ToMarkdown(results, fights);

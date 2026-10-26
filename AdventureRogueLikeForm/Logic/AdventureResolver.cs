@@ -44,6 +44,9 @@ namespace AdventureRogueLikeForm.Logic
         private const int W_GOLD      = 94;   // 91 +  3
         // W_NPC = 100 (remaining 6)
 
+        /// <summary>Elites and legendaries only show up from this player level.</summary>
+        public const int MinEliteLevel = 3;
+
         public static AdventureResult Resolve(int playerLevel, Biome biome, Character player, Random? rng = null)
         {
             DebugLogger.Log();
@@ -51,7 +54,8 @@ namespace AdventureRogueLikeForm.Logic
             rng ??= _rng;
             int roll = rng.Next(100);
 
-            if (roll < W_STANDARD)
+            // No elites or legendaries for brand-new characters: they become normal fights.
+            if (roll < W_STANDARD || (roll < W_LEGENDARY && playerLevel < MinEliteLevel))
                 return BuildCombat(playerLevel, biome, player, false, false, rng);
             if (roll < W_ELITE)
                 return BuildCombat(playerLevel, biome, player, true,  false, rng);

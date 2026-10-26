@@ -794,7 +794,7 @@ namespace AdventureRogueLikeForm.Logic
             // ── Hit resolution ──────────────────────────────────────────
             EmitCombatEvent(result, new CombatEvent { Type = CombatEventType.BeforeHitRoll, ActorIsPlayer = true, TargetIsPlayer = false, Spell = spell, Context = ctx });
 
-            double hitChance = _scaler.GetHitChance(Player.Level, Player.HitRating);
+            double hitChance = _scaler.GetHitChance(Player.Level, Player.HitRating, Enemy.Level);
             if (HasCc(PlayerEffects, CcFamily.Disorient))
                 hitChance -= CrowdControl.DisorientMissChance;   // Blind: harder to hit
             double hitRoll = _rng.NextDouble();
@@ -1224,6 +1224,11 @@ namespace AdventureRogueLikeForm.Logic
                 else if (HasCc(EnemyEffects, CcFamily.Disorient) && _rng.NextDouble() < CrowdControl.DisorientMissChance)
                 {
                     result.Log.Add(new LogEntry($"  {Enemy.Name} is disoriented and misses you!", LogLevel.Miss));
+                }
+                else if (_rng.NextDouble() < 1.0 - _scaler.GetHitChance(Enemy.Level, 0, Player.Level))
+                {
+                    // Enemies miss sometimes too, like Classic mobs (5% vs same level, more vs higher level).
+                    result.Log.Add(new LogEntry($"  {Enemy.Name} attacks and misses you!", LogLevel.Miss));
                 }
                 else if (_rng.NextDouble() < GetPlayerDodgeChance())
                 {

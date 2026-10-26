@@ -135,7 +135,7 @@ public class Phase2DSpellRuleTests
         var bolt = new Spell
         {
             SpellName = "Bolt", SpellType = "Damage", SpellRange = "Ranged",
-            School = school, Damage = 40,
+            School = school, Damage = 40, CanSpellMiss = false,
         };
         var engine = StartFight(bolt);
         if (brittle)

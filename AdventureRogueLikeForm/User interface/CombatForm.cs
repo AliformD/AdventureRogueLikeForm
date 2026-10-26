@@ -450,7 +450,7 @@ namespace AdventureRogueLikeForm
 
             LogMessage($"━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━", COL_BORDER);
             LogMessage($"⚔  BATTLE START", COL_GOLD);
-            LogMessage($"   {player.Name} ({player.ClassType} Lv.{player.Level}) vs {enemy.Name}", COL_TEXT);
+            LogMessage($"   {player.Name} ({player.ClassType} Lv.{player.Level}) vs {enemy.Name} (Lv.{enemy.Level})", COL_TEXT);
             if (enemy.IsElite) LogMessage($"   ⚠ ELITE ENEMY!", COL_GOLD_LIGHT);
             LogMessage($"━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━", COL_BORDER);
 
@@ -870,6 +870,19 @@ namespace AdventureRogueLikeForm
         // ══════════════════════════════════════════════════════════
         //  UI UPDATES
         // ══════════════════════════════════════════════════════════
+
+        /// <summary>
+        /// Classic WoW level colours: grey (much lower), green (lower), yellow (same),
+        /// orange (+1 or +2), red (+3 or more).
+        /// </summary>
+        private static Color LevelColor(int levelsAboveYou) => levelsAboveYou switch
+        {
+            <= -5 => Color.FromArgb(150, 150, 150),
+            <= -1 => Color.FromArgb(64, 200, 64),
+            0     => Color.FromArgb(240, 220, 60),
+            <= 2  => Color.FromArgb(255, 140, 30),
+            _     => Color.FromArgb(240, 50, 50),
+        };
         private void UpdateAllUI()
         {
             DebugLogger.Log();
@@ -892,7 +905,8 @@ namespace AdventureRogueLikeForm
 
             // Enemy card
             lblEnemyName.Text = enemy.Name;
-            lblEnemyClass.Text = $"{enemy.Class} · Lv.{enemy.Spd} SPD";
+            lblEnemyClass.Text = $"Lv.{enemy.Level} {enemy.Class}";
+            lblEnemyClass.ForeColor = LevelColor(enemy.Level - player.Level);
             UpdateBar(pnlEnemyHPFill, pnlEnemyHPBar, _engine.EnemyCurrentHP, _engine.EnemyMaxHP);
             lblEnemyHP.Text = $"{_engine.EnemyCurrentHP} / {_engine.EnemyMaxHP}";
             UpdateBar(pnlEnemyResFill, pnlEnemyResBar, _engine.EnemyCurrentResource, 100);
@@ -913,7 +927,8 @@ namespace AdventureRogueLikeForm
             }
 
             // Stats strip
-            lblStats.Text = $"SPD: {player.EffectiveSpeed:F0}  |  CRIT: {(int)(player.CritChance * 100)}%  |  ARMOR: {player.Armor}  |  Enemy SPD: {enemy.Spd}";
+            double hit = CombatStatScaler.Default.GetHitChance(player.Level, player.HitRating, enemy.Level);
+            lblStats.Text = $"SPD: {player.EffectiveSpeed:F0}  |  HIT: {hit * 100:F0}%  |  CRIT: {(int)(player.CritChance * 100)}%  |  ARMOR: {player.Armor}  |  Enemy SPD: {enemy.Spd}";
 
             // Player panel border glow
             pnlPlayer.BackColor = _playerInputEnabled && _engine.CombatActive

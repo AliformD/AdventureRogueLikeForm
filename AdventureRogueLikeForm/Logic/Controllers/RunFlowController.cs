@@ -59,12 +59,7 @@ namespace AdventureRogueLikeForm.Logic.Controllers
             SaveSystem.ResetSpellOwnership(profile, allSpells);
             var run = GameRun.StartNewRun(className);
 
-            var classSpells = allSpells
-                .Where(s => s.SpellClass == className)
-                .OrderBy(s => s.UnlockLevel)
-                .Take(1)
-                .ToList();
-            run.Player.EquippedSpells = classSpells;
+            run.Player.EquippedSpells = StarterSpells(className, allSpells);
 
             // Standard starting kit: 4× lesser health, 3× lesser mana
             for (int i = 0; i < 4; i++)
@@ -73,6 +68,21 @@ namespace AdventureRogueLikeForm.Logic.Controllers
                 InventoryHelper.TryAddConsumable(run.Player, MakeLesserManaPotion());
 
             return run;
+        }
+
+        /// <summary>
+        /// The spells a new character starts with equipped: every spell you own at level 1
+        /// (up to the 6 slots). Damage spells with no cooldown come first, so slot 1 is
+        /// always something you can cast every turn.
+        /// </summary>
+        public static List<Spell> StarterSpells(string className, List<Spell> allSpells)
+        {
+            const int MaxSlots = 6;
+            return allSpells
+                .Where(s => s.SpellClass == className && s.UnlockLevel <= 1)
+                .OrderByDescending(s => s.Cooldown == 0 && (s.Damage ?? 0) > 0)
+                .Take(MaxSlots)
+                .ToList();
         }
 
         // ── Private helpers ───────────────────────────────────────────────────
