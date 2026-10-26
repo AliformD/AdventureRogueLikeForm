@@ -10,6 +10,10 @@ namespace AdventureRogueLikeForm.Logic
         PlayerMiss,
         PlayerHitByCrit,
         ConditionalSpellReady,
+        PlayerHit,          // your attack lands (Phase 7D-3)
+        EnemyHitsPlayer,    // the enemy's attack lands on you
+        PlayerHealed,       // you gain HP
+        EnemyDefeated,      // the enemy dies
 
         // ── Music / Songs ────────────────────────────────────────
         PlayerDeathSong,
@@ -51,6 +55,10 @@ namespace AdventureRogueLikeForm.Logic
             SoundRole.PlayerMiss            => AudioChannel.Combat,
             SoundRole.PlayerHitByCrit       => AudioChannel.Combat,
             SoundRole.ConditionalSpellReady => AudioChannel.Combat,
+            SoundRole.PlayerHit             => AudioChannel.Combat,
+            SoundRole.EnemyHitsPlayer       => AudioChannel.Combat,
+            SoundRole.PlayerHealed          => AudioChannel.Combat,
+            SoundRole.EnemyDefeated         => AudioChannel.Combat,
 
             SoundRole.PlayerDeathSong       => AudioChannel.Music,
             SoundRole.PlayerLevelUpSong     => AudioChannel.Music,
