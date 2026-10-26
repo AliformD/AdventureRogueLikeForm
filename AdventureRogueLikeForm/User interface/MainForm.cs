@@ -66,6 +66,9 @@ namespace AdventureRogueLikeForm
         private Panel _pnlRunEnd = null!;
         private Panel _pnlSettings = null!;
 
+        // Small hero card shown in the top-left corner of the run screens (Phase 7C-5).
+        private readonly HeroBar _heroCard = new HeroBar(compact: true) { Location = new System.Drawing.Point(16, 14), Visible = false };
+
         private Panel? _settingsReturnScreen;
         private Panel? _inventoryReturnScreen;
 
@@ -154,6 +157,18 @@ namespace AdventureRogueLikeForm
                 if (c is Panel p) p.Visible = false;
             target.Visible = true;
             target.BringToFront();
+            PlaceHeroCard(target);
+        }
+
+        /// <summary>Moves the hero card onto the screen being shown, if it is one of the run screens.</summary>
+        private void PlaceHeroCard(Panel target)
+        {
+            bool wanted = _run != null && (target == _pnlInventory || target == _pnlShop || target == _pnlRest
+                || target == _pnlSpellBook || target == _pnlStats || target == _pnlTalents || target == _pnlCraft);
+            if (!wanted) { _heroCard.SetRun(null); return; }
+            if (_heroCard.Parent != target) target.Controls.Add(_heroCard);
+            _heroCard.SetRun(_run);
+            _heroCard.BringToFront();
         }
 
         private void BuildAllScreens()
