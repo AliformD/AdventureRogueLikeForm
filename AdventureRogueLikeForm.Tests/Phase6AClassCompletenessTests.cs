@@ -13,6 +13,7 @@ public class Phase6AClassCompletenessTests
     public static IEnumerable<object[]> FinishedClasses()
     {
         yield return new object[] { "Mage" };
+        yield return new object[] { "Rogue" };
     }
 
     [Theory]
@@ -45,7 +46,7 @@ public class Phase6AClassCompletenessTests
         => (s.Damage ?? 0) > 0 || s.DotDamage.HasValue || s.HealAmount.HasValue || s.HealPercentMaxHp.HasValue
            || s.SpellIsBuff || !string.IsNullOrEmpty(s.CrowdControlEffect)
            || s.RestoreResourcePercent.HasValue || s.ResetsCooldowns || s.DispelsEnemyBuffs.HasValue
-           || s.IsDebuff || (s.AttackPowerModifier ?? s.SpellPowerModifier ?? 0f) > 0f;
+           || s.IsDebuff || s.RemovesOwnCC || (s.AttackPowerModifier ?? s.SpellPowerModifier ?? 0f) > 0f;
 
     private static string FindDataFile(string fileName)
     {
