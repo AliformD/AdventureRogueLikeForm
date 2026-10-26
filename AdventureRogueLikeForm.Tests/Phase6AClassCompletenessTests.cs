@@ -17,6 +17,7 @@ public class Phase6AClassCompletenessTests
         yield return new object[] { "Priest" };
         yield return new object[] { "Hunter" };
         yield return new object[] { "Warlock" };
+        yield return new object[] { "Paladin" };
     }
 
     [Theory]
