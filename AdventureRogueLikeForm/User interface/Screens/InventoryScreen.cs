@@ -19,7 +19,7 @@ namespace AdventureRogueLikeForm.Screens
         private Panel _pnlList = null!;
         private Panel _pnlDetail = null!;
         private Panel _sepInventory = null!;
-        private readonly ToolTip _itemTooltip = new ToolTip { ShowAlways = true, AutoPopDelay = 8000, InitialDelay = 300, ReshowDelay = 100 };
+        private readonly GameTooltip _itemTooltip = new GameTooltip(8000);
 
         // Stored so AppendGearComparison can access current run
         private GameRun? _currentRun;
@@ -183,9 +183,11 @@ namespace AdventureRogueLikeForm.Screens
             row.Controls.Add(slot);
 
             string tipText = ScreenHelpers.BuildItemTooltipText(item);
-            name.MouseEnter += (s, e) => { UIAudioHelper.PlayTooltipSound(); _itemTooltip.Show(tipText, name, 0, name.Height); };
+            name.MouseEnter += (s, e) => { UIAudioHelper.PlayTooltipSound(); _itemTooltip.ShowBelow(tipText, name); };
+            _itemTooltip.SetTitleColor(name, UITheme.RarityColor(item.Rarity));
             name.MouseLeave += (s, e) => _itemTooltip.Hide(name);
-            slot.MouseEnter += (s, e) => { UIAudioHelper.PlayTooltipSound(); _itemTooltip.Show(tipText, slot, 0, slot.Height); };
+            slot.MouseEnter += (s, e) => { UIAudioHelper.PlayTooltipSound(); _itemTooltip.ShowBelow(tipText, slot); };
+            _itemTooltip.SetTitleColor(slot, UITheme.RarityColor(item.Rarity));
             slot.MouseLeave += (s, e) => _itemTooltip.Hide(slot);
 
             string btnLabel = equipped ? "Unequip" : (item.CanEquip(run.Player) ? "Equip" : "Can't equip");

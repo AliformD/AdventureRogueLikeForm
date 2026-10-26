@@ -16,7 +16,7 @@ namespace AdventureRogueLikeForm.Screens
         public event Action? OnContinue;
 
         private Panel _pnlContent = null!;
-        private readonly ToolTip _itemTooltip = new ToolTip { ShowAlways = true, AutoPopDelay = 8000, InitialDelay = 300, ReshowDelay = 100 };
+        private readonly GameTooltip _itemTooltip = new GameTooltip(8000);
 
         public Panel Build()
         {
@@ -166,7 +166,8 @@ namespace AdventureRogueLikeForm.Screens
                         TextAlign = ContentAlignment.MiddleLeft,
                     };
                     string tipText = ScreenHelpers.BuildItemTooltipText(item);
-                    lbl.MouseEnter += (s, e) => { UIAudioHelper.PlayTooltipSound(); _itemTooltip.Show(tipText, lbl, 0, lbl.Height); };
+                    lbl.MouseEnter += (s, e) => { UIAudioHelper.PlayTooltipSound(); _itemTooltip.ShowBelow(tipText, lbl); };
+                    _itemTooltip.SetTitleColor(lbl, UITheme.RarityColor(item.Rarity));
                     lbl.MouseLeave += (s, e) => _itemTooltip.Hide(lbl);
                     _pnlContent.Controls.Add(lbl);
                     y += 48;
