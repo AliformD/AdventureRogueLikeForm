@@ -34,6 +34,8 @@ namespace AdventureRogueLikeForm.Logic.Listeners
             // Carry armor/block/damage-taken modifiers from the spell into the active effect
             effect.ArmorModPercent = spell.BuffPercentArmor ?? 0;
             effect.BlockModPercent = spell.BuffPercentBlock ?? 0;
+            effect.CritModPercent = spell.BuffPercentCrit ?? 0;
+            effect.DodgeModPercent = spell.BuffPercentDodge ?? 0;
             // Recklessness: negative armor/block means the warrior takes more damage (DamageTakenModPercent is the inverse)
             // If armor is reduced by X%, damage taken increases by roughly X%; use the same magnitude.
             effect.DamageTakenModPercent = spell.BuffPercentArmor.HasValue && spell.BuffPercentArmor < 0
@@ -60,6 +62,8 @@ namespace AdventureRogueLikeForm.Logic.Listeners
                 if (effect.ArmorModPercent < 0) parts.Add($"{effect.ArmorModPercent}% armor");
                 if (effect.BlockModPercent > 0) parts.Add($"+{effect.BlockModPercent}% block");
                 if (effect.BlockModPercent < 0) parts.Add($"{effect.BlockModPercent}% block");
+                if (effect.CritModPercent != 0) parts.Add($"{effect.CritModPercent:+#;-#}% crit chance");
+                if (effect.DodgeModPercent != 0) parts.Add($"{effect.DodgeModPercent:+#;-#}% dodge");
                 if (effect.DamageTakenModPercent > 0) parts.Add($"+{effect.DamageTakenModPercent}% damage taken");
                 string summary = parts.Count > 0 ? string.Join(", ", parts) : "effect";
 
