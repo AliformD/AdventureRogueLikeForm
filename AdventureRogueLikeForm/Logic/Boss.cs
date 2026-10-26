@@ -134,6 +134,7 @@ namespace AdventureRogueLikeForm.Logic
                 DodgeChance = 0.05,
             };
             boss.CcImmunities.Add(CcFamily.Incapacitate);
+            EnemySpellLibrary.ApplyBossScript(boss);
             return boss;
         }
 

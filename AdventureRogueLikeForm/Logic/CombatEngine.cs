@@ -376,6 +376,8 @@ namespace AdventureRogueLikeForm.Logic
 
         // Enemy spell cooldowns by spell name (see enemy_spells.json).
         private readonly Dictionary<string, int> _enemySpellCooldowns = new(StringComparer.OrdinalIgnoreCase);
+        /// <summary>Which move of a boss's script is next.</summary>
+        private int _bossScriptIndex;
 
         // Diminishing returns on crowd control, one tracker per side.
         private readonly CcDiminishingReturns _playerCcDr = new();
@@ -420,6 +422,7 @@ namespace AdventureRogueLikeForm.Logic
             _playerCcDr.Clear();
             _enemyCcDr.Clear();
             _enemySpellCooldowns.Clear();
+            _bossScriptIndex = 0;
 
             // Initialize Shaman totem manager if applicable
             TotemManager = player.ResourceType == ResourceType.Mana ? new ShamanTotemManager() : null;
@@ -1226,6 +1229,7 @@ namespace AdventureRogueLikeForm.Logic
         private Spell? ChooseEnemySpell()
         {
             if (Enemy.Spells.Count == 0) return null;
+            if (Enemy.UsesScript) return ChooseScriptedMove();
             var ready = Enemy.Spells.Where(sp => IsEnemySpellReady(sp)).ToList();
             if (ready.Count == 0) return null;
 
@@ -1255,6 +1259,25 @@ namespace AdventureRogueLikeForm.Logic
                 .Where(sp => !sp.HealPercentMaxHp.HasValue && EnemySpellLibrary.GetPower(sp, Enemy) > 0)
                 .OrderByDescending(sp => EnemySpellLibrary.GetPower(sp, Enemy))
                 .FirstOrDefault();
+        }
+
+        /// <summary>
+        /// Boss move: the next move in the script that is ready. A move that is not ready
+        /// (cooldown, cost, or blocked by the boss's own CC) is skipped, and the script
+        /// carries on from the move after the one used. If nothing is ready, the boss attacks normally.
+        /// </summary>
+        private Spell? ChooseScriptedMove()
+        {
+            int count = Enemy.Spells.Count;
+            for (int i = 0; i < count; i++)
+            {
+                int index = (_bossScriptIndex + i) % count;
+                var move = Enemy.Spells[index];
+                if (!IsEnemySpellReady(move)) continue;
+                _bossScriptIndex = (index + 1) % count;
+                return move;
+            }
+            return null;
         }
 
         /// <summary>The player's armor and extra-damage-taken % after buffs and debuffs.</summary>

@@ -20,6 +20,8 @@ namespace AdventureRogueLikeForm.Logic
         public Dictionary<string, List<string>> Classes { get; set; } = new();
         /// <summary>Prefix or suffix (e.g. "Healing") to spell names.</summary>
         public Dictionary<string, List<string>> Modifiers { get; set; } = new();
+        /// <summary>Boss name (e.g. "Ice Wyrm") to its move script, in the order it uses them (3-5 moves).</summary>
+        public Dictionary<string, List<string>> Bosses { get; set; } = new();
     }
 
     /// <summary>
@@ -36,6 +38,7 @@ namespace AdventureRogueLikeForm.Logic
         private static Dictionary<string, List<string>> _types = new(StringComparer.OrdinalIgnoreCase);
         private static Dictionary<string, List<string>> _classes = new(StringComparer.OrdinalIgnoreCase);
         private static Dictionary<string, List<string>> _modifiers = new(StringComparer.OrdinalIgnoreCase);
+        private static Dictionary<string, List<string>> _bosses = new(StringComparer.OrdinalIgnoreCase);
 
         public static bool IsLoaded { get; private set; }
 
@@ -69,6 +72,7 @@ namespace AdventureRogueLikeForm.Logic
             _types = new Dictionary<string, List<string>>(file.Types, StringComparer.OrdinalIgnoreCase);
             _classes = new Dictionary<string, List<string>>(file.Classes, StringComparer.OrdinalIgnoreCase);
             _modifiers = new Dictionary<string, List<string>>(file.Modifiers, StringComparer.OrdinalIgnoreCase);
+            _bosses = new Dictionary<string, List<string>>(file.Bosses, StringComparer.OrdinalIgnoreCase);
             IsLoaded = true;
         }
 
@@ -97,6 +101,21 @@ namespace AdventureRogueLikeForm.Logic
                 var spell = Find(name);
                 if (spell != null) enemy.Spells.Add(spell);
             }
+        }
+
+        /// <summary>
+        /// Gives a boss its move script. The boss uses the moves in order, round after round,
+        /// so a fight has a pattern you can learn. A boss with no script just attacks.
+        /// </summary>
+        public static void ApplyBossScript(Enemy boss)
+        {
+            if (!_bosses.TryGetValue(boss.Name, out var names)) return;
+            foreach (var name in names)
+            {
+                var spell = Find(name);
+                if (spell != null) boss.Spells.Add(spell);
+            }
+            boss.UsesScript = boss.Spells.Count > 0;
         }
 
         /// <summary>How hard a spell hits before armor: flat damage plus power modifier × the enemy's Atk.</summary>
