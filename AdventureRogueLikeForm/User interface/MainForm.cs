@@ -83,7 +83,6 @@ namespace AdventureRogueLikeForm
             DebugLogger.Log();
             Text = "Adventure Rogue-Like";
             Size = new System.Drawing.Size(1920, 1080);
-            MinimumSize = new System.Drawing.Size(1536, 864);
             BackColor = UITheme.COL_BG;
             ForeColor = UITheme.COL_TEXT;
             Font = new System.Drawing.Font("Segoe UI", 11f);
@@ -95,6 +94,8 @@ namespace AdventureRogueLikeForm
             LoadGameData();
             InitializeAudio();
             BuildAllScreens();
+            UiFit.Apply(this);                 // full screen, text that ignores Windows display scaling
+            UiFit.CenterDockedScreens(this);   // bigger screens: keep the 1920x1080 layout centred
 
             FormClosing += (s, e) => { if (AudioManager.IsInitialized) AudioManager.Instance.Dispose(); };
 
@@ -348,6 +349,7 @@ namespace AdventureRogueLikeForm
             {
                 p.Dock = DockStyle.Fill;
                 p.Visible = false;
+                UiFit.AllowScrollWhenSmall(p);
                 Controls.Add(p);
             }
         }

@@ -44,12 +44,13 @@ namespace AdventureRogueLikeForm.Screens
                 new Font("Segoe UI", 12f), UITheme.COL_GOLD, ContentAlignment.MiddleLeft);
             pnl.Controls.Add(_lblBiome);
 
-            _lblPlayer = UITheme.MakeLabel("— select class —", 60, 170, 850, 45,
+            _lblPlayer = UITheme.MakeLabel("— select class —", 60, 170, 880, 45,
                 new Font("Segoe UI", 12f), UITheme.COL_GOLD, ContentAlignment.MiddleLeft);
             pnl.Controls.Add(_lblPlayer);
 
-            _lblKills = UITheme.MakeLabel("Kills this camp: 0/3", 820, 180, 800, 60,
-                new Font("Segoe UI", 18f, FontStyle.Italic), UITheme.COL_TEXT_DIM, ContentAlignment.MiddleLeft);
+            // Right of the player line (they used to overlap and cut each other off).
+            _lblKills = UITheme.MakeLabel("Kills this camp: 0/3", 960, 170, 700, 45,
+                new Font("Segoe UI", 16f, FontStyle.Italic), UITheme.COL_TEXT, ContentAlignment.MiddleLeft);
             pnl.Controls.Add(_lblKills);
 
             _btnDevMode = UITheme.MakeActionButton("Dev Mode: OFF", screenWidth - 220, 130, 180, 40,
