@@ -207,6 +207,11 @@ namespace AdventureRogueLikeForm.Logic
         /// <summary>Debuffs like Brittle: when set, this effect only raises damage of that school.</summary>
         public SpellSchool? OnlySchool;
 
+        /// <summary>Buffs like Thrill of the Hunt: extra crit chance in % points while active.</summary>
+        public int CritModPercent;
+        /// <summary>Buffs like Spirit Walker: extra dodge chance in % points while active.</summary>
+        public int DodgeModPercent;
+
         // Armor / block modifiers (% — may be negative for debuffs like Recklessness)
         public int ArmorModPercent;
         public int BlockModPercent;
@@ -845,8 +850,8 @@ namespace AdventureRogueLikeForm.Logic
                         ctx.BaseDamage,
                         ctx.IsPhysical,
                         defenderLevel: Player.Level,
-                        defenderArmorRating: Enemy.Def,
-                        defenderBlockRating: Enemy.Def);
+                        defenderArmorRating: spell.PiercesArmor ? 0 : Enemy.Def,
+                        defenderBlockRating: spell.PiercesArmor ? 0 : Enemy.Def);
 
                     if (DevMode)
                         result.Log.Add(new LogEntry(
@@ -895,7 +900,8 @@ namespace AdventureRogueLikeForm.Logic
                             $"     → {BonusLabel(bonus)}: guaranteed critical strike!{extra}", LogLevel.DamageCrit));
                     }
 
-                    double critChance = _scaler.GetCritChance(Player.Level, Player.CritRating) + ctx.BonusCritChance;
+                    double critChance = _scaler.GetCritChance(Player.Level, Player.CritRating) + ctx.BonusCritChance
+                                        + PlayerBuffTotal(e => e.CritModPercent) / 100.0;
                     double critRoll = _rng.NextDouble();
                     ctx.IsCrit = ctx.CritGuaranteed || critRoll < critChance;
 
@@ -1165,7 +1171,7 @@ namespace AdventureRogueLikeForm.Logic
                 {
                     result.Log.Add(new LogEntry($"  {Enemy.Name} is disoriented and misses you!", LogLevel.Miss));
                 }
-                else if (_rng.NextDouble() < _scaler.GetDodgeChance(Player.Level, Player.DodgeRating))
+                else if (_rng.NextDouble() < GetPlayerDodgeChance())
                 {
                     PlayerMemory.DodgedThisTurn = true;
                     result.Log.Add(new LogEntry($"  You dodge {Enemy.Name}'s attack!", LogLevel.Dodge));
@@ -1289,6 +1295,14 @@ namespace AdventureRogueLikeForm.Logic
             return null;
         }
 
+        /// <summary>Sum of one modifier over the player's active buffs.</summary>
+        private int PlayerBuffTotal(Func<ActiveEffect, int> selector)
+            => PlayerEffects.Where(e => e.TurnsLeft > 0).Sum(selector);
+
+        /// <summary>The player's dodge chance: from rating, plus dodge buffs.</summary>
+        private double GetPlayerDodgeChance()
+            => Math.Clamp(_scaler.GetDodgeChance(Player.Level, Player.DodgeRating) + PlayerBuffTotal(e => e.DodgeModPercent) / 100.0, 0.0, 0.75);
+
         /// <summary>The player's armor and extra-damage-taken % after buffs and debuffs.</summary>
         private void GetPlayerDefense(out int armor, out int extraDamageTakenPct)
         {
@@ -1325,7 +1339,7 @@ namespace AdventureRogueLikeForm.Logic
             }
 
             // Melee spells can be dodged, like a normal attack.
-            if (spell.IsMeleeAttack && _rng.NextDouble() < _scaler.GetDodgeChance(Player.Level, Player.DodgeRating))
+            if (spell.IsMeleeAttack && _rng.NextDouble() < GetPlayerDodgeChance())
             {
                 PlayerMemory.DodgedThisTurn = true;
                 result.Log.Add(new LogEntry($"     → You dodge {spell.SpellName}!", LogLevel.Dodge));
