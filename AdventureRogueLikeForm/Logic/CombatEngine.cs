@@ -983,7 +983,7 @@ namespace AdventureRogueLikeForm.Logic
 
                 if (spell.HealAmount.HasValue && spell.HealAmount > 0)
                 {
-                    int heal = spell.HealAmount.Value;
+                    int heal = GetPlayerHealAmount(spell);
                     Player.Hp = Math.Min(Player.MaxHp, Player.Hp + heal);
                     result.Log.Add(new LogEntry($"     → You restore {heal} HP.", LogLevel.Heal));
                     EmitCombatEvent(result, new CombatEvent { Type = CombatEventType.HealApplied, ActorIsPlayer = true, TargetIsPlayer = true, Amount = heal, Spell = spell, Context = ctx });
@@ -995,7 +995,7 @@ namespace AdventureRogueLikeForm.Logic
                 {
                     int hotHeal = spell.HealPercentMaxHp.HasValue
                         ? Math.Max(1, (int)(Player.MaxHp * spell.HealPercentMaxHp.Value / 100.0))
-                        : Math.Max(1, spell.HealAmount!.Value / spell.HotHealDuration.Value);
+                        : Math.Max(1, GetPlayerHealAmount(spell) / spell.HotHealDuration.Value);
                     var effect = new ActiveEffect($"{spell.SpellName} HoT", "hot", hotHeal, spell.HotHealDuration.Value, true);
                     effect.Description = spell.Description ?? string.Empty;
                     var activeHot = ApplyOrRefreshEffect(PlayerEffects, effect, result.Log);
@@ -1293,6 +1293,16 @@ namespace AdventureRogueLikeForm.Logic
                 return move;
             }
             return null;
+        }
+
+        /// <summary>
+        /// Total healing of a spell: its base amount plus Spell Power × the spell's modifier
+        /// (the same scaling rule as damage). A heal over time spreads this over its duration.
+        /// </summary>
+        internal int GetPlayerHealAmount(Spell spell)
+        {
+            float modifier = spell.SpellPowerModifier ?? spell.ScalingModifier;
+            return (spell.HealAmount ?? 0) + (int)(modifier * Player.SpellPower);
         }
 
         /// <summary>Sum of one modifier over the player's active buffs.</summary>
