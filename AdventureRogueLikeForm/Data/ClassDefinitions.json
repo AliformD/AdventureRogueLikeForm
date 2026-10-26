@@ -4,9 +4,9 @@
     "description": "A heavily armored fighter. High health and armor, lower spell power.",
     "resourceType": "Anger",
     "baseStats": {
-      "maxHp": 120,
+      "maxHp": 110,
       "maxMana": 100,
-      "armor": 12,
+      "armor": 11,
       "speed": 11.0,
       "crit": 2,
       "critEffect": 1,
@@ -28,7 +28,7 @@
     "levelUpGrowth": {
       "hp": 10,
       "mana": 0,
-      "armor": 4,
+      "armor": 3,
       "intellect": 0,
       "strength": 3,
       "dexterity": 1,
@@ -48,7 +48,7 @@
     "description": "A master of arcane arts. High burst damage and mana, but fragile.",
     "resourceType": "Mana",
     "baseStats": {
-      "maxHp": 75,
+      "maxHp": 78,
       "maxMana": 200,
       "armor": 1,
       "speed": 11.0,
@@ -70,7 +70,7 @@
       "hitRating": 6
     },
     "levelUpGrowth": {
-      "hp": 5,
+      "hp": 6,
       "mana": 10,
       "armor": 1,
       "intellect": 3,
@@ -94,7 +94,7 @@
     "baseStats": {
       "maxHp": 90,
       "maxMana": 100,
-      "armor": 5,
+      "armor": 6,
       "speed": 14.0,
       "crit": 6,
       "critEffect": 3,
@@ -202,7 +202,7 @@
       "hitRating": 4
     },
     "levelUpGrowth": {
-      "hp": 6,
+      "hp": 7,
       "mana": 9,
       "armor": 1,
       "intellect": 3,
@@ -224,7 +224,7 @@
     "description": "A spirit caller. Blends elemental magic and melee with strong versatility.",
     "resourceType": "Mana",
     "baseStats": {
-      "maxHp": 100,
+      "maxHp": 95,
       "maxMana": 120,
       "armor": 7,
       "speed": 11.0,
@@ -312,7 +312,7 @@
     "description": "A dark conjurer. High intellect and mastery with shadow-based power.",
     "resourceType": "Mana",
     "baseStats": {
-      "maxHp": 85,
+      "maxHp": 88,
       "maxMana": 160,
       "armor": 2,
       "speed": 10.0,
@@ -324,7 +324,7 @@
       "mastery": 4,
       "haste": 1,
       "versatility": 0,
-      "leech": 1,
+      "leech": 6,
       "manaRegen": 8,
       "hpRegen": 2,
       "spirit": 4,
@@ -334,7 +334,7 @@
       "hitRating": 6
     },
     "levelUpGrowth": {
-      "hp": 6,
+      "hp": 7,
       "mana": 8,
       "armor": 1,
       "intellect": 3,
