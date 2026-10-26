@@ -50,16 +50,10 @@ namespace AdventureRogueLikeForm
         public bool DevMode { get; set; }
 
         // ── Effect badge tooltip ────────────────────────────────────
-        private readonly ToolTip _effectTooltip = new ToolTip
-        {
-            ShowAlways = true, AutoPopDelay = 9000, InitialDelay = 300, ReshowDelay = 100
-        };
+        private readonly GameTooltip _effectTooltip = new GameTooltip(9000);
 
         // ── Enemy card and spell button tooltips ────────────────────
-        private readonly ToolTip _infoTooltip = new ToolTip
-        {
-            ShowAlways = true, AutoPopDelay = 30000, InitialDelay = 250, ReshowDelay = 100
-        };
+        private readonly GameTooltip _infoTooltip = new GameTooltip();
 
         // ── UI state ───────────────────────────────────────────────
         /// <summary>True while it is the player's input phase (buttons active).</summary>
@@ -279,7 +273,7 @@ namespace AdventureRogueLikeForm
                     Size = new Size(sbW, sbH),
                     Location = new Point(cols[col], rows[row]),
                     TextAlign = ContentAlignment.MiddleCenter,
-                    Font = new Font("Segoe UI", 9f, FontStyle.Bold),
+                    Font = new Font("Segoe UI", 13f, FontStyle.Bold),
                     ForeColor = COL_RED_LIGHT,
                     BackColor = Color.Transparent,
                     Text = "",
@@ -313,7 +307,7 @@ namespace AdventureRogueLikeForm
             int logTop = actionY + actionButtonHeight;
             int LogheaderHeight = 35;
             var logHeader = MakeLabel("📜  COMBAT LOG", gap, logTop, 200, 30,
-                new Font("Segoe UI", 10f, FontStyle.Bold), COL_GOLD, ContentAlignment.MiddleLeft);
+                new Font("Segoe UI", 12f, FontStyle.Bold), COL_GOLD, ContentAlignment.MiddleLeft);
             Controls.Add(logHeader);
 
             rtbLog = new RichTextBox
@@ -323,7 +317,7 @@ namespace AdventureRogueLikeForm
                 Size = new Size(screenWidth - (gap * 2), screenHeight - (logTop + LogheaderHeight) - 40),
                 BackColor = Color.FromArgb(8, 8, 14),
                 ForeColor = COL_TEXT,
-                Font = new Font("Consolas", 9f),
+                Font = new Font("Consolas", 11f),
                 ReadOnly = true,
                 BorderStyle = BorderStyle.None,
                 ScrollBars = RichTextBoxScrollBars.Vertical,
@@ -924,7 +918,7 @@ namespace AdventureRogueLikeForm
             lblEnemyClass.ForeColor = LevelColor(enemy.Level - player.Level);
             lblEnemyStats.Text = CombatInfo.EnemyStatLine(enemy) + "   (hover for details)";
             string enemyInfo = string.Join("\n", CombatInfo.DescribeEnemy(enemy, _engine.EnemyCurrentHP, _engine.EnemyMaxHP, player.Level));
-            foreach (Control c in new Control[] { pnlEnemy, lblEnemyName, lblEnemyClass, lblEnemyStats })
+            foreach (Control c in new Control[] { pnlEnemy, lblEnemyName, lblEnemyClass, lblEnemyStats, flpEnemyEffects })
                 _infoTooltip.SetToolTip(c, enemyInfo);
             UpdateBar(pnlEnemyHPFill, pnlEnemyHPBar, _engine.EnemyCurrentHP, _engine.EnemyMaxHP);
             lblEnemyHP.Text = $"{_engine.EnemyCurrentHP} / {_engine.EnemyMaxHP}";
@@ -1060,7 +1054,7 @@ namespace AdventureRogueLikeForm
                 container.Controls.Add(badge);
 
                 string tip = CombatInfo.ExplainEffect(fx);
-                badge.MouseEnter += (s, e) => _effectTooltip.Show(tip, badge, 0, badge.Height);
+                badge.MouseEnter += (s, e) => _effectTooltip.ShowBelow(tip, badge);
                 badge.MouseLeave += (s, e) => _effectTooltip.Hide(badge);
             }
         }
@@ -1273,7 +1267,7 @@ namespace AdventureRogueLikeForm
                 FlatStyle = FlatStyle.Flat,
                 BackColor = COL_PANEL2,
                 ForeColor = COL_TEXT,
-                Font = new Font("Segoe UI", 8f),
+                Font = new Font("Segoe UI", 12f),
                 TextAlign = ContentAlignment.MiddleLeft,
                 Padding = new Padding(6, 0, 0, 0),
                 Tag = index,
@@ -1311,7 +1305,7 @@ namespace AdventureRogueLikeForm
                 FlatStyle = FlatStyle.Flat,
                 BackColor = backColor,
                 ForeColor = borderColor,
-                Font = new Font("Segoe UI", 9f, FontStyle.Bold),
+                Font = new Font("Segoe UI", 11f, FontStyle.Bold),
                 Cursor = Cursors.Hand,
             };
             btn.FlatAppearance.BorderColor = borderColor;
