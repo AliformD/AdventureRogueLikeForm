@@ -173,6 +173,7 @@ namespace AdventureRogueLikeForm.Logic
         public bool IsDebuffStackable { get; set; }
         public int? DebuffStackSizeMax { get; set; }
         public float? DebuffMagnitude { get; set; }  // e.g. 50 = 50% more damage taken
+        public SpellSchool? DebuffSchool { get; set; }       // Set = the debuff only raises damage of this school (Brittle: Frost)
         public float? DebuffApplicationChance { get; set; }  // 0-100; if set, debuff only applies on a successful roll
 
         // Data-driven hooks for future flexible spell effects/requirements.

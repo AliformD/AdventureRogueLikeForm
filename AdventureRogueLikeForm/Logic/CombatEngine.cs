@@ -64,6 +64,9 @@ namespace AdventureRogueLikeForm.Logic
         public bool WasDodgedLastTurn { get; set; }
         /// <summary>Preserved from the previous enemy turn — allows OverPower to fire on the NEXT player turn after a parry.</summary>
         public bool WasParriedLastTurn { get; set; }
+        public bool CritThisTurn { get; set; }
+        /// <summary>Preserved from the previous turn — allows Thrill of the Hunt to be used after a crit.</summary>
+        public bool CritLastTurn { get; set; }
         public Dictionary<string, int> PerSpellCastStreaks { get; } = new();
 
         public void StartTurn()
@@ -71,6 +74,8 @@ namespace AdventureRogueLikeForm.Logic
             // Carry last-turn state forward BEFORE clearing current turn
             WasDodgedLastTurn = DodgedThisTurn;
             WasParriedLastTurn = ParriedThisTurn;
+            CritLastTurn = CritThisTurn;
+            CritThisTurn = false;
             DodgedThisTurn = false;
             ParriedThisTurn = false;
         }
@@ -198,6 +203,9 @@ namespace AdventureRogueLikeForm.Logic
         /// DoTs, HoTs, and CC leave this false.
         /// </summary>
         public bool SkipNextTick;
+
+        /// <summary>Debuffs like Brittle: when set, this effect only raises damage of that school.</summary>
+        public SpellSchool? OnlySchool;
 
         // Armor / block modifiers (% — may be negative for debuffs like Recklessness)
         public int ArmorModPercent;
@@ -946,6 +954,7 @@ namespace AdventureRogueLikeForm.Logic
                     EmitCombatEvent(result, new CombatEvent { Type = CombatEventType.SpellHit, ActorIsPlayer = true, TargetIsPlayer = false, Spell = spell, Amount = dmg, IsCritical = ctx.IsCrit, Context = ctx });
                     if (ctx.IsCrit)
                     {
+                        PlayerMemory.CritThisTurn = true;
                         EmitCombatEvent(result, new CombatEvent { Type = CombatEventType.CriticalHit, ActorIsPlayer = true, TargetIsPlayer = false, Spell = spell, Amount = dmg, IsCritical = true, Context = ctx });
                     }
 
@@ -2130,6 +2139,24 @@ namespace AdventureRogueLikeForm.Logic
 
                 case "AfterSuccessfulParryOrDodge":
                     return casterMemory.WasParriedLastTurn || casterMemory.WasDodgedLastTurn;
+
+                case "AfterOwnCrit":
+                    return casterMemory.CritLastTurn;
+
+                case "CasterManaAbovePercent":
+                    return Player.MaxMana > 0 && (double)Player.Mana / Player.MaxMana * 100.0 > condition.Value;
+
+                // Description holds a comma list of effect names or CC families, e.g. "Snare, Brittle".
+                case "TargetHasAnyStatus":
+                    return condition.Description.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries)
+                        .Any(status => targetEffects.Any(e => e.TurnsLeft > 0 &&
+                            (e.Name.Contains(status, StringComparison.OrdinalIgnoreCase) ||
+                             (e.Type == "cc" && string.Equals(CrowdControl.GetFamily(e.Name).ToString(), status, StringComparison.OrdinalIgnoreCase)))));
+
+                // Charge: the enemy is channeling, or the caster is crowd controlled.
+                case "EnemyChannelingOrCasterControlled":
+                    return IsEnemyChanneling ||
+                           PlayerEffects.Any(e => e.Type == "cc" && e.TurnsLeft > 0 && CrowdControl.GetFamily(e.Name) != CcFamily.None);
 
                 case "CasterHpBelowPercent":
                     double hpPercent = (double)Player.Hp / Player.MaxHp * 100.0;

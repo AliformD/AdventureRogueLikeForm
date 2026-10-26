@@ -48,6 +48,7 @@ namespace AdventureRogueLikeForm.Logic.Listeners
             if (spell.IsDebuffStackable && spell.DebuffStackSizeMax.HasValue)
                 effect.MaxStacks = spell.DebuffStackSizeMax.Value;
 
+            effect.OnlySchool = spell.DebuffSchool;
             effect.Description = spell.DebuffEffects ?? string.Empty;
 
             var active = ctx.Engine.ApplyOrRefreshEffect(
