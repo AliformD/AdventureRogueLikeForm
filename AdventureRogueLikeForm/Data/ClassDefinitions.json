@@ -271,7 +271,7 @@
       "maxHp": 75,
       "maxMana": 100,
       "armor": 7,
-      "speed": 66.0,
+      "speed": 6.0,
       "crit": 3,
       "critEffect": 3,
       "dodge": 3,
