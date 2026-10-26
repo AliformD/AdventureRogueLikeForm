@@ -4,13 +4,17 @@ using System.Collections.Generic;
 namespace AdventureRogueLikeForm.Logic.Listeners
 {
     /// <summary>
-    /// Lightning Bolt listener:
-    /// - SpellCastCompleted: 10% chance to paralyze (1-turn stun)
-    /// - CriticalHit: refunds mana cost, 40% chance to Echo,
-    ///   sets LightningCritThisTurn flag for Capacitor Totem
+    /// Lightning Bolt listener (the Shaman's no-cooldown filler):
+    /// - SpellCastCompleted: 10% chance to paralyze (1-turn stun), and
+    ///   Lightning Overload: 20% chance (40% on a crit) to fire a second bolt at 50% damage
+    /// - CriticalHit: refunds mana cost, sets LightningCritThisTurn flag for Capacitor Totem
     /// </summary>
     public class ShamanLightningBoltListener : ICombatListener
     {
+        public const double OverloadChance = 0.20;
+        public const double OverloadChanceOnCrit = 0.40;
+        public const double OverloadDamagePercent = 0.50;
+
         private readonly Random _rng = GameRandom.Create("Combat:ShamanLightningBolt");
 
         public void OnEvent(CombatEventType eventType, CombatEvent evt)
@@ -21,7 +25,10 @@ namespace AdventureRogueLikeForm.Logic.Listeners
                 return;
 
             if (eventType == CombatEventType.SpellCastCompleted)
+            {
                 HandleParalyze(ctx);
+                HandleOverload(ctx);
+            }
             else if (eventType == CombatEventType.CriticalHit)
                 HandleCrit(ctx);
         }
@@ -43,6 +50,17 @@ namespace AdventureRogueLikeForm.Logic.Listeners
             }
         }
 
+        /// <summary>Lightning Overload: a chance for a free second bolt, like the Classic/TBC talent.</summary>
+        private void HandleOverload(ActionContext ctx)
+        {
+            if (!ctx.IsHit || ctx.FinalDamage <= 0 || ctx.Flags.ContainsKey("IsEcho")) return;
+
+            double chance = ctx.IsCrit ? OverloadChanceOnCrit : OverloadChance;
+            if (_rng.NextDouble() < chance)
+                ShamanEchoHelper.TryEcho(ctx.Engine, ctx.FinalDamage, "Lightning Bolt", ctx.Log,
+                    minDamagePercent: OverloadDamagePercent, echoName: "Lightning Overload");
+        }
+
         private void HandleCrit(ActionContext ctx)
         {
             // Refund mana
@@ -54,12 +72,6 @@ namespace AdventureRogueLikeForm.Logic.Listeners
 
             // Set flag for Capacitor Totem
             ctx.Flags["LightningCritThisTurn"] = true;
-
-            // 40% chance to Echo
-            if (ctx.FinalDamage > 0 && _rng.NextDouble() < 0.40)
-            {
-                ShamanEchoHelper.TryEcho(ctx.Engine, ctx.FinalDamage, "Lightning Bolt", ctx.Log);
-            }
         }
     }
 }

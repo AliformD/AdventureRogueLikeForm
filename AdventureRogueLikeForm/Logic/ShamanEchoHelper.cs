@@ -24,16 +24,19 @@ namespace AdventureRogueLikeForm.Logic
         /// <param name="spellName">Name of the spell being echoed.</param>
         /// <param name="log">Log entries list to append messages.</param>
         /// <param name="guaranteed">If true, skips the proc chance roll.</param>
+        /// <param name="minDamagePercent">Lowest echo damage as a fraction (e.g. 0.5 for Lightning Overload).
+        /// The normal echo percent is used if it is higher.</param>
+        /// <param name="echoName">Name shown in the log.</param>
         /// <returns>The echo damage dealt, or 0 if no echo fired.</returns>
         public static int TryEcho(CombatEngine engine, int originalDamage, string spellName,
-            List<LogEntry> log, bool guaranteed = false)
+            List<LogEntry> log, bool guaranteed = false, double minDamagePercent = 0, string echoName = "Echo")
         {
             // Check recursion depth
             int currentDepth = GetEchoDepth(engine);
             if (currentDepth >= MaxEchoDepth)
                 return 0;
 
-            double echoPct = GetEchoDamagePercent(engine);
+            double echoPct = Math.Max(minDamagePercent, GetEchoDamagePercent(engine));
 
             // Apply Rolling Thunder bonus if active
             var rollingThunder = engine.PlayerEffects.FirstOrDefault(e =>
@@ -63,7 +66,7 @@ namespace AdventureRogueLikeForm.Logic
             engine.EnemyCurrentHP = Math.Max(0, engine.EnemyCurrentHP - echoDamage);
             string depthMarker = currentDepth > 0 ? $" (×{currentDepth + 1})" : "";
             log.Add(new LogEntry(
-                $"     ↻ Echo{depthMarker}: {spellName} reverberates for {echoDamage} damage! ({engine.EnemyCurrentHP}/{engine.EnemyMaxHP} HP)",
+                $"     ↻ {echoName}{depthMarker}: {spellName} reverberates for {echoDamage} damage! ({engine.EnemyCurrentHP}/{engine.EnemyMaxHP} HP)",
                 LogLevel.Damage));
 
             // Increment depth, allow recursive echoes, then decrement
