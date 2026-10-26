@@ -81,6 +81,7 @@ namespace AdventureRogueLikeForm.Logic.Controllers
             return allSpells
                 .Where(s => s.SpellClass == className && s.UnlockLevel <= 1)
                 .OrderByDescending(s => s.Cooldown == 0 && (s.Damage ?? 0) > 0)
+                .ThenBy(s => s.ResourceCost)   // cheapest filler first (Warrior's free Strike before Rend)
                 .Take(MaxSlots)
                 .ToList();
         }

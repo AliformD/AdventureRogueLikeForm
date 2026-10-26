@@ -3,7 +3,8 @@ namespace AdventureRogueLikeForm.Logic.Listeners
     /// <summary>
     /// Generates Anger for the Warrior when the player takes damage.
     /// Normal hits: +20 Anger.  Critical hits: +25 Anger.
-    /// Warriors start at 0 Anger and can only generate it by being hit.
+    /// Like Classic rage, hitting with a physical attack also builds Anger: +10 per hit
+    /// (Phase 7E-2). Warriors start at 0 Anger, so the free Strike gets them going.
     ///
     /// If the anger gained brings the warrior to max anger, the Enrage buff
     /// (Frenzied Rage) is automatically applied for 3 turns (+35% damage).
@@ -16,9 +17,15 @@ namespace AdventureRogueLikeForm.Logic.Listeners
     {
         public const int AngerPerNormalHit = 20;
         public const int AngerPerCritHit = 25;
+        public const int AngerPerAttackHit = 10;
 
         public void OnEvent(CombatEventType eventType, CombatEvent evt)
         {
+            if (eventType == CombatEventType.SpellCastCompleted)
+            {
+                OnPlayerAttack(evt.Context);
+                return;
+            }
             if (eventType != CombatEventType.DamageTaken)
                 return;
 
@@ -38,14 +45,33 @@ namespace AdventureRogueLikeForm.Logic.Listeners
             player.Mana = newMana;
 
             if (hitMax)
-            {
-                var enrageEffect = new ActiveEffect("Enraged", "buff", 35, 3, isBuff: true);
-                enrageEffect.SkipNextTick = true;
-                engine.ApplyOrRefreshEffect(engine.PlayerEffects, enrageEffect, engine.GritPendingLog);
-                engine.GritPendingLog.Add(new LogEntry(
-                    "  🔥 Anger maxed! Enrage activates! (+35% damage for 3 turns)",
-                    LogLevel.System));
-            }
+                Enrage(engine, engine.GritPendingLog);
+        }
+
+        /// <summary>A physical attack by a Warrior that hits and deals damage builds Anger.</summary>
+        private static void OnPlayerAttack(ActionContext? ctx)
+        {
+            if (ctx?.Spell == null || ctx.Engine == null) return;
+            var player = ctx.Engine.Player;
+            if (player == null || player.ResourceType != ResourceType.Anger) return;
+            if (ctx.Spell.School != SpellSchool.Physical || !ctx.IsHit || ctx.FinalDamage <= 0) return;
+            if (player.Mana >= player.MaxMana) return;
+
+            int before = player.Mana;
+            player.Mana = System.Math.Min(player.MaxMana, player.Mana + AngerPerAttackHit);
+            ctx.Log.Add(new LogEntry($"  ⚡ Anger: +{player.Mana - before} from your hit. ({player.Mana}/{player.MaxMana})", LogLevel.Resource));
+            if (player.Mana >= player.MaxMana)
+                Enrage(ctx.Engine, ctx.Log);
+        }
+
+        private static void Enrage(CombatEngine engine, System.Collections.Generic.List<LogEntry> log)
+        {
+            var enrageEffect = new ActiveEffect("Enraged", "buff", 35, 3, isBuff: true);
+            enrageEffect.SkipNextTick = true;
+            engine.ApplyOrRefreshEffect(engine.PlayerEffects, enrageEffect, log);
+            log.Add(new LogEntry(
+                "  🔥 Anger maxed! Enrage activates! (+35% damage for 3 turns)",
+                LogLevel.System));
         }
     }
 }
