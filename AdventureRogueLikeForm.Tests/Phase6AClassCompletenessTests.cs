@@ -16,6 +16,7 @@ public class Phase6AClassCompletenessTests
         yield return new object[] { "Rogue" };
         yield return new object[] { "Priest" };
         yield return new object[] { "Hunter" };
+        yield return new object[] { "Warlock" };
     }
 
     [Theory]
@@ -48,7 +49,7 @@ public class Phase6AClassCompletenessTests
         => (s.Damage ?? 0) > 0 || s.DotDamage.HasValue || s.HealAmount.HasValue || s.HealPercentMaxHp.HasValue
            || s.SpellIsBuff || !string.IsNullOrEmpty(s.CrowdControlEffect)
            || s.RestoreResourcePercent.HasValue || s.ResetsCooldowns || s.DispelsEnemyBuffs.HasValue
-           || s.IsDebuff || s.RemovesOwnCC || (s.AttackPowerModifier ?? s.SpellPowerModifier ?? 0f) > 0f;
+           || s.IsDebuff || s.RemovesOwnCC || s.SelfDamagePercentMaxHp.HasValue || s.ExtendsDotsByTurns.HasValue || s.DrainsEnemyResource.HasValue || (s.AttackPowerModifier ?? s.SpellPowerModifier ?? 0f) > 0f;
 
     private static string FindDataFile(string fileName)
     {
