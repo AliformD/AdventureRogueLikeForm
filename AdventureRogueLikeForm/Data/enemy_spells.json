@@ -1,0 +1,494 @@
+{
+  "_readme": "Enemy spells use the same format as spells.json. A spell's attackPowerModifier or spellPowerModifier is multiplied by the enemy's Atk (1.0 = about a normal hit). manaCost is paid from the enemy's 100 point resource, which refills 20 per turn. Kits give creature types, enemy classes and name prefixes their spells. An enemy keeps at most 4: prefix spells first, then type, then class. Enemies may also use a spell from spells.json by name.",
+  "spells": [
+    {
+      "spellName": "Frostbolt",
+      "ClassType": "Enemy",
+      "spellType": "Damage",
+      "spellRange": "Ranged",
+      "school": "Frost",
+      "description": "Hurls a bolt of frost. May slow you.",
+      "cooldown": 0,
+      "manaCost": 20,
+      "spellPowerModifier": 1.1,
+      "crowdControlEffect": "Slow",
+      "crowdControlDuration": 2,
+      "crowdControlChance": 35
+    },
+    {
+      "spellName": "Frost Nova",
+      "ClassType": "Enemy",
+      "spellType": "Crowd Control",
+      "spellRange": "Ranged",
+      "school": "Frost",
+      "description": "Freezes you in place.",
+      "cooldown": 4,
+      "manaCost": 25,
+      "spellPowerModifier": 0.5,
+      "crowdControlEffect": "Frozen",
+      "crowdControlDuration": 2
+    },
+    {
+      "spellName": "Arcane Missiles",
+      "ClassType": "Enemy",
+      "spellType": "Damage",
+      "spellRange": "Ranged",
+      "school": "Arcane",
+      "description": "A volley of arcane missiles.",
+      "cooldown": 0,
+      "manaCost": 15,
+      "spellPowerModifier": 1.0
+    },
+    {
+      "spellName": "Shadow Bolt",
+      "ClassType": "Enemy",
+      "spellType": "Damage",
+      "spellRange": "Ranged",
+      "school": "Shadow",
+      "description": "A bolt of shadow.",
+      "cooldown": 0,
+      "manaCost": 20,
+      "spellPowerModifier": 1.2
+    },
+    {
+      "spellName": "Fireball",
+      "ClassType": "Enemy",
+      "spellType": "Damage",
+      "spellRange": "Ranged",
+      "school": "Fire",
+      "description": "A ball of fire.",
+      "cooldown": 0,
+      "manaCost": 25,
+      "spellPowerModifier": 1.2
+    },
+    {
+      "spellName": "Lightning Strike",
+      "ClassType": "Enemy",
+      "spellType": "Damage",
+      "spellRange": "Ranged",
+      "school": "Nature",
+      "description": "Calls down lightning.",
+      "cooldown": 0,
+      "manaCost": 20,
+      "spellPowerModifier": 1.1
+    },
+    {
+      "spellName": "Smite",
+      "ClassType": "Enemy",
+      "spellType": "Damage",
+      "spellRange": "Ranged",
+      "school": "Holy",
+      "description": "Smites you with holy light.",
+      "cooldown": 0,
+      "manaCost": 20,
+      "spellPowerModifier": 1.1
+    },
+    {
+      "spellName": "Self Heal",
+      "ClassType": "Enemy",
+      "spellType": "Heal",
+      "spellRange": "Ranged",
+      "school": "Holy",
+      "description": "Heals 25% of its health.",
+      "cooldown": 5,
+      "manaCost": 30,
+      "healPercentMaxHp": 25,
+      "isSelfCast": true
+    },
+    {
+      "spellName": "Rend",
+      "ClassType": "Enemy",
+      "spellType": "Damage",
+      "spellRange": "Melee",
+      "school": "Physical",
+      "description": "A bleeding wound.",
+      "cooldown": 3,
+      "manaCost": 0,
+      "attackPowerModifier": 0.5,
+      "isDamageOverTime": true,
+      "dotDamageDuration": 3,
+      "dotDamageAPModifier": 0.2
+    },
+    {
+      "spellName": "Pounce",
+      "ClassType": "Enemy",
+      "spellType": "Crowd Control",
+      "spellRange": "Melee",
+      "school": "Physical",
+      "description": "Leaps on you and stuns you.",
+      "cooldown": 5,
+      "manaCost": 0,
+      "attackPowerModifier": 0.7,
+      "crowdControlEffect": "Stun",
+      "crowdControlDuration": 1
+    },
+    {
+      "spellName": "Cheap Shot",
+      "ClassType": "Enemy",
+      "spellType": "Crowd Control",
+      "spellRange": "Melee",
+      "school": "Physical",
+      "description": "A sneaky blow that stuns.",
+      "cooldown": 5,
+      "manaCost": 0,
+      "attackPowerModifier": 0.6,
+      "crowdControlEffect": "Stun",
+      "crowdControlDuration": 1
+    },
+    {
+      "spellName": "Net",
+      "ClassType": "Enemy",
+      "spellType": "Crowd Control",
+      "spellRange": "Ranged",
+      "school": "Physical",
+      "description": "Throws a net that roots you.",
+      "cooldown": 4,
+      "manaCost": 0,
+      "attackPowerModifier": 0.2,
+      "crowdControlEffect": "Root",
+      "crowdControlDuration": 2
+    },
+    {
+      "spellName": "Entangling Roots",
+      "ClassType": "Enemy",
+      "spellType": "Crowd Control",
+      "spellRange": "Ranged",
+      "school": "Nature",
+      "description": "Roots grab your legs.",
+      "cooldown": 4,
+      "manaCost": 20,
+      "spellPowerModifier": 0.3,
+      "crowdControlEffect": "Entangling Roots",
+      "crowdControlDuration": 2
+    },
+    {
+      "spellName": "Hidden Trap",
+      "ClassType": "Enemy",
+      "spellType": "Crowd Control",
+      "spellRange": "Ranged",
+      "school": "Frost",
+      "description": "A hidden trap freezes you. Damage breaks it.",
+      "cooldown": 5,
+      "manaCost": 0,
+      "crowdControlEffect": "Freezing Trap",
+      "crowdControlDuration": 2
+    },
+    {
+      "spellName": "Poison Spit",
+      "ClassType": "Enemy",
+      "spellType": "Damage",
+      "spellRange": "Ranged",
+      "school": "Nature",
+      "description": "Spits poison.",
+      "cooldown": 3,
+      "manaCost": 0,
+      "spellPowerModifier": 0.4,
+      "isDamageOverTime": true,
+      "dotDamageDuration": 3,
+      "dotDamageSPModifier": 0.25
+    },
+    {
+      "spellName": "Weakening Curse",
+      "ClassType": "Enemy",
+      "spellType": "Crowd Control",
+      "spellRange": "Ranged",
+      "school": "Shadow",
+      "description": "Curses you so your weapon hits for half damage.",
+      "cooldown": 5,
+      "manaCost": 20,
+      "crowdControlEffect": "Disarm",
+      "crowdControlDuration": 3
+    },
+    {
+      "spellName": "Terrify",
+      "ClassType": "Enemy",
+      "spellType": "Crowd Control",
+      "spellRange": "Ranged",
+      "school": "Shadow",
+      "description": "Scares you into running away.",
+      "cooldown": 6,
+      "manaCost": 25,
+      "crowdControlEffect": "Fear",
+      "crowdControlDuration": 2
+    },
+    {
+      "spellName": "Silencing Shriek",
+      "ClassType": "Enemy",
+      "spellType": "Crowd Control",
+      "spellRange": "Ranged",
+      "school": "Shadow",
+      "description": "A shriek that silences your magic.",
+      "cooldown": 6,
+      "manaCost": 20,
+      "spellPowerModifier": 0.4,
+      "crowdControlEffect": "Silence",
+      "crowdControlDuration": 2
+    }
+  ],
+  "types": {
+    "Wolf": [
+      "Rend",
+      "Pounce"
+    ],
+    "Hyena": [
+      "Rend",
+      "Pounce"
+    ],
+    "Werewolf": [
+      "Rend",
+      "Pounce"
+    ],
+    "Lion": [
+      "Rend",
+      "Pounce"
+    ],
+    "Tiger": [
+      "Rend",
+      "Pounce"
+    ],
+    "Leopard": [
+      "Rend",
+      "Pounce"
+    ],
+    "Jaguar": [
+      "Rend",
+      "Pounce"
+    ],
+    "Cougar": [
+      "Rend",
+      "Pounce"
+    ],
+    "Bear": [
+      "Rend"
+    ],
+    "Komodo Dragon": [
+      "Rend"
+    ],
+    "Boar": [
+      "Rend"
+    ],
+    "Wolverine": [
+      "Rend"
+    ],
+    "Honey Badger": [
+      "Rend"
+    ],
+    "Tasmanian Devil": [
+      "Rend"
+    ],
+    "Bull": [
+      "Rend"
+    ],
+    "Ram": [
+      "Rend"
+    ],
+    "Crocodile": [
+      "Rend"
+    ],
+    "Alligator": [
+      "Rend"
+    ],
+    "Shark": [
+      "Rend"
+    ],
+    "Piranha": [
+      "Rend"
+    ],
+    "Orca": [
+      "Rend"
+    ],
+    "Baboon": [
+      "Rend"
+    ],
+    "Tarantula": [
+      "Net",
+      "Poison Spit"
+    ],
+    "Scorpion": [
+      "Poison Spit"
+    ],
+    "Cobra": [
+      "Poison Spit"
+    ],
+    "Rattlesnake": [
+      "Poison Spit"
+    ],
+    "Basilisk": [
+      "Poison Spit"
+    ],
+    "Serpent": [
+      "Poison Spit"
+    ],
+    "Naga": [
+      "Frostbolt",
+      "Frost Nova",
+      "Arcane Missiles"
+    ],
+    "Kraken": [
+      "Frostbolt",
+      "Net"
+    ],
+    "Skeleton": [
+      "Shadow Bolt",
+      "Weakening Curse"
+    ],
+    "Zombie": [
+      "Shadow Bolt",
+      "Weakening Curse"
+    ],
+    "Wraith": [
+      "Shadow Bolt",
+      "Weakening Curse"
+    ],
+    "Ghost": [
+      "Shadow Bolt",
+      "Weakening Curse"
+    ],
+    "Specter": [
+      "Shadow Bolt",
+      "Weakening Curse"
+    ],
+    "Vampire": [
+      "Shadow Bolt",
+      "Weakening Curse"
+    ],
+    "Banshee": [
+      "Silencing Shriek",
+      "Terrify"
+    ],
+    "Lich": [
+      "Shadow Bolt",
+      "Silencing Shriek",
+      "Terrify"
+    ],
+    "Wyvern": [
+      "Fireball"
+    ],
+    "Dragon": [
+      "Fireball"
+    ],
+    "Phoenix": [
+      "Fireball"
+    ],
+    "Emberling": [
+      "Fireball"
+    ],
+    "Demon": [
+      "Fireball",
+      "Terrify"
+    ],
+    "Imp": [
+      "Fireball",
+      "Terrify"
+    ],
+    "Djinn": [
+      "Arcane Missiles",
+      "Fireball"
+    ],
+    "Yeti": [
+      "Frostbolt"
+    ],
+    "Frostfang": [
+      "Frostbolt"
+    ],
+    "Goblin": [
+      "Cheap Shot"
+    ],
+    "Fairy": [
+      "Arcane Missiles",
+      "Self Heal"
+    ],
+    "Unicorn": [
+      "Self Heal"
+    ]
+  },
+  "classes": {
+    "Mage": [
+      "Frostbolt"
+    ],
+    "Shaman": [
+      "Lightning Strike"
+    ],
+    "Cleric": [
+      "Smite",
+      "Self Heal"
+    ],
+    "Necromancer": [
+      "Shadow Bolt",
+      "Weakening Curse"
+    ],
+    "Druid": [
+      "Entangling Roots"
+    ],
+    "Sorcerer": [
+      "Arcane Missiles"
+    ],
+    "Archer": [
+      "Hidden Trap"
+    ],
+    "Hunter": [
+      "Poison Spit",
+      "Hidden Trap"
+    ],
+    "Rogue": [
+      "Cheap Shot"
+    ],
+    "Assassin": [
+      "Rend",
+      "Cheap Shot"
+    ],
+    "Berserker": [
+      "Rend"
+    ],
+    "Paladin": [
+      "Self Heal"
+    ]
+  },
+  "modifiers": {
+    "Healing": [
+      "Self Heal"
+    ],
+    "Toxic": [
+      "Poison Spit"
+    ],
+    "Venomous": [
+      "Poison Spit"
+    ],
+    "Frozen": [
+      "Frost Nova"
+    ],
+    "Chilling": [
+      "Frost Nova"
+    ],
+    "Fiery": [
+      "Fireball"
+    ],
+    "Flaming": [
+      "Fireball"
+    ],
+    "Blazing": [
+      "Fireball"
+    ],
+    "Burning": [
+      "Fireball"
+    ],
+    "Cursed": [
+      "Weakening Curse"
+    ],
+    "Shocking": [
+      "Lightning Strike"
+    ],
+    "Stunning": [
+      "Cheap Shot"
+    ],
+    "Dazing": [
+      "Frostbolt"
+    ],
+    "Shadowed": [
+      "Shadow Bolt"
+    ],
+    "Haunting": [
+      "Terrify"
+    ]
+  }
+}

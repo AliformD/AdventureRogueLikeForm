@@ -77,6 +77,7 @@ namespace AdventureRogueLikeForm.Logic
                 DodgeChance = enemyClass is "Rogue" or "Assassin" or "Monk" ? 0.10 : 0.05,
             };
             EnemyAttributes.Apply(enemy, enemyType, prefix, suffix);
+            EnemySpellLibrary.Apply(enemy, enemyType, prefix, suffix);
             return enemy;
         }
 
@@ -256,6 +257,9 @@ namespace AdventureRogueLikeForm.Logic
 
         /// <summary>Extra effects the enemy's hits can apply (e.g. Toxic = poison).</summary>
         public List<EnemyOnHitEffect> OnHitEffects = new();
+
+        /// <summary>Spells this enemy can cast (see enemy_spells.json). Empty = basic attacks only.</summary>
+        public List<Spell> Spells = new();
 
         /// <summary>Resistance to a school in %, 0 if none.</summary>
         public int GetResistance(SpellSchool school)
