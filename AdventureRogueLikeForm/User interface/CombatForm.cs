@@ -931,18 +931,7 @@ namespace AdventureRogueLikeForm
             lblEnemyResource.Text = $"{_engine.EnemyCurrentResource} / 100";
             UpdateEffectBadges(flpEnemyEffects, _engine.EnemyEffects);
 
-            // Turn indicator
-            if (_engine.CombatActive)
-            {
-                lblTurnIndicator.Text = _playerInputEnabled ? $"CHOOSE YOUR MOVE\n{CombatInfo.DescribeTurnOrder(_engine)}"
-                    : _roundPlaying ? "ROUND IN PROGRESS…" : $"{enemy.Name.ToUpper()}'S TURN";
-                lblTurnIndicator.ForeColor = _playerInputEnabled ? COL_GOLD : COL_RED_LIGHT;
-            }
-            else
-            {
-                lblTurnIndicator.Text = "— COMBAT ENDED —";
-                lblTurnIndicator.ForeColor = COL_TEXT_DIM;
-            }
+            UpdateTurnIndicator();
 
             // Stats strip
             double hit = CombatStatScaler.Default.GetHitChance(player.Level, player.HitRating, enemy.Level);
@@ -955,6 +944,24 @@ namespace AdventureRogueLikeForm
 
             // Sync spell cooldown visuals
             UpdateSpellCooldowns();
+        }
+
+        /// <summary>The label between the cards: whose move it is, and who will act first.</summary>
+        private void UpdateTurnIndicator()
+        {
+            if (_engine.Player == null || _engine.Enemy == null) return;
+            var enemy = _engine.Enemy;
+            if (_engine.CombatActive)
+            {
+                lblTurnIndicator.Text = _playerInputEnabled ? $"CHOOSE YOUR MOVE\n{CombatInfo.DescribeTurnOrder(_engine)}"
+                    : _roundPlaying ? "ROUND IN PROGRESS…" : $"{enemy.Name.ToUpper()}'S TURN";
+                lblTurnIndicator.ForeColor = _playerInputEnabled ? COL_GOLD : COL_RED_LIGHT;
+            }
+            else
+            {
+                lblTurnIndicator.Text = "— COMBAT ENDED —";
+                lblTurnIndicator.ForeColor = COL_TEXT_DIM;
+            }
         }
 
         private void UpdateSpellCooldowns()
@@ -1071,6 +1078,7 @@ namespace AdventureRogueLikeForm
                 btn.Enabled = false; // reset; UpdateSpellCooldowns will enable ready ones
             if (enabled)
                 UpdateSpellCooldowns();
+            UpdateTurnIndicator();
         }
 
         private void LogMessage(string text, Color color)

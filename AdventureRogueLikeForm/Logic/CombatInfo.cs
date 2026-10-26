@@ -215,7 +215,7 @@ namespace AdventureRogueLikeForm.Logic
             string speeds = $"speed {yourSpeed:F0} vs {theirSpeed:F0}";
             return youFirst
                 ? $"▶ YOU ACT FIRST  ({speeds})"
-                : $"▶ {engine.Enemy.Name.ToUpper()} ACTS FIRST  ({speeds}). Priority moves and items still go first.";
+                : $"▶ {engine.Enemy.Name.ToUpper()} ACTS FIRST  ({speeds})\nPriority moves and items still go first.";
         }
     }
 }
