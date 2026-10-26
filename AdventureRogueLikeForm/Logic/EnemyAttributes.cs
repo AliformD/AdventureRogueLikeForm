@@ -126,6 +126,22 @@ namespace AdventureRogueLikeForm.Logic
         /// </summary>
         public static int SpeedForLevel(int level) => 11 + 2 * Math.Max(1, level);
 
+        // Phase 7E-4: a same-level normal enemy should take about 4 to 7 of your
+        // filler attacks to kill and take roughly half your HP if you trade blows.
+        // (Before this, a level 1 enemy had 60 HP and died in one or two hits.)
+
+        /// <summary>A normal enemy's max HP at this level, before type, prefix and tier changes.</summary>
+        public static int HpForLevel(int level) => HP_BASE + HP_PER_LEVEL * Math.Max(1, level);
+
+        /// <summary>A normal enemy's attack at this level.</summary>
+        public static int AttackForLevel(int level) => ATK_BASE + ATK_PER_LEVEL * Math.Max(1, level);
+
+        /// <summary>A normal enemy's defense at this level.</summary>
+        public static int DefenseForLevel(int level) => 5 + Math.Max(1, level);
+
+        private const int HP_BASE = 120, HP_PER_LEVEL = 18;
+        private const int ATK_BASE = 11, ATK_PER_LEVEL = 2;
+
         /// <summary>
         /// Enemy level, near your level: -1 (25%), same (45%), +1 (20%), +2 (10%).
         /// Elites and legendaries get +1 more.

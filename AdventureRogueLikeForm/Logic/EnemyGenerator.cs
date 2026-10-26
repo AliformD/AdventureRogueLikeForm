@@ -46,9 +46,9 @@ namespace AdventureRogueLikeForm.Logic
             //    Speed is on the same scale as the player's: around a typical class at
             //    that level, rolled between 85% and 105% of it.
             int level = EnemyScaling.RollLevel(worldLevel, tier, random);
-            int baseHP = 50 + 10 * level;
-            int baseAtk = 10 + 2 * level;
-            int baseDef = 5 + level;
+            int baseHP = EnemyScaling.HpForLevel(level);
+            int baseAtk = EnemyScaling.AttackForLevel(level);
+            int baseDef = EnemyScaling.DefenseForLevel(level);
             int baseSpd = (int)(EnemyScaling.SpeedForLevel(level) * (0.85 + random.NextDouble() * 0.20));
 
             // 6. Apply modifiers (if present)
