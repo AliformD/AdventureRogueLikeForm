@@ -5,7 +5,7 @@ using Newtonsoft.Json;
 
 namespace AdventureRogueLikeForm.Logic
 {
-    // Matches the schema of Gear.json exactly.
+    // All gear is made by LootGenerator. (The old hand-made Gear.json was removed in Phase 6D.)
     // Distinct from the legacy Gear class (Item.cs) which handles CSV-loaded items.
     public class StatEntry
     {
@@ -166,7 +166,7 @@ namespace AdventureRogueLikeForm.Logic
                     case "defense":       player.Armor            += v;  break;
 
                     // ── Conversion-based rating stats (raw rating, no multiplier) ─────
-                    // Gear.json values for these stats are raw rating contributions.
+                    // Values for these stats are raw rating contributions.
                     // CombatStatScaler converts them to final percentages during combat.
                     case "crit":
                     case "crit chance":   player.CritRating       += v;  break;
