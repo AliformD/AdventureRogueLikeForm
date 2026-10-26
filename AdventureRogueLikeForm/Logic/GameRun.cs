@@ -24,7 +24,7 @@ namespace AdventureRogueLikeForm.Logic
         /// </summary>
         public static readonly List<string> LockedClassCandidates = new List<string>
         {
-            "Hunter", "Priest"
+            "Hunter", "Priest", "Rogue", "Paladin"
         };
 
         /// <summary>Classes currently unlocked for selection. More are added by meta-progression.</summary>

@@ -18,6 +18,9 @@ namespace AdventureRogueLikeForm.Logic
     {
         private static Random _rng => GameRandom.Create("Loot:Table");
 
+        /// <summary>Chance that the final boss drops one extra Legendary piece.</summary>
+        public const double FinalBossLegendaryChance = 0.20;
+
         /// <summary>
         /// Generates loot after defeating an enemy.
         /// XP and gold are always awarded; items drop by chance based on enemy type.
@@ -85,11 +88,15 @@ namespace AdventureRogueLikeForm.Logic
             var result = new LootResult { XPGained = xp, GoldGained = gold };
             result.Materials = CraftingLibrary.RollDrops(false, true, GameRandom.Create("Loot:Materials"));
 
-            // Final boss guarantees 2–3 items
+            // Final boss guarantees 2–3 items, and the first one is always Epic or better
             int count = rng.Next(2, 4);
             var gen = new LootGenerator(rng);
             for (int i = 0; i < count; i++)
-                result.DroppedItems.Add(gen.Generate(player));
+                result.DroppedItems.Add(gen.Generate(player, i == 0 ? "Epic" : null));
+
+            // A small chance at one extra Legendary piece (the end-game chase)
+            if (rng.NextDouble() < FinalBossLegendaryChance)
+                result.DroppedItems.Add(gen.Generate(player, "Legendary"));
 
             return result;
         }

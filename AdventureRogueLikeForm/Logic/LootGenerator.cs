@@ -204,8 +204,9 @@ namespace AdventureRogueLikeForm.Logic
         /// Generates a single piece of random gear for the given player.
         /// </summary>
         /// <param name="player">The character receiving the loot (used for level and class).</param>
+        /// <param name="minimumRarity">If given (e.g. "Epic"), a lower roll is raised to this rarity.</param>
         /// <returns>A fully populated GearItem.</returns>
-        public GearItem Generate(Character player)
+        public GearItem Generate(Character player, string? minimumRarity = null)
         {
             DebugLogger.Log();
 
@@ -218,6 +219,9 @@ namespace AdventureRogueLikeForm.Logic
             // Early-game cap: levels 1–4 drop Common or Uncommon only
             if (gearLevel < 5)
                 rarity = CapRarityToUncommon(rarity);
+
+            if (minimumRarity != null && Array.IndexOf(Rarities, minimumRarity) > Array.IndexOf(Rarities, rarity))
+                rarity = minimumRarity;
 
             int rarityTier = Array.IndexOf(Rarities, rarity) + 1;
 
