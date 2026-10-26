@@ -22,9 +22,7 @@ namespace AdventureRogueLikeForm.Screens
         public event Action? OnOpenSettings;
         public event Action? OnToggleDevMode;
 
-        private Label _lblBiome = null!;
-        private Label _lblPlayer = null!;
-        private Label _lblKills = null!;
+        private HeroBar _heroBar = null!;
         private Button _btnRest = null!;
         private Button _btnDevMode = null!;
         private Panel _panel = null!;
@@ -40,20 +38,11 @@ namespace AdventureRogueLikeForm.Screens
 
             ScreenHelpers.AddTitle(pnl, "⚔  ADVENTURE ROGUE-LIKE", 20);
 
-            _lblBiome = UITheme.MakeLabel("Biome: —", 40, 130, 700, 35,
-                new Font("Segoe UI", 12f), UITheme.COL_GOLD, ContentAlignment.MiddleLeft);
-            pnl.Controls.Add(_lblBiome);
+            // Hero, bars, gold and run progress in one place (Phase 7C-5).
+            _heroBar = new HeroBar(compact: false) { Location = new Point(40, 135), Width = screenWidth - 80 };
+            pnl.Controls.Add(_heroBar);
 
-            _lblPlayer = UITheme.MakeLabel("— select class —", 60, 170, 880, 45,
-                new Font("Segoe UI", 12f), UITheme.COL_GOLD, ContentAlignment.MiddleLeft);
-            pnl.Controls.Add(_lblPlayer);
-
-            // Right of the player line (they used to overlap and cut each other off).
-            _lblKills = UITheme.MakeLabel("Kills this camp: 0/3", 960, 170, 700, 45,
-                new Font("Segoe UI", 16f, FontStyle.Italic), UITheme.COL_TEXT, ContentAlignment.MiddleLeft);
-            pnl.Controls.Add(_lblKills);
-
-            _btnDevMode = UITheme.MakeActionButton("Dev Mode: OFF", screenWidth - 220, 130, 180, 40,
+            _btnDevMode = UITheme.MakeActionButton("Dev Mode: OFF", screenWidth - 420, 80, 180, 40,
                 UITheme.COL_TEXT_DIM, UITheme.COL_PANEL2);
             _btnDevMode.Click += (s, e) => OnToggleDevMode?.Invoke();
             pnl.Controls.Add(_btnDevMode);
@@ -139,19 +128,7 @@ namespace AdventureRogueLikeForm.Screens
             DebugLogger.Log();
             if (run == null) return;
 
-            _lblBiome.Text = $"Biome: {run.CurrentBiome.Name}  |  World Boss {run.CurrentBiomeIndex + 1} of 3";
-
-            bool atCap = run.Player.MaxLevel > 0 && run.Player.Level >= run.Player.MaxLevel;
-            string xpText = atCap ? "MAX LEVEL" : $"XP {run.Player.XP}/{run.Player.XPToNextLevel}";
-            _lblPlayer.Text = $"{run.Player.Name}  ·  {run.Player.ClassType}  Lv.{run.Player.Level}" +
-                              $"  ·  HP {run.Player.Hp}/{run.Player.MaxHp}" +
-                              $"  ·  {xpText}" +
-                              $"  ·  {run.Player.ResourceName} {run.Player.Mana}/{run.Player.MaxMana}" +
-                              $"  ·  Gold {run.Player.GoldCoins}";
-
-            _lblKills.Text = run.CanRest
-                ? $"Camp ready  ✓ ({run.KillCounter} kills)"
-                : $"Kills until rest: {run.KillCounter}/3";
+            _heroBar.SetRun(run);
 
             _btnRest.Enabled = run.CanRest;
             _btnRest.ForeColor = run.CanRest ? UITheme.COL_HP_GREEN : UITheme.COL_TEXT_DIM;
