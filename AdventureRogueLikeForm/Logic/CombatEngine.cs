@@ -779,7 +779,8 @@ namespace AdventureRogueLikeForm.Logic
                 Caster = Player,
                 Target = Enemy,
                 Spell = spell,
-                IsPhysical = spell.SpellRange == "Melee",
+                // Melee attacks and weapon (Physical school) shots, like a Hunter's, are physical.
+                IsPhysical = spell.SpellRange == "Melee" || spell.School == SpellSchool.Physical,
                 CanMiss = spell.CanSpellMiss,
                 Engine = this
             };
@@ -2215,6 +2216,12 @@ namespace AdventureRogueLikeForm.Logic
 
                 case "AfterSuccessfulParryOrDodge":
                     return casterMemory.WasParriedLastTurn || casterMemory.WasDodgedLastTurn;
+
+                // Description holds an effect name on the caster, e.g. "Summon Beast" for Beast Stomp.
+                case "CasterHasStatus":
+                    var caster = casterIsPlayer ? PlayerEffects : EnemyEffects;
+                    return caster.Any(e => e.TurnsLeft > 0 &&
+                                           e.Name.Contains(condition.Description, StringComparison.OrdinalIgnoreCase));
 
                 case "AfterOwnCrit":
                     return casterMemory.CritLastTurn;
