@@ -716,12 +716,43 @@ namespace AdventureRogueLikeForm
 
         private bool _roundPlaying;
 
+        /// <summary>The HP values currently on screen, so each step can show what changed.</summary>
+        private CombatSnapshot? _shownSnapshot;
+
+        /// <summary>Phase 7D-1: shake, flash and floating numbers for one step of a round.</summary>
+        private void PlayBeatAnimations(CombatSnapshot before, CombatSnapshot after, List<LogEntry> entries)
+        {
+            int playerCount = 0, enemyCount = 0;
+            foreach (var fx in BeatEffects.For(before, after, entries))
+            {
+                var card = fx.OnPlayer ? pnlPlayer : pnlEnemy;
+                // Spread numbers out if one card gets more than one in the same step.
+                int offset = (fx.OnPlayer ? playerCount++ : enemyCount++) * 70;
+                switch (fx.Kind)
+                {
+                    case FxKind.Damage:
+                        CombatFx.FloatText(card, fx.Text, fx.Crit ? Color.FromArgb(255, 210, 60) : Color.FromArgb(255, 90, 80), fx.Crit, offset);
+                        CombatFx.Shake(card, fx.Crit ? 14 : 7);
+                        CombatFx.Flash(card, Color.FromArgb(110, 25, 25));
+                        break;
+                    case FxKind.Heal:
+                        CombatFx.FloatText(card, fx.Text, Color.FromArgb(90, 230, 120), false, offset);
+                        CombatFx.Flash(card, Color.FromArgb(20, 80, 40));
+                        break;
+                    case FxKind.Miss:
+                        CombatFx.FloatText(card, fx.Text, Color.FromArgb(190, 190, 200), false, offset);
+                        break;
+                }
+            }
+        }
+
         private void RunRound(PlayerAction action)
         {
             DebugLogger.Log();
             if (!_playerInputEnabled || !_engine.CombatActive) return;
 
             SetPlayerInputEnabled(false);
+            _shownSnapshot = _engine.TakeSnapshot(); // what the screen shows before the round
             var result = _engine.ExecuteRound(action);
 
             if (result.NotEnoughResource)
@@ -747,7 +778,10 @@ namespace AdventureRogueLikeForm
             void ShowNextBeat()
             {
                 var beat = result.Beats[beatIndex];
-                FlushLog(result.Log.GetRange(beat.LogStart, beat.LogCount));
+                var entries = result.Log.GetRange(beat.LogStart, beat.LogCount);
+                FlushLog(entries);
+                if (_shownSnapshot != null) PlayBeatAnimations(_shownSnapshot, beat.Snapshot, entries);
+                _shownSnapshot = beat.Snapshot;
                 UpdateBarsFromSnapshot(beat.Snapshot);
                 beatIndex++;
             }
@@ -1025,7 +1059,7 @@ namespace AdventureRogueLikeForm
             DebugLogger.Log();
             if (max <= 0) return;
             float pct = Math.Clamp((float)current / max, 0f, 1f);
-            fill.Width = (int)(track.Width * pct);
+            CombatFx.SlideWidth(fill, (int)(track.Width * pct)); // slide, don't jump
         }
 
         private void SetBarColor(Panel fill, int current, int max)
