@@ -11,7 +11,7 @@ namespace AdventureRogueLikeForm.Logic.Listeners
     /// </summary>
     public class ShamanLightningBoltListener : ICombatListener
     {
-        private readonly Random _rng = new();
+        private readonly Random _rng = GameRandom.Create("Combat:ShamanLightningBolt");
 
         public void OnEvent(CombatEventType eventType, CombatEvent evt)
         {

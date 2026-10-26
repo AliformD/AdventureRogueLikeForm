@@ -74,17 +74,31 @@ namespace AdventureRogueLikeForm.Logic
         public bool FinalBossDefeated { get; set; }
 
         public bool RunActive { get; set; }
-        
+
+        /// <summary>
+        /// The run's seed. Same seed plus same choices gives the same run. Share it so
+        /// two players can try the same run. Saved with the run.
+        /// </summary>
+        public string RunSeed { get; private set; } = string.Empty;
+
+        private int _savedStepIndex;
+
+        /// <summary>How many adventure steps the run has taken. Saved with the run.</summary>
+        public int AdventureStepIndex
+            => string.Equals(GameRandom.Seed, RunSeed, StringComparison.Ordinal) ? GameRandom.StepIndex : _savedStepIndex;
+
 
         // ── Factory ────────────────────────────────────────────────────────
         /// <summary>
         /// Creates and returns a new run for the given class.
         /// Picks 3 distinct random biomes and initialises the player character.
         /// </summary>
-        public static GameRun StartNewRun(string playerClass)
+        public static GameRun StartNewRun(string playerClass, string? seed = null)
         {
             DebugLogger.Log();
-            var rng    = new Random();
+            string runSeed = string.IsNullOrWhiteSpace(seed) ? RunRng.NewSeedText() : RunRng.Normalize(seed);
+            GameRandom.Begin(runSeed);
+            var rng    = GameRandom.Create("World:BiomePick");
             var pool   = new List<Biome>(BiomeDefinitions.All);
             var biomes = new Biome[3];
 
@@ -106,6 +120,7 @@ namespace AdventureRogueLikeForm.Logic
                 WorldBossesDefeated= 0,
                 FinalBossDefeated  = false,
                 RunActive          = true,
+                RunSeed            = runSeed,
             };
         }
 
@@ -121,9 +136,14 @@ namespace AdventureRogueLikeForm.Logic
             int totalKills,
             int worldBossesDefeated,
             bool finalBossDefeated,
-            bool runActive)
+            bool runActive,
+            string? runSeed = null,
+            int adventureStepIndex = 0)
         {
             DebugLogger.Log();
+            // Saves from before seeded runs have no seed, so they get a fresh one.
+            string seed = string.IsNullOrWhiteSpace(runSeed) ? RunRng.NewSeedText() : RunRng.Normalize(runSeed);
+            GameRandom.Begin(seed, adventureStepIndex);
             return new GameRun
             {
                 Player = player,
@@ -134,6 +154,8 @@ namespace AdventureRogueLikeForm.Logic
                 WorldBossesDefeated = worldBossesDefeated,
                 FinalBossDefeated = finalBossDefeated,
                 RunActive = runActive,
+                RunSeed = seed,
+                _savedStepIndex = adventureStepIndex,
             };
         }
 
@@ -241,7 +263,7 @@ namespace AdventureRogueLikeForm.Logic
         public static List<string> PickClassChoices(Random? rng = null)
         {
             DebugLogger.Log();
-            rng ??= new Random();
+            rng ??= GameRandom.Create("Menu:ClassChoices");
             var pool    = new List<string>(UnlockedClasses);
             DebugLogger.Log("Unlocked pool: " + string.Join(", ", UnlockedClasses));
            

@@ -14,7 +14,7 @@ namespace AdventureRogueLikeForm.Logic
 
     public static class LootTable
     {
-        private static readonly Random _rng = new Random();
+        private static Random _rng => GameRandom.Create("Loot:Table");
 
         /// <summary>
         /// Generates loot after defeating an enemy.

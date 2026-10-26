@@ -34,7 +34,7 @@ namespace AdventureRogueLikeForm.Logic
     /// </summary>
     public static class AdventureResolver
     {
-        private static readonly Random _rng = new Random();
+        private static Random _rng => GameRandom.Create("Adventure:Roll");
 
         // Cumulative weight thresholds (total = 100)
         private const int W_STANDARD  = 75;
@@ -47,6 +47,7 @@ namespace AdventureRogueLikeForm.Logic
         public static AdventureResult Resolve(int playerLevel, Biome biome, Character player, Random? rng = null)
         {
             DebugLogger.Log();
+            GameRandom.AdvanceStep();   // each Adventure click is one step of the seeded run
             rng ??= _rng;
             int roll = rng.Next(100);
 
