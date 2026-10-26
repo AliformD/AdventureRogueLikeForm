@@ -43,6 +43,8 @@ namespace AdventureRogueLikeForm
         private InventoryScreen _inventoryScreen = null!;
         private SpellBookScreen _spellBookScreen = null!;
         private TalentScreen _talentScreen = null!;
+        private CraftScreen _craftScreen = null!;
+        private Panel _pnlCraft = null!;
         private Panel _pnlTalents = null!;
         private StatsScreen _statsScreen = null!;
         private BossIntroScreen _bossIntroScreen = null!;
@@ -126,6 +128,7 @@ namespace AdventureRogueLikeForm
             }
             catch { _allSpells = new List<Spell>(); }
 
+            CraftingLibrary.Load(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Data", "recipes.json"));
             TalentLibrary.Load(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Data", "talents.json"));
             EnemySpellLibrary.Load(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Data", "enemy_spells.json"), _allSpells);
         }
@@ -266,6 +269,11 @@ namespace AdventureRogueLikeForm
                 _talentScreen.Show(_run);
                 ShowScreen(_pnlTalents);
             };
+            _restScreen.OnOpenCraft += () =>
+            {
+                _craftScreen.Show(_run);
+                ShowScreen(_pnlCraft);
+            };
             _restScreen.OnOpenShop += () =>
             {
                 _shopScreen.Show(_run, sellMode: false);
@@ -300,6 +308,11 @@ namespace AdventureRogueLikeForm
             _pnlTalents = _talentScreen.Build();
             _talentScreen.OnBack += () => ShowScreen(_pnlRest);
 
+            // ── Crafting ──────────────────────────────────────────────────
+            _craftScreen = new CraftScreen();
+            _pnlCraft = _craftScreen.Build();
+            _craftScreen.OnBack += () => ShowScreen(_pnlRest);
+
             // ── Stats ─────────────────────────────────────────────────────
             _statsScreen = new StatsScreen();
             _pnlStats = _statsScreen.Build();
@@ -330,7 +343,7 @@ namespace AdventureRogueLikeForm
             // ── Add all panels to form ────────────────────────────────────
             foreach (var p in new[] {
                 _pnlClassSelect, _pnlStartup, _pnlSaveSlots, _pnlMainMenu, _pnlPostCombat,
-                _pnlRest, _pnlInventory, _pnlSpellBook, _pnlTalents, _pnlStats, _pnlBossIntro,
+                _pnlRest, _pnlInventory, _pnlSpellBook, _pnlTalents, _pnlCraft, _pnlStats, _pnlBossIntro,
                 _pnlRunEnd, _pnlShop, _pnlSettings })
             {
                 p.Dock = DockStyle.Fill;

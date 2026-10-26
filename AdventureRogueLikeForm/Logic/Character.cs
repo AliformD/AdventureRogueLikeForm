@@ -15,6 +15,8 @@ namespace AdventureRogueLikeForm.Logic
         public int TalenPoints { get; set; }
         /// <summary>Talent id to ranks bought (see TalentLibrary). Their stat bonuses are already inside the stats above.</summary>
         public Dictionary<string, int> TalentRanks { get; set; } = new();
+        /// <summary>Crafting materials (name to count), kept apart from the bag. See CraftingLibrary.</summary>
+        public Dictionary<string, int> Materials { get; set; } = new();
         public int GoldCoins { get; set; }
         public int SilverCoins { get; set; }
         public int CopperCoins { get; set; }
