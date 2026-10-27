@@ -72,10 +72,11 @@ namespace AdventureRogueLikeForm.Screens
 
             pnl.Resize += (s, e) =>
             {
-                _pnlList.Width = pnl.Width - detailW - margin * 3;
-                _pnlList.Height = pnl.Height - 240;
-                _pnlDetail.Left = pnl.Width - detailW - margin;
-                _pnlDetail.Height = pnl.Height - 240;
+                // pnl's size is in real pixels; the fixed amounts are design units, so scale them.
+                _pnlList.Width = pnl.Width - UiFit.S(detailW + margin * 3);
+                _pnlList.Height = pnl.Height - UiFit.S(240);
+                _pnlDetail.Left = pnl.Width - UiFit.S(detailW + margin);
+                _pnlDetail.Height = pnl.Height - UiFit.S(240);
                 _sepInventory.Width = pnl.Width;
                 if (_currentRun != null) Refresh(_currentRun);
             };
@@ -95,7 +96,7 @@ namespace AdventureRogueLikeForm.Screens
         {
             DebugLogger.Log();
             _pnlList.SuspendLayout();
-            _pnlList.Controls.Clear();
+            UiFit.ClearAndDispose(_pnlList);
             if (run == null) { _pnlList.ResumeLayout(); return; }
 
             // Scrolling keeps its position offset, so build from the top.
@@ -145,7 +146,7 @@ namespace AdventureRogueLikeForm.Screens
         private void AddEmptySlotRow(Panel parent, ref int y, string slotName)
         {
             var row = ListRows.MakeRow(parent, y, UITheme.COL_BORDER);
-            int w = row.Width;
+            int w = UiFit.DesignWidthOf(row);
             row.Controls.Add(ListRows.Label("— empty —", 16, (int)(w * 0.45), new Font("Segoe UI", 14f, FontStyle.Italic), UITheme.COL_TEXT_DIM));
             row.Controls.Add(ListRows.Label(slotName, (int)(w * 0.47), (int)(w * 0.2), new Font("Segoe UI", 13f), UITheme.COL_TEXT_DIM));
             ListRows.Finish(parent, row, ref y);
@@ -156,7 +157,7 @@ namespace AdventureRogueLikeForm.Screens
             DebugLogger.Log();
             var rarity = UITheme.RarityColor(item.Rarity);
             var row = ListRows.MakeRow(parent, y, rarity);
-            int w = row.Width;
+            int w = UiFit.DesignWidthOf(row);
 
             var name = ListRows.Label(item.ItemName, 16, (int)(w * 0.45), new Font("Segoe UI", 14f, FontStyle.Bold), rarity, clickable: true);
             var slot = ListRows.Label($"{item.Slot}  ·  Lv {item.LevelRequired}", (int)(w * 0.47), (int)(w * 0.2),
@@ -214,7 +215,7 @@ namespace AdventureRogueLikeForm.Screens
             DebugLogger.Log();
             var potionColor = item.ItemType == ConsumableType.HealthPotion ? UITheme.COL_HP_GREEN : UITheme.COL_MANA_BLUE;
             var row = ListRows.MakeRow(parent, y, potionColor);
-            int w = row.Width;
+            int w = UiFit.DesignWidthOf(row);
 
             var name = ListRows.Label(item.DisplayName, 16, (int)(w * 0.45), new Font("Segoe UI", 14f, FontStyle.Bold), potionColor, clickable: true);
             string info = item.HealAmount > 0 ? $"+{item.HealAmount} HP" : $"+{item.ManaAmount} Mana";
@@ -252,9 +253,9 @@ namespace AdventureRogueLikeForm.Screens
 
         private void ShowConsumableDetail(ConsumableItem item)
         {
-            _pnlDetail.Controls.Clear();
+            UiFit.ClearAndDispose(_pnlDetail);
             int y = 12;
-            int w = _pnlDetail.Width > 0 ? _pnlDetail.Width : 340;
+            int w = _pnlDetail.Width > 0 ? UiFit.DesignWidthOf(_pnlDetail) : 340;
 
             var potionColor = item.ItemType == ConsumableType.HealthPotion ? UITheme.COL_HP_GREEN : UITheme.COL_MANA_BLUE;
 
@@ -265,7 +266,7 @@ namespace AdventureRogueLikeForm.Screens
                 BackColor = Color.Transparent, AutoSize = true, MaximumSize = new Size(w - 40, 0),
             };
             _pnlDetail.Controls.Add(lblName);
-            y += lblName.Height + 8;
+            y += UiFit.DesignHeightOf(lblName) + 8;
 
             _pnlDetail.Controls.Add(UITheme.MakeLabel(item.Description, 20, y, w - 40, 28,
                 new Font("Segoe UI", 11f, FontStyle.Italic), UITheme.COL_TEXT, ContentAlignment.TopLeft));
@@ -293,9 +294,9 @@ namespace AdventureRogueLikeForm.Screens
 
         private void ShowItemDetail(GameRun run, GearItem item)
         {
-            _pnlDetail.Controls.Clear();
+            UiFit.ClearAndDispose(_pnlDetail);
             int y = 12;
-            int w = _pnlDetail.Width > 0 ? _pnlDetail.Width : 340;
+            int w = _pnlDetail.Width > 0 ? UiFit.DesignWidthOf(_pnlDetail) : 340;
 
             var lblName = new Label
             {
@@ -305,7 +306,7 @@ namespace AdventureRogueLikeForm.Screens
                 MaximumSize = new Size(w - 20, 0),
             };
             _pnlDetail.Controls.Add(lblName);
-            y += lblName.Height + 8;
+            y += UiFit.DesignHeightOf(lblName) + 8;
 
             string materialSuffix = (!item.IsWeapon && !string.IsNullOrEmpty(item.Material)) ? $"  ·  {item.Material}" : "";
             _pnlDetail.Controls.Add(UITheme.MakeLabel($"{item.Rarity}  ·  {item.Slot}{materialSuffix}", 20, y, w - 20, 28,
@@ -384,7 +385,7 @@ namespace AdventureRogueLikeForm.Screens
                 BackColor = Color.Transparent, AutoSize = true, MaximumSize = new Size(w - 40, 0),
             };
             panel.Controls.Add(lblEquipName);
-            y += lblEquipName.Height + 6;
+            y += UiFit.DesignHeightOf(lblEquipName) + 6;
 
             var allStatNames = new System.Collections.Generic.HashSet<string>(StringComparer.OrdinalIgnoreCase);
             if (item.Armor > 0 || equipped.Armor > 0) allStatNames.Add("Armor");
@@ -422,8 +423,8 @@ namespace AdventureRogueLikeForm.Screens
 
         private void ResetDetailPanel()
         {
-            _pnlDetail.Controls.Clear();
-            var ph = UITheme.MakeLabel("Click an item\nto view details", 0, 20, _pnlDetail.Width, 120,
+            UiFit.ClearAndDispose(_pnlDetail);
+            var ph = UITheme.MakeLabel("Click an item\nto view details", 0, 20, UiFit.DesignWidthOf(_pnlDetail), 120,
                 new Font("Segoe UI", 14f, FontStyle.Italic), UITheme.COL_TEXT_DIM, ContentAlignment.TopCenter);
             _pnlDetail.Controls.Add(ph);
         }

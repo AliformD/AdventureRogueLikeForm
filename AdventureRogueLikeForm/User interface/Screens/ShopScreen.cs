@@ -85,7 +85,7 @@ namespace AdventureRogueLikeForm.Screens
         private void Refresh(GameRun run)
         {
             DebugLogger.Log();
-            _pnlItems.Controls.Clear();
+            UiFit.ClearAndDispose(_pnlItems);
             _pnlItems.AutoScrollPosition = Point.Empty;
             if (run == null) return;
 
@@ -172,7 +172,7 @@ namespace AdventureRogueLikeForm.Screens
         private void AddPotionRow(Panel parent, ref int y, GameRun run, ConsumableItem potion)
         {
             var row = ListRows.MakeRow(parent, y, PotionColor(potion));
-            int w = row.Width;
+            int w = UiFit.DesignWidthOf(row);
             var lblName = ListRows.Label(potion.ItemName, 16, (int)(w * 0.45), new Font("Segoe UI", 14f, FontStyle.Bold), PotionColor(potion), clickable: true);
             var lblPrice = ListRows.Label($"{potion.BuyPrice} gold", (int)(w * 0.47), (int)(w * 0.2), new Font("Segoe UI", 13f), UITheme.COL_GOLD);
             row.Controls.Add(lblName);
@@ -200,7 +200,7 @@ namespace AdventureRogueLikeForm.Screens
         {
             var rarity = UITheme.RarityColor(gear.Rarity);
             var row = ListRows.MakeRow(parent, y, rarity);
-            int w = row.Width;
+            int w = UiFit.DesignWidthOf(row);
             var lblName = ListRows.Label(gear.ItemName, 16, (int)(w * 0.40), new Font("Segoe UI", 14f, FontStyle.Bold), rarity);
             var lblSlot = ListRows.Label($"{gear.Slot}  ·  Lv {gear.LevelRequired}", (int)(w * 0.42), (int)(w * 0.17),
                 new Font("Segoe UI", 13f), gear.LevelRequired > run.Player.Level ? UITheme.COL_RED_LIGHT : UITheme.COL_TEXT_DIM);
@@ -232,7 +232,7 @@ namespace AdventureRogueLikeForm.Screens
         {
             var rarity = UITheme.RarityColor(gear.Rarity);
             var row = ListRows.MakeRow(parent, y, rarity);
-            int w = row.Width;
+            int w = UiFit.DesignWidthOf(row);
             var lblName = ListRows.Label(gear.ItemName, 16, (int)(w * 0.40), new Font("Segoe UI", 14f, FontStyle.Bold), rarity);
             var lblSlot = ListRows.Label($"{gear.Slot}  ·  Lv {gear.LevelRequired}", (int)(w * 0.42), (int)(w * 0.17),
                 new Font("Segoe UI", 13f), UITheme.COL_TEXT_DIM);
@@ -260,7 +260,7 @@ namespace AdventureRogueLikeForm.Screens
         private void AddSellConsumableRow(Panel parent, ref int y, GameRun run, ConsumableItem item)
         {
             var row = ListRows.MakeRow(parent, y, PotionColor(item));
-            int w = row.Width;
+            int w = UiFit.DesignWidthOf(row);
             int totalSellPrice = item.SellPrice * item.StackCount;
             row.Controls.Add(ListRows.Label(item.DisplayName, 16, (int)(w * 0.40), new Font("Segoe UI", 14f, FontStyle.Bold), PotionColor(item)));
             row.Controls.Add(ListRows.Label($"Sell: {item.SellPrice} gold each ({totalSellPrice} total)", (int)(w * 0.42), (int)(w * 0.40),
@@ -280,8 +280,8 @@ namespace AdventureRogueLikeForm.Screens
 
         private void ShowConsumableDetail(ConsumableItem item)
         {
-            _pnlDetail.Controls.Clear();
-            int y = 12, w = _pnlDetail.Width > 0 ? _pnlDetail.Width : 500;
+            UiFit.ClearAndDispose(_pnlDetail);
+            int y = 12, w = _pnlDetail.Width > 0 ? UiFit.DesignWidthOf(_pnlDetail) : 500;
 
             var potionColor = item.ItemType == ConsumableType.HealthPotion ? UITheme.COL_HP_GREEN : UITheme.COL_MANA_BLUE;
             var lblName = new Label
@@ -291,7 +291,7 @@ namespace AdventureRogueLikeForm.Screens
                 BackColor = Color.Transparent, AutoSize = true, MaximumSize = new Size(w - 40, 0),
             };
             _pnlDetail.Controls.Add(lblName);
-            y += lblName.Height + 8;
+            y += UiFit.DesignHeightOf(lblName) + 8;
 
             _pnlDetail.Controls.Add(UITheme.MakeLabel(item.Description, 20, y, w - 40, 28,
                 new Font("Segoe UI", 11f, FontStyle.Italic), UITheme.COL_TEXT, ContentAlignment.TopLeft));
@@ -326,8 +326,8 @@ namespace AdventureRogueLikeForm.Screens
 
         private void ShowGearDetail(GameRun run, GearItem item)
         {
-            _pnlDetail.Controls.Clear();
-            int y = 12, w = _pnlDetail.Width > 0 ? _pnlDetail.Width : 500;
+            UiFit.ClearAndDispose(_pnlDetail);
+            int y = 12, w = _pnlDetail.Width > 0 ? UiFit.DesignWidthOf(_pnlDetail) : 500;
 
             var lblName = new Label
             {
@@ -336,7 +336,7 @@ namespace AdventureRogueLikeForm.Screens
                 BackColor = Color.Transparent, AutoSize = true, MaximumSize = new Size(w - 40, 0),
             };
             _pnlDetail.Controls.Add(lblName);
-            y += lblName.Height + 8;
+            y += UiFit.DesignHeightOf(lblName) + 8;
 
             string materialSuffix = (!item.IsWeapon && !string.IsNullOrEmpty(item.Material)) ? $"  ·  {item.Material}" : "";
             _pnlDetail.Controls.Add(UITheme.MakeLabel($"{item.Rarity}  ·  {item.Slot}{materialSuffix}", 20, y, w - 40, 28,
@@ -405,7 +405,7 @@ namespace AdventureRogueLikeForm.Screens
                 BackColor = Color.Transparent, AutoSize = true, MaximumSize = new Size(w - 40, 0),
             };
             panel.Controls.Add(lblEquipName);
-            y += lblEquipName.Height + 6;
+            y += UiFit.DesignHeightOf(lblEquipName) + 6;
 
             var allStatNames = new System.Collections.Generic.HashSet<string>(StringComparer.OrdinalIgnoreCase);
             if (item.Armor > 0 || equipped.Armor > 0) allStatNames.Add("Armor");
@@ -455,8 +455,8 @@ namespace AdventureRogueLikeForm.Screens
             _pnlDetail.Controls.Add(new Label
             {
                 Name = "lblShopMsg", Text = msg,
-                Location = new Point(20, _pnlDetail.Height - 40),
-                Size = new Size(_pnlDetail.Width - 40, 30),
+                Location = new Point(20, UiFit.DesignHeightOf(_pnlDetail) - 40),
+                Size = new Size(UiFit.DesignWidthOf(_pnlDetail) - 40, 30),
                 Font = new Font("Segoe UI", 11f, FontStyle.Bold),
                 ForeColor = UITheme.COL_GOLD_LIGHT, BackColor = Color.Transparent,
                 TextAlign = ContentAlignment.MiddleCenter,
@@ -465,8 +465,8 @@ namespace AdventureRogueLikeForm.Screens
 
         private void ResetDetailPanel()
         {
-            _pnlDetail.Controls.Clear();
-            _pnlDetail.Controls.Add(UITheme.MakeLabel("Click an item\nto view details", 0, 20, _pnlDetail.Width, 120,
+            UiFit.ClearAndDispose(_pnlDetail);
+            _pnlDetail.Controls.Add(UITheme.MakeLabel("Click an item\nto view details", 0, 20, UiFit.DesignWidthOf(_pnlDetail), 120,
                 new Font("Segoe UI", 14f, FontStyle.Italic), UITheme.COL_TEXT_DIM, ContentAlignment.TopCenter));
         }
     }

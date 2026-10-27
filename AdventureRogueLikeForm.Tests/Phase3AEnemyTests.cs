@@ -217,7 +217,8 @@ public class Phase3AEnemyTests
     {
         var enemy = MakeEnemy();
         enemy.DodgeChance = 0.5;
-        var engine = StartFight(enemy, new List<Spell> { MakeSpell(range: "Melee", canMiss: true) }, new FixedRandom(0.0));
+        // One attack-table roll: 0.0-0.05 is a miss, then the 50% dodge slice.
+        var engine = StartFight(enemy, new List<Spell> { MakeSpell(range: "Melee", canMiss: true) }, new FixedRandom(0.2));
         Stun(engine);
 
         var result = engine.ExecuteRound(PlayerAction.Cast(0));

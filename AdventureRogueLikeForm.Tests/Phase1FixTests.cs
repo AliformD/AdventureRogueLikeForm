@@ -219,17 +219,20 @@ public class Phase1FixTests
         var player = MakePlayer();
         player.Block = 40;
         player.Strength = 20;
-        // First roll 0.5: the enemy doesn't miss. Then 0.0 rolls: no dodge/parry (player has none), block always succeeds.
-        var engine = StartFight(player, MakeEnemy(atk: 20), new SequenceRandom(0.5, 0.0));
+        // One attack-table roll (Classic): land it in the middle of the Block slice,
+        // which comes right after the 5% miss slice (player has no dodge or parry). Then 0.0 rolls.
+        double blockRoll = 0.05 + CombatEngine.GetBlockChance(player.Level, 40) / 2;
+        var engine = StartFight(player, MakeEnemy(atk: 20), new SequenceRandom(blockRoll, 0.0));
 
-        engine.ExecuteRound(PlayerAction.Wait());
+        var round = engine.ExecuteRound(PlayerAction.Wait());
 
         int raw = 20 - 5;   // Atk + lowest variance roll
         int blockValue = CombatEngine.GetBlockValue(40, 20);
         double armorMit = CombatStatScaler.Default.GetArmorMitigation(player.Level, 0);
         int expected = Math.Max(1, (int)((raw - blockValue) * (1.0 - armorMit)));
 
-        Assert.Equal(100 - expected, player.Hp);
+        // Check the hit itself (Wait also heals a little, so HP alone can't tell us).
+        Assert.Contains(round.Log, e => e.Text.Contains($"attacks for {expected} damage"));
     }
 
     [Fact]

@@ -43,8 +43,8 @@ namespace AdventureRogueLikeForm.Screens
 
             pnl.Resize += (s, e) =>
             {
-                _pnlStatsList.Width = pnl.Width - 120;
-                _pnlStatsList.Height = pnl.Height - 180;
+                _pnlStatsList.Width = pnl.Width - UiFit.S(120);
+                _pnlStatsList.Height = pnl.Height - UiFit.S(180);
                 _sepStats.Width = pnl.Width;
             };
 
@@ -59,7 +59,7 @@ namespace AdventureRogueLikeForm.Screens
         private void Refresh(GameRun run)
         {
             DebugLogger.Log();
-            _pnlStatsList.Controls.Clear();
+            UiFit.ClearAndDispose(_pnlStatsList);
             if (run?.Player == null) return;
             var p = run.Player;
             int y = 0;

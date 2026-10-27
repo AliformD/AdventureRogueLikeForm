@@ -59,7 +59,7 @@ namespace AdventureRogueLikeForm.Screens
         private void Refresh()
         {
             DebugLogger.Log();
-            _pnlList.Controls.Clear();
+            UiFit.ClearAndDispose(_pnlList);
             if (_run == null) return;
 
             var player = _run.Player;
