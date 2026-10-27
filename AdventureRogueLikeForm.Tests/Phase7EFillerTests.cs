@@ -15,8 +15,9 @@ public class Phase7EFillerTests
         => new[] { "Warrior", "Mage", "Rogue", "Monk", "Priest", "Shaman", "Hunter", "Warlock", "Paladin" }
             .Select(c => new object[] { c });
 
+    // Energy fillers cost 20 since Work Notes 12 (energy comes back 10 per turn, so they drain it).
     private static bool IsFiller(Spell s)
-        => s.Cooldown == 0 && (s.Damage ?? 0) > 0 && s.ResourceCost <= 15;
+        => s.Cooldown == 0 && (s.Damage ?? 0) > 0 && s.ResourceCost <= 20;
 
     [Theory]
     [MemberData(nameof(AllClasses))]
