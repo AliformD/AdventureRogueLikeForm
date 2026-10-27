@@ -725,6 +725,37 @@ namespace AdventureRogueLikeForm
             _ => fx.Crit ? SoundRole.PlayerCrit : SoundRole.PlayerHit,
         };
 
+        /// <summary>
+        /// Plays the sound for one step: the hit's own sound (fire, sword, claw...) for damage,
+        /// with the crit sound on top for a crit. Falls back to the plain hit sound if a file is missing.
+        /// </summary>
+        private static void PlayStepSound(BeatFx fx, HitKind? hit)
+        {
+            var audio = AudioManager.Instance;
+            if (fx.Kind == FxKind.Damage && hit.HasValue)
+            {
+                var role = HitSounds.SoundFor(hit.Value);
+                audio.PlaySound(audio.HasSound(role) ? role : SoundFor(fx));
+                if (fx.Crit) audio.PlaySound(fx.OnPlayer ? SoundRole.PlayerHitByCrit : SoundRole.PlayerCrit);
+                return;
+            }
+            audio.PlaySound(SoundFor(fx));
+        }
+
+        /// <summary>Floating damage numbers take the colour of the school that hit (red for physical).</summary>
+        private static Color DamageColor(HitKind? hit) => hit switch
+        {
+            HitKind.Fire                      => Color.FromArgb(255, 130, 40),
+            HitKind.Frost or HitKind.Water    => Color.FromArgb(110, 190, 255),
+            HitKind.Nature                    => Color.FromArgb(120, 220, 80),
+            HitKind.Poison                    => Color.FromArgb(150, 230, 60),
+            HitKind.Lightning                 => Color.FromArgb(140, 200, 255),
+            HitKind.Shadow or HitKind.Curse   => Color.FromArgb(180, 110, 240),
+            HitKind.Holy                      => Color.FromArgb(255, 240, 140),
+            HitKind.Arcane                    => Color.FromArgb(240, 120, 240),
+            _                                 => Color.FromArgb(255, 90, 80),
+        };
+
         /// <summary>Border art for the current enemy (family pattern and elite/boss frame).</summary>
         private EnemyFrameStyle? _enemyFrame;
 
@@ -736,9 +767,13 @@ namespace AdventureRogueLikeForm
         {
             int playerCount = 0, enemyCount = 0;
             var effects = BeatEffects.For(before, after, entries);
+            // What hit (fire, frost, sword, dagger...), for its own sound and number colour (Work Notes 6).
+            HitKind? hit = _engine.Player != null && _engine.Enemy != null
+                ? HitSounds.FromLog(entries, _engine.Player, _engine.PlayerLoadout, _engine.Enemy)
+                : null;
             // One sound per step, in time with what you see (Phase 7D-3).
             if (effects.Count > 0 && AudioManager.IsInitialized)
-                AudioManager.Instance.PlaySound(SoundFor(effects[0]));
+                PlayStepSound(effects[0], hit);
             foreach (var fx in effects)
             {
                 var card = fx.OnPlayer ? pnlPlayer : pnlEnemy;
@@ -747,7 +782,7 @@ namespace AdventureRogueLikeForm
                 switch (fx.Kind)
                 {
                     case FxKind.Damage:
-                        CombatFx.FloatText(card, fx.Text, fx.Crit ? Color.FromArgb(255, 210, 60) : Color.FromArgb(255, 90, 80), fx.Crit, offset);
+                        CombatFx.FloatText(card, fx.Text, fx.Crit ? Color.FromArgb(255, 210, 60) : DamageColor(hit), fx.Crit, offset);
                         CombatFx.Shake(card, fx.Crit ? 14 : 7);
                         CombatFx.Flash(card, Color.FromArgb(110, 25, 25));
                         break;
