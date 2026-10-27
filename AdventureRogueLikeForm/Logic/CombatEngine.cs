@@ -916,8 +916,8 @@ namespace AdventureRogueLikeForm.Logic
                     // Resistances: e.g. a Dragon is immune to Fire, a Yeti resists Frost.
                     dmg = ApplyEnemyResistance(dmg, spell.School, result.Log, spell.SpellName);
 
-                    // Disarmed: weapon (Physical) attacks deal half damage.
-                    if (spell.School == SpellSchool.Physical && HasCc(PlayerEffects, CcFamily.Disarm))
+                    // Disarmed: weapon attacks deal half damage. Unarmed attacks (Monk) and spells don't care.
+                    if (spell.UsesWeapon && HasCc(PlayerEffects, CcFamily.Disarm))
                     {
                         dmg = Math.Max(1, dmg / 2);
                         result.Log.Add(new LogEntry("     → You are disarmed — half damage.", LogLevel.CC));
@@ -1318,8 +1318,8 @@ namespace AdventureRogueLikeForm.Logic
             if (EnemyCurrentResource < spell.ResourceCost) return false;
 
             if (spell.IsMeleeAttack && IsRooted(EnemyEffects)) return false;                         // rooted: can't reach you
-            if (spell.School != SpellSchool.Physical && HasCc(EnemyEffects, CcFamily.Silence)) return false;
-            if (IsLockedOut(EnemyEffects, spell.School)) return false;                             // interrupted school
+            if (spell.IsSpellCast && HasCc(EnemyEffects, CcFamily.Silence)) return false;          // silence: spells only
+            if (spell.IsSpellCast && IsLockedOut(EnemyEffects, spell.School)) return false;       // interrupted school
             return true;
         }
 
@@ -1628,9 +1628,10 @@ namespace AdventureRogueLikeForm.Logic
                                 CrowdControl.GetFamily(e.Name) == CcFamily.Interrupt &&
                                 e.LockedSchool == school);
 
-        /// <summary>Disarm only hurts enemies that use weapons, not casters.</summary>
+        /// <summary>Disarm only hurts enemies that use weapons: not casters, and not Monks (they fight unarmed).</summary>
         private bool IsEnemyDisarmed()
-            => !Enemy.IsCaster && HasCc(EnemyEffects, CcFamily.Disarm);
+            => !Enemy.IsCaster && !string.Equals(Enemy.Class, "Monk", StringComparison.OrdinalIgnoreCase) &&
+               HasCc(EnemyEffects, CcFamily.Disarm);
 
         /// <summary>
         /// Why a CC stops the player from casting this spell, or null if it doesn't.
@@ -1640,9 +1641,11 @@ namespace AdventureRogueLikeForm.Logic
         {
             if (spell.IsMeleeAttack && IsRooted(PlayerEffects))
                 return $"You are {RootWord(PlayerEffects)} and can't reach {Enemy.Name} with {spell.SpellName}.";
-            if (spell.School != SpellSchool.Physical && HasCc(PlayerEffects, CcFamily.Silence))
+            // Silence and interrupts only stop cast spells. Weapon strikes, Monk punches
+            // and kicks and other physical abilities still work.
+            if (spell.IsSpellCast && HasCc(PlayerEffects, CcFamily.Silence))
                 return $"You are silenced and can't cast {spell.SpellName}.";
-            if (IsLockedOut(PlayerEffects, spell.School))
+            if (spell.IsSpellCast && IsLockedOut(PlayerEffects, spell.School))
                 return $"You are locked out of {spell.School} spells and can't cast {spell.SpellName}.";
             return null;
         }
