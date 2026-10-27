@@ -1,18 +1,22 @@
-using System.Text;
+using System.Globalization;
 using AdventureRogueLikeForm.Logic;
+using ClosedXML.Excel;
 using Xunit;
 
 namespace AdventureRogueLikeForm.Tests;
 
 /// <summary>
-/// The spell spreadsheets in docs/spells/ (spell_sheet.csv and spell_summary.csv).
+/// The spell spreadsheet docs/spells/spell_sheet.xlsx (a "Summary" tab and a "Spells" tab).
 ///
-/// They are made from spells.json. These tests fail when the saved files no longer match
-/// the spells, so the sheets can't quietly go out of date. To refresh them after changing
-/// spells, run:   UPDATE_SPELL_SHEET=1 dotnet test --filter SpellCatalogTests
+/// It is made from spells.json. This test fails when the saved file no longer matches the
+/// spells, so the sheet can't quietly go out of date. To refresh it after changing spells, run:
+///   UPDATE_SPELL_SHEET=1 dotnet test --filter SpellCatalogTests
 /// </summary>
 public class SpellCatalogTests
 {
+    private const string FileName = "spell_sheet.xlsx";
+    private const string Refresh = "Run: UPDATE_SPELL_SHEET=1 dotnet test --filter SpellCatalogTests";
+
     private static string DocsFolder()
     {
         var dir = new DirectoryInfo(AppContext.BaseDirectory);
@@ -22,41 +26,90 @@ public class SpellCatalogTests
         return Path.Combine(dir!.FullName, "docs", "spells");
     }
 
-    // Git may change line endings on checkout, and ReadAllText drops the byte order mark, so ignore both.
-    private static string Plain(string text) => text.TrimStart('\uFEFF').Replace("\r\n", "\n");
-
-    private static void CheckFile(string fileName, string expected)
+    private static void Fill(IXLWorksheet sheet, (string[] Header, List<string[]> Rows) table)
     {
-        string path = Path.Combine(DocsFolder(), fileName);
-        if (Environment.GetEnvironmentVariable("UPDATE_SPELL_SHEET") == "1")
-        {
-            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-            File.WriteAllText(path, expected, new UTF8Encoding(false)); // the BOM is already in the text
-            return;
-        }
-        Assert.True(File.Exists(path), $"{fileName} is missing. Run: UPDATE_SPELL_SHEET=1 dotnet test --filter SpellCatalogTests");
-        // ReadAllText drops the byte order mark when it reads, so compare without it.
-        Assert.True(Plain(File.ReadAllText(path)) == Plain(expected),
-            $"docs/spells/{fileName} is out of date. Run: UPDATE_SPELL_SHEET=1 dotnet test --filter SpellCatalogTests");
+        for (int c = 0; c < table.Header.Length; c++)
+            sheet.Cell(1, c + 1).Value = table.Header[c];
+        for (int r = 0; r < table.Rows.Count; r++)
+            for (int c = 0; c < table.Rows[r].Length; c++)
+            {
+                string text = table.Rows[r][c];
+                var cell = sheet.Cell(r + 2, c + 1);
+                // Numbers go in as real numbers so Excel can sum, average and sort them.
+                if (text.Length > 0 && double.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out double n))
+                    cell.Value = n;
+                else
+                    cell.Value = text;
+            }
+
+        var header = sheet.Row(1);
+        header.Style.Font.Bold = true;
+        header.Style.Fill.BackgroundColor = XLColor.FromHtml("#E8D9B0");
+        sheet.SheetView.FreezeRows(1);
+        sheet.Range(1, 1, Math.Max(2, table.Rows.Count + 1), table.Header.Length).SetAutoFilter();
+        sheet.Columns().AdjustToContents(1, 60);
+        foreach (var col in sheet.ColumnsUsed()) if (col.Width > 60) col.Width = 60;
+    }
+
+    private static XLWorkbook Build(IEnumerable<Spell> spells)
+    {
+        var book = new XLWorkbook();
+        var spellList = spells.ToList();
+        Fill(book.AddWorksheet("Summary"), SpellCatalog.SummaryTable(spellList));
+        Fill(book.AddWorksheet("Spells"), SpellCatalog.SheetTable(spellList));
+        return book;
+    }
+
+    /// <summary>What a cell shows, so numbers read the same whichever way they were stored.</summary>
+    private static string Shown(IXLCell cell)
+        => cell.DataType == XLDataType.Number
+            ? cell.GetDouble().ToString("0.##", CultureInfo.InvariantCulture)
+            : cell.GetString();
+
+    private static void AssertSame(IXLWorksheet saved, (string[] Header, List<string[]> Rows) expected)
+    {
+        string name = saved.Name;
+        Assert.True(saved.LastRowUsed()?.RowNumber() == expected.Rows.Count + 1
+                    && saved.LastColumnUsed()?.ColumnNumber() == expected.Header.Length,
+                    $"docs/spells/{FileName} (tab {name}) is out of date. {Refresh}");
+        for (int c = 0; c < expected.Header.Length; c++)
+            Assert.True(Shown(saved.Cell(1, c + 1)) == expected.Header[c], $"Tab {name} header is out of date. {Refresh}");
+        for (int r = 0; r < expected.Rows.Count; r++)
+            for (int c = 0; c < expected.Header.Length; c++)
+                Assert.True(Shown(saved.Cell(r + 2, c + 1)) == expected.Rows[r][c],
+                    $"docs/spells/{FileName} (tab {name}, row {r + 2}, {expected.Header[c]}) is out of date. {Refresh}");
     }
 
     [Fact]
-    public void SpellSheet_IsUpToDate() => CheckFile("spell_sheet.csv", SpellCatalog.BuildSheet(FightSimulator.LoadGameData()));
+    public void SpellSheetFile_IsUpToDate()
+    {
+        var spells = FightSimulator.LoadGameData().ToList();
+        string path = Path.Combine(DocsFolder(), FileName);
+        if (Environment.GetEnvironmentVariable("UPDATE_SPELL_SHEET") == "1")
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+            using var book = Build(spells);
+            book.SaveAs(path);
+            return;
+        }
+        Assert.True(File.Exists(path), $"{FileName} is missing. {Refresh}");
+        using var saved = new XLWorkbook(path);
+        AssertSame(saved.Worksheet("Summary"), SpellCatalog.SummaryTable(spells));
+        AssertSame(saved.Worksheet("Spells"), SpellCatalog.SheetTable(spells));
+    }
 
     [Fact]
-    public void SpellSummary_IsUpToDate() => CheckFile("spell_summary.csv", SpellCatalog.BuildSummary(FightSimulator.LoadGameData()));
-
-    [Fact]
-    public void Sheet_HasOneRowPerSpell_AndQuotesCommas()
+    public void Sheet_HasOneRowPerSpell()
     {
         var spells = new List<Spell>
         {
             new() { SpellName = "Big, Bad \"Bolt\"", SpellClass = "Mage", SpellType = "Damage", SpellRange = "Ranged", Description = "a, b", Cooldown = 3, ManaCost = 20, Damage = 10 },
             new() { SpellName = "Mend", SpellClass = "Priest", SpellType = "Heal", SpellRange = "Self", Cooldown = 1, ManaCost = 10, HealAmount = 30 },
         };
-        var lines = SpellCatalog.BuildSheet(spells).TrimEnd().Split("\r\n");
-        Assert.Equal(3, lines.Length); // header + 2 spells
-        Assert.Contains("\"Big, Bad \"\"Bolt\"\"\"", lines[1]);
+        var table = SpellCatalog.SheetTable(spells);
+        Assert.Equal(2, table.Rows.Count);
+        Assert.Equal("Big, Bad \"Bolt\"", table.Rows[0][1]);
+        Assert.Equal(table.Header.Length, table.Rows[0].Length);
     }
 
     [Fact]
@@ -67,10 +120,11 @@ public class SpellCatalogTests
             new() { SpellName = "A", SpellClass = "Mage", SpellType = "Damage", SpellRange = "Ranged", Cooldown = 2, ManaCost = 10, IsDamageOverTime = true, DotDamage = 5, DotDamageDuration = 3 },
             new() { SpellName = "B", SpellClass = "Mage", SpellType = "Heal", SpellRange = "Self", Cooldown = 4, ManaCost = 20, HealAmount = 5 },
         };
-        var lines = SpellCatalog.BuildSummary(spells).TrimEnd().Split("\r\n");
-        Assert.Equal(3, lines.Length); // header + Mage + ALL CLASSES
-        Assert.StartsWith("Mage,", lines[1].TrimStart('﻿'));
-        Assert.Contains(",3,", lines[1] + ","); // average cooldown (2+4)/2
-        Assert.StartsWith("ALL CLASSES", lines[2]);
+        var (header, rows) = SpellCatalog.SummaryTable(spells);
+        Assert.Equal(2, rows.Count); // Mage + ALL CLASSES
+        Assert.Equal("Mage", rows[0][0]);
+        Assert.Equal("3", rows[0][Array.IndexOf(header, "Average Cooldown")]); // (2+4)/2
+        Assert.Equal("1", rows[0][Array.IndexOf(header, "With DoT")]);
+        Assert.Equal("ALL CLASSES", rows[1][0]);
     }
 }

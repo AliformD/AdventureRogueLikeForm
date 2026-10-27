@@ -2,12 +2,11 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
-using System.Text;
 
 namespace AdventureRogueLikeForm.Logic
 {
     /// <summary>
-    /// Turns the game's spell list into spreadsheet files (CSV, opens in Excel or Google Sheets).
+    /// Turns the game's spell list into tables for the spell spreadsheet (docs/spells/spell_sheet.xlsx).
     /// One row per spell with every attribute, plus a summary with counts and averages per class.
     /// No UI code here, so it can be tested.
     /// </summary>
@@ -35,23 +34,18 @@ namespace AdventureRogueLikeForm.Logic
         };
 
         /// <summary>The "Spells" sheet: one row per spell, sorted by class then unlock level then name.</summary>
-        public static string BuildSheet(IEnumerable<Spell> spells)
-        {
-            var rows = new List<string[]>();
-            foreach (var s in Sorted(spells))
-                rows.Add(SheetRow(s));
-            return ToCsv(SheetColumns, rows);
-        }
+        public static (string[] Header, List<string[]> Rows) SheetTable(IEnumerable<Spell> spells)
+            => (SheetColumns, Sorted(spells).Select(SheetRow).ToList());
 
         /// <summary>The "Summary" sheet: how many spells each class has and averages, with a totals row.</summary>
-        public static string BuildSummary(IEnumerable<Spell> spells)
+        public static (string[] Header, List<string[]> Rows) SummaryTable(IEnumerable<Spell> spells)
         {
             var all = Sorted(spells);
             var rows = new List<string[]>();
             foreach (var group in all.GroupBy(s => s.SpellClass).OrderBy(g => g.Key, StringComparer.Ordinal))
                 rows.Add(SummaryRow(group.Key, group.ToList()));
             rows.Add(SummaryRow("ALL CLASSES", all));
-            return ToCsv(SummaryColumns, rows);
+            return (SummaryColumns, rows);
         }
 
         private static List<Spell> Sorted(IEnumerable<Spell> spells)
@@ -132,28 +126,5 @@ namespace AdventureRogueLikeForm.Logic
         private static string Num(double v) => v.ToString("0.##", CultureInfo.InvariantCulture);
         private static string Num(float? v) => v.HasValue ? Num((double)v.Value) : "";
         private static string Num(double? v) => v.HasValue ? Num(v.Value) : "";
-
-        // ── CSV ─────────────────────────────────────────────────────────────
-        // A byte order mark at the front makes Excel read the file as UTF-8, so
-        // characters like "—" and "×" in descriptions don't turn into garbage.
-        private const char ByteOrderMark = '﻿';
-
-        private static string ToCsv(string[] header, List<string[]> rows)
-        {
-            var sb = new StringBuilder();
-            sb.Append(ByteOrderMark);
-            sb.Append(string.Join(",", header.Select(Quote))).Append("\r\n");
-            foreach (var row in rows)
-                sb.Append(string.Join(",", row.Select(Quote))).Append("\r\n");
-            return sb.ToString();
-        }
-
-        private static string Quote(string field)
-        {
-            field ??= "";
-            return field.IndexOfAny(new[] { ',', '"', '\r', '\n' }) >= 0
-                ? "\"" + field.Replace("\"", "\"\"") + "\""
-                : field;
-        }
     }
 }
