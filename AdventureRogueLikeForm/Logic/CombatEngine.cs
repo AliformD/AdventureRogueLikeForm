@@ -259,8 +259,18 @@ namespace AdventureRogueLikeForm.Logic
         private const int EnemyAtkVarianceMin = -5;
         private const int EnemyAtkVarianceMax = 10;
         private const int EnemyResourceRegenPerTurn = 20;
-        private const int PlayerManaRegenOnWait = 30;
-        private const int EnergyRegenPerTurn = 25;
+        // ── Standard resource regen (Work Notes 12) ──────────────────────
+        // Same for every class, so costs can be balanced against one number.
+        // Energy and Focus are spent in bursts and come back slowly, like WoW.
+        /// <summary>Energy and Focus gained each turn (max is usually 100).</summary>
+        internal const int EnergyRegenPerTurn = 10;
+        /// <summary>Mana gained each turn: 3% of max mana (plus a Spirit bonus).</summary>
+        internal const double ManaRegenPercentPerTurn = 0.03;
+        // Waiting costs your turn but gives back a good chunk of health and resource.
+        internal const double WaitHealPercent = 0.10;
+        internal const int WaitEnergy = 35;
+        internal const double WaitManaPercent = 0.15;
+        internal const int WaitAnger = 20;
 
         // ── Stat scaler (shared default instance) ────────────────────────
         private static readonly CombatStatScaler _scaler = CombatStatScaler.Default;
@@ -1126,22 +1136,34 @@ namespace AdventureRogueLikeForm.Logic
 
         private void PerformPlayerWait(CombatActionResult result)
         {
-            // Warriors (Anger) generate anger by being hit, not by waiting.
-            // Energy users get flat energy regen instead of the generic mana regen on wait.
-            if (Player.ResourceType == ResourceType.Anger)
+            // Waiting gives up your turn but restores some health and some resource.
+            int healed = Math.Min(Player.MaxHp - Player.Hp, Math.Max(1, (int)(Player.MaxHp * WaitHealPercent)));
+            Player.Hp += Math.Max(0, healed);
+
+            int before = Player.Mana;
+            int gain = Player.ResourceType switch
             {
-                result.Log.Add(new LogEntry("  ⏸  You wait and brace for impact.", LogLevel.Dim));
-            }
-            else
-            {
-                int waitRegen = Player.ResourceType == ResourceType.Energy
-                    ? EnergyRegenPerTurn
-                    : PlayerManaRegenOnWait;
-                Player.Mana = Math.Min(Player.MaxMana, Player.Mana + waitRegen);
-                result.Log.Add(new LogEntry(
-                    $"  ⏸  You wait and regenerate {waitRegen} {Player.ResourceName.ToLower()}.", LogLevel.Resource));
-            }
+                ResourceType.Anger => WaitAnger,                                   // you brace and get angry
+                ResourceType.Energy or ResourceType.Focus => WaitEnergy,
+                _ => Math.Max(1, (int)(Player.MaxMana * WaitManaPercent)),
+            };
+            Player.Mana = Math.Min(Player.MaxMana, Player.Mana + gain);
+            result.Log.Add(new LogEntry(
+                $"  ⏸  You wait and catch your breath: +{healed} HP, +{Player.Mana - before} {Player.ResourceName.ToLower()}.",
+                LogLevel.Resource));
         }
+
+        /// <summary>
+        /// Resource gained each turn, the same rule for every class:
+        /// Anger 0 (it comes from hitting and being hit), Energy and Focus a flat
+        /// <see cref="EnergyRegenPerTurn"/>, Mana <see cref="ManaRegenPercentPerTurn"/> of max plus Spirit.
+        /// </summary>
+        internal static int GetPassiveResourceRegen(Character player, int spiritBonus) => player.ResourceType switch
+        {
+            ResourceType.Anger => 0,
+            ResourceType.Energy or ResourceType.Focus => EnergyRegenPerTurn,
+            _ => Math.Max(1, (int)Math.Round(player.MaxMana * ManaRegenPercentPerTurn)) + spiritBonus,
+        };
 
         private void PerformPlayerConsumable(ConsumableItem item, CombatActionResult result)
         {
@@ -1817,15 +1839,7 @@ namespace AdventureRogueLikeForm.Logic
             }
 
             int spiritBonus = (Player.Spirit / 6) * 3;
-            // Warriors (Anger) generate anger by being hit, not from passive regen.
-            // Energy users (Monk, Rogue) get flat 25/turn — no spirit bonus.
-            int effectiveManaRegen;
-            if (Player.ResourceType == ResourceType.Anger)
-                effectiveManaRegen = 0;
-            else if (Player.ResourceType == ResourceType.Energy)
-                effectiveManaRegen = EnergyRegenPerTurn;
-            else
-                effectiveManaRegen = Player.ManaRegen + spiritBonus;
+            int effectiveManaRegen = GetPassiveResourceRegen(Player, spiritBonus);
             int effectiveHpRegen = Player.HpRegen + spiritBonus;
 
             if (effectiveManaRegen > 0 && Player.Mana < Player.MaxMana)
