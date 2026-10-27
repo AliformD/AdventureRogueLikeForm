@@ -34,8 +34,10 @@ namespace AdventureRogueLikeForm.Logic
 
         // Modern WoW stats we dropped for a Classic-style stat list. Old gear that has them
         // still loads, but they no longer do anything and no new gear rolls them.
+        // Leech is also kept off new gear: it now comes only from classes, talents and
+        // abilities that are built around it (Warlock), not from random loot.
         private static readonly HashSet<string> RetiredStats = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
-            { "Versatility", "Mastery" };
+            { "Versatility", "Mastery", "Leech" };
 
         // Armor bonus per level by material: Cloth +1, Leather +2, Chainmail +4, Plate +6
         private static readonly Dictionary<string, int> ArmorPerLevel = new Dictionary<string, int>
