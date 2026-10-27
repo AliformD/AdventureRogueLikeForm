@@ -22,6 +22,9 @@ public class SpellCatalogTests
         return Path.Combine(dir!.FullName, "docs", "spells");
     }
 
+    // Git may change line endings on checkout, and ReadAllText drops the byte order mark, so ignore both.
+    private static string Plain(string text) => text.TrimStart('\uFEFF').Replace("\r\n", "\n");
+
     private static void CheckFile(string fileName, string expected)
     {
         string path = Path.Combine(DocsFolder(), fileName);
@@ -33,7 +36,7 @@ public class SpellCatalogTests
         }
         Assert.True(File.Exists(path), $"{fileName} is missing. Run: UPDATE_SPELL_SHEET=1 dotnet test --filter SpellCatalogTests");
         // ReadAllText drops the byte order mark when it reads, so compare without it.
-        Assert.True(File.ReadAllText(path).TrimStart('\uFEFF') == expected.TrimStart('\uFEFF'),
+        Assert.True(Plain(File.ReadAllText(path)) == Plain(expected),
             $"docs/spells/{fileName} is out of date. Run: UPDATE_SPELL_SHEET=1 dotnet test --filter SpellCatalogTests");
     }
 
