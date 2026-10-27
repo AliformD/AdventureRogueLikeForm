@@ -45,10 +45,10 @@ namespace AdventureRogueLikeForm.Screens
         public void Show(GameRun run, List<Spell> allSpells, Enemy enemy, LootResult loot, int levelBefore, int levelAfter, string combatLogRtf = "")
         {
             DebugLogger.Log();
-            _pnlContent.Controls.Clear();
+            UiFit.ClearAndDispose(_pnlContent);
 
             int y = 0;
-            int panelWidth = _pnlContent.Width > 0 ? _pnlContent.Width - 20 : 1920;
+            int panelWidth = _pnlContent.Width > 0 ? UiFit.DesignWidthOf(_pnlContent) - 20 : 1920;
 
             ScreenHelpers.Add(_pnlContent, $"{enemy.Name} has been defeated!", 0, y, panelWidth, 40,
                 new Font("Segoe UI", 18f, FontStyle.Bold), UITheme.COL_GOLD_LIGHT);

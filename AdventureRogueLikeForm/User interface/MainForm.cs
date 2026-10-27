@@ -438,7 +438,12 @@ namespace AdventureRogueLikeForm
         private void StartCombat(Enemy enemy, bool isElite)
         {
             DebugLogger.Log();
-            var combatForm = new CombatForm();
+            // 'using' frees the fight window when we are done with it. A window shown with
+            // ShowDialog is only hidden when it closes, so without this every fight's whole
+            // screen stayed in memory and the game ran out of Windows handles after a few fights.
+            CrashLogger.LogHandles($"Starting fight vs {enemy.Name}");
+            using var combatForm = new CombatForm();
+            CrashLogger.TrackFightWindow(combatForm);
             combatForm.DevMode = _debugModeEnabled;
             combatForm.LoadSpellsForCombat(_allSpells);
             combatForm.BeginCombat(_run.Player, enemy);
@@ -506,7 +511,12 @@ namespace AdventureRogueLikeForm
             if (AudioManager.IsInitialized)
                 AudioManager.Instance.PlayMusic(SoundRole.BossBattleTheme, loop: true);
 
-            var combatForm = new CombatForm();
+            // 'using' frees the fight window when we are done with it. A window shown with
+            // ShowDialog is only hidden when it closes, so without this every fight's whole
+            // screen stayed in memory and the game ran out of Windows handles after a few fights.
+            CrashLogger.LogHandles($"Starting boss fight vs {boss.Name}");
+            using var combatForm = new CombatForm();
+            CrashLogger.TrackFightWindow(combatForm);
             combatForm.DevMode = _debugModeEnabled;
             combatForm.LoadSpellsForCombat(_allSpells);
             combatForm.BeginCombat(_run.Player, boss);

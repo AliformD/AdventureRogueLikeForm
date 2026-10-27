@@ -62,10 +62,21 @@ namespace AdventureRogueLikeForm
 
         protected override void OnPaint(PaintEventArgs e)
         {
-            var g = e.Graphics;
+            if (UiFit.Scale == 1f) { PaintDesign(e.Graphics, Width, Height); return; }
+            int w = Math.Max(1, UiFit.D(Width)), h = Math.Max(1, UiFit.D(Height));
+            using var picture = new Bitmap(w, h);
+            using (var pg = Graphics.FromImage(picture)) PaintDesign(pg, w, h);
+            e.Graphics.InterpolationMode = System.Drawing.Drawing2D.InterpolationMode.HighQualityBicubic;
+            e.Graphics.DrawImage(picture, new Rectangle(0, 0, Width, Height));
+        }
+
+        // Draws the bar at its design size (1920x1080 layout). When the game is scaled,
+        // OnPaint draws this onto a picture and stretches it to the real size.
+        private void PaintDesign(Graphics g, int width, int height)
+        {
             g.Clear(BackColor);
-            using (var pen = new Pen(UITheme.COL_BORDER, 2)) g.DrawRectangle(pen, 1, 1, Width - 2, Height - 2);
-            using (var gold = new SolidBrush(UITheme.COL_GOLD)) g.FillRectangle(gold, 0, 0, 4, Height);
+            using (var pen = new Pen(UITheme.COL_BORDER, 2)) g.DrawRectangle(pen, 1, 1, width - 2, height - 2);
+            using (var gold = new SolidBrush(UITheme.COL_GOLD)) g.FillRectangle(gold, 0, 0, 4, height);
             if (_run == null) return;
 
             var p = _run.Player;
@@ -76,7 +87,7 @@ namespace AdventureRogueLikeForm
 
             if (Compact)
             {
-                int x = 14, w = Width - 28;
+                int x = 14, w = width - 28;
                 DrawLabel(g, who, NameFont, UITheme.COL_GOLD_LIGHT, x, 6, w);
                 Bar(g, x, 32, w, 14, p.Hp, p.MaxHp, HpColor(p.Hp, p.MaxHp), $"HP {p.Hp} / {p.MaxHp}");
                 Bar(g, x, 50, w, 14, p.Mana, p.MaxMana, ResourceColor(p.ResourceName), $"{p.ResourceName} {p.Mana} / {p.MaxMana}");
@@ -98,8 +109,8 @@ namespace AdventureRogueLikeForm
             BarBlock(g, barX + (barW + gap) * 2, "EXPERIENCE", atCap ? 1 : p.XP, atCap ? 1 : p.XPToNextLevel, XpPurple,
                 atCap ? "MAX" : $"{p.XP} / {p.XPToNextLevel}", barW);
 
-            DrawLabel(g, "GOLD", SmallFont, UITheme.COL_TEXT_DIM, Width - 170, 18, 150);
-            DrawLabel(g, $"{p.GoldCoins}", NameFont, UITheme.COL_GOLD, Width - 170, 42, 150);
+            DrawLabel(g, "GOLD", SmallFont, UITheme.COL_TEXT_DIM, width - 170, 18, 150);
+            DrawLabel(g, $"{p.GoldCoins}", NameFont, UITheme.COL_GOLD, width - 170, 42, 150);
         }
 
         private static Color HpColor(int hp, int max)

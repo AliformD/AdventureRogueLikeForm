@@ -96,7 +96,8 @@ namespace AdventureRogueLikeForm
         public static void FloatText(Control card, string text, Color color, bool big, int offsetX = 0)
         {
             if (card.IsDisposed) return;
-            var font = new Font("Segoe UI", big ? 34f : 24f, FontStyle.Bold, GraphicsUnit.Pixel);
+            // Shared scaled font (UiFit keeps it), so it is not disposed here.
+            var font = UiFit.ScaledFont("Segoe UI", big ? 34f : 24f, FontStyle.Bold);
             var size = TextRenderer.MeasureText(text, font);
             var lbl = new Label
             {
@@ -108,10 +109,11 @@ namespace AdventureRogueLikeForm
                 Size = new Size(size.Width + 8, size.Height + 4),
                 TextAlign = ContentAlignment.MiddleCenter,
             };
-            int startX = card.Width / 2 - lbl.Width / 2 + offsetX;
+            int startX = card.Width / 2 - lbl.Width / 2 + UiFit.S(offsetX);
             // Start in the empty lower part of the card so the number doesn't cover the HP bars.
             int startY = (int)(card.Height * 0.70) - lbl.Height / 2;
             lbl.Location = new Point(startX, startY);
+            UiFit.MarkScaled(lbl);   // placed in real pixels already
             card.Controls.Add(lbl);
             lbl.BringToFront();
 
@@ -125,10 +127,9 @@ namespace AdventureRogueLikeForm
                 {
                     t.Stop(); t.Dispose();
                     if (!lbl.IsDisposed) { card.Controls.Remove(lbl); lbl.Dispose(); }
-                    font.Dispose();
                     return;
                 }
-                lbl.Top = startY - (int)(60 * p);
+                lbl.Top = startY - (int)(UiFit.S(60) * p);
                 // Hold full colour for the first half, then fade into the card colour.
                 lbl.ForeColor = p < 0.5 ? color : Mix(color, card.BackColor, (p - 0.5) * 2);
                 lbl.BackColor = card.BackColor;

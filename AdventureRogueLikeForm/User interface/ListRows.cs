@@ -34,7 +34,7 @@ namespace AdventureRogueLikeForm
         }
 
         /// <summary>Row width that leaves room for the list's scroll bar.</summary>
-        public static int Width(Panel parent) => (parent.Width > 0 ? parent.Width : 1100) - SystemInformation.VerticalScrollBarWidth - 4;
+        public static int Width(Panel parent) => (parent.Width > 0 ? UiFit.DesignWidthOf(parent) : 1100) - SystemInformation.VerticalScrollBarWidth - 4;
 
         /// <summary>A dark row with a coloured strip on the left (rarity colour for gear).</summary>
         public static Panel MakeRow(Panel parent, int y, Color stripColor)
@@ -56,8 +56,9 @@ namespace AdventureRogueLikeForm
         /// <summary>A button sized to sit inside a row. Slot 1 is the right-most, slot 2 next to it.</summary>
         public static Button Button(Panel row, int slotFromRight, string text, Color color)
         {
-            int btnW = (int)(row.Width * 0.14);
-            int x = row.Width - (btnW + 10) * slotFromRight;
+            int rowW = UiFit.DesignWidthOf(row);
+            int btnW = (int)(rowW * 0.14);
+            int x = rowW - (btnW + 10) * slotFromRight;
             return UITheme.MakeActionButton(text, x, 4, btnW, RowHeight - 8, color, UITheme.COL_PANEL2);
         }
 

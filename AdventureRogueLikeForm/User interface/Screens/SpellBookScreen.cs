@@ -74,7 +74,7 @@ namespace AdventureRogueLikeForm.Screens
         private void Refresh(GameRun run, List<Spell> allSpells, ProfileStateDto profile)
         {
             DebugLogger.Log();
-            _pnlList.Controls.Clear();
+            UiFit.ClearAndDispose(_pnlList);
             if (run == null) return;
 
             var loadout = run.Player.EquippedSpells ?? new List<Spell>();
