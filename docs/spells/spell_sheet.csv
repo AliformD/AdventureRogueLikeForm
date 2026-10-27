@@ -1,0 +1,178 @@
+﻿Class,Spell,Unlock Level,Type,School,Range,Tags,Resource,Cost,Cooldown,Base Damage,Attack Power Scaling,Spell Power Scaling,DoT Kind,DoT Damage Per Turn,DoT Turns,DoT Total,Direct Heal,Heal % Max HP,HoT Turns,Shield,Buff Turns,Buff Effects,Crowd Control,CC Turns,CC Chance %,Debuff,Debuff Turns,Self Cast,Pierces Armor,Strikes First,Description
+Hunter,Arcane Shot,1,Damage,Arcane,Ranged,Spell · Arcane,Focus,15,1,22,0.8,,,,,,,,,,,,,,,,,,,,A quick shot of arcane energy.
+Hunter,Steady Shot,1,Damage,Physical,Ranged,Physical · Weapon,Focus,0,0,18,0.6,,,,,,,,,,,,,,,,,,,,A steady shot that restores a little focus.
+Hunter,Viper Shot,3,Damage,Nature,Ranged,Spell · Nature · Damage over time,Focus,15,2,8,0.3,,Magic,5,4,20,,,,,,,,,,,,,,,A poisoned shot that damages the target each turn for 4 turns.
+Hunter,Daze,4,Crowd Control,Physical,Ranged,Physical · Weapon,Focus,10,2,,,,,,,,,,,,,,Snare,3,,,,,,,Slows the target for 3 turns.
+Hunter,Suppressing Fire,5,Debuff,Physical,Ranged,Physical · Weapon,Focus,15,4,10,0.3,,,,,,,,,,,,,,,Suppression,3,,,,Pins the target down. It takes 15 percent more damage for 3 turns.
+Hunter,Aimed Shot,6,Damage,Physical,Ranged,Physical · Weapon,Focus,30,3,70,1.5,,,,,,,,,,,,,,,,,,,,A carefully aimed shot that deals high damage.
+Hunter,Target Lock,8,Buff,Physical,Ranged,Physical · Non-weapon,Focus,20,6,,,,,,,,,,,,6,Physical damage +15%,,,,,,Yes,,,Lock on. Your physical attacks deal 15 percent more damage for 6 turns.
+Hunter,Explosive Shot,10,Damage,Fire,Ranged,Spell · Fire · Damage over time,Focus,30,4,,,,Magic,25,2,50,,,,,,,,,,,,,,,Plants an explosive on the target that deals massive damage after 2 turns.
+Hunter,Exhiliration,12,Heal,Nature,Ranged,Spell · Nature,Focus,0,5,,,,,,,,,15,2,,,,,,,,,Yes,,,Heals you for 15 percent of your max HP each turn for 2 turns.
+Hunter,Thrill of the Hunt,14,Buff,Physical,Ranged,Physical · Non-weapon,Focus,0,5,,,,,,,,,,,,2,Crit +25%,,,,,,Yes,,,Increases critical strike chance by 25 Percent for 2 Turns. Usable after landing a Crit.
+Hunter,Freezing Trap,16,Crowd Control,Frost,Ranged,Spell · Frost,Focus,20,4,,,,,,,,,,,,,,Freezing Trap,2,,,,,,,Traps the target in ice for 2 turns. Any damage breaks it.
+Hunter,Summon Beast,18,Buff,Physical,Ranged,Physical · Non-weapon,Focus,25,6,,,,,,,,,,,30% max HP,8,Physical damage +10%,,,,,,Yes,,,A pet joins the fight for 8 turns. It soaks damage equal to 30 percent of your max HP and adds 10 percent physical damage.
+Hunter,Beast Stomp,20,Crowd Control,Physical,Ranged,Physical · Weapon,Focus,20,6,20,0.4,,,,,,,,,,,,Stun,2,,,,,,,"Your pet stomps the target, stunning it for 2 turns. Needs your pet (Summon Beast)."
+Hunter,Replenishing Shot,22,Damage,Physical,Ranged,Physical · Weapon,Focus,0,2,30,0.8,,,,,,,,,,,,,,,,,,,,Deals damage and restores 20 percent of your focus.
+Hunter,Aspect of the Badger,24,Buff,Physical,Ranged,Physical · Non-weapon,Focus,15,5,,,,,,,,,,,,4,Armor +50%,,,,,,Yes,,,Your armor is 50 percent higher for 4 turns.
+Hunter,Aspect of the Cheetah,26,Buff,Physical,Ranged,Physical · Non-weapon,Focus,15,5,,,,,,,,,,,,5,Dodge +25%,,,,,,Yes,,,You become hard to hit: +25 percent dodge for 5 turns.
+Hunter,Adrenaline,28,Buff,Physical,Ranged,Physical · Non-weapon,Focus,0,4,,,,,,,,,,,,3,Crit +10%,,,,,,Yes,,,Restores 50 percent of your focus and gives +10 percent crit chance for 3 turns.
+Hunter,Summon Eagle,30,Utility,Physical,Ranged,Physical · Weapon,Focus,20,4,15,0.4,,,,,,,,,,,,,,,,,,,,Your eagle strikes the target and strips one beneficial effect.
+Hunter,Tranquilizing Shot,32,Crowd Control,Physical,Ranged,Physical · Weapon,Focus,25,8,,,,,,,,,,,,,,Sleep,3,,,,,,,Puts the target to sleep for 3 turns. Any damage wakes it.
+Hunter,Aspect of Turtle,36,Buff,Physical,Ranged,Physical · Non-weapon,Focus,0,8,,,,,,,,,,,,2,Damage taken -100%,,,,,,Yes,,,You take no damage for 2 turns.
+Mage,Frost Nova,1,Crowd Control,Frost,Ranged,Spell · Frost,Mana,25,4,15,,,,,,,,,,,,,Frozen,4,,,,,,,Freezes the foe in place. Melee enemies can't reach you while it lasts.
+Mage,Frostbolt,1,Damage,Frost,Ranged,Spell · Frost,Mana,15,0,30,,1,,,,,,,,,,,Slow,1,25,,,,,,"Your filler: no cooldown, cast it every turn. 25% chance to slow the target for 1 turn."
+Mage,Ice Lance,1,Damage,Frost,Ranged,Spell · Frost,Mana,35,2,20,,1,,,,,,,,,,,Frozen,2,20,,,,,,"20% chance to freeze the enemy for 2 turns. Shatter: always crits a Frozen target, with +50% crit damage."
+Mage,Mana Shield,1,Buff,Arcane,Ranged,Spell · Arcane,Mana,60,6,,,,,,,,,,,50% max resource,4,,,,,,,Yes,,,Gain a shield that absorbs damage equal to half of your max mana for 4 turns.
+Mage,Firebolt,3,Damage,Fire,Ranged,Spell · Fire,Mana,40,3,40,,1,,,,,,,,,,,,,,,,,,,Big Burst of Fire Damage
+Mage,Runic Circle,5,Utility,Arcane,Ranged,Spell · Arcane,Mana,0,8,,,,,,,,,,,,,,,,,,,Yes,,,Inscribe a runic circle that restores 30 percent of your mana.
+Mage,Frost Armor,7,Buff,Frost,Ranged,Spell · Frost,Mana,30,6,,,,,,,,,,,,3,Armor +140%,,,,,,Yes,,,Increases armor by 140 percent for 3 Turns.
+Mage,Pyroblast,8,Damage,Fire,Ranged,Spell · Fire,Mana,45,6,60,,1.2,,,,,,,,,,,,,,,,,Yes,,A massive fiery explosion.
+Mage,Ice Nova,12,Utility,Frost,Ranged,Spell · Frost,Mana,30,2,20,,,,,,,,,,,,,Slow,2,80,Brittle,3,,,,80 percent chance to [Snare] an enemy for 2 turns. Applies [brittle] for 3 turns. Brittle enemies take 25 percent more damage from frost
+Mage,Cold Snap,14,Utility,Frost,Ranged,Spell · Frost,Mana,20,10,,,,,,,,,,,,2,All damage +25%,,,,,,Yes,,,Resets all your other cooldowns and makes your damage 25 percent higher for 2 turns.
+Mage,Arcane Barrage,15,Damage,Arcane,Ranged,Spell · Arcane,Mana,50,3,55,,1,,,,,,,,,,,,,,,,,,,A burst of arcane energy that never misses.
+Mage,Spell Steal,16,Utility,Arcane,Ranged,Spell · Arcane,Mana,30,5,15,,0.5,,,,,,,,,,,,,,,,,,,Arcane burst that strips up to two beneficial effects from the target.
+Mage,Conjure Food,18,Utility,Arcane,Ranged,Spell · Arcane,Mana,50,10,,,,,,,,,30,,,,,,,,,,Yes,,,Conjure a mana burger and eat it. Heals 30 percent of your max HP.
+Mage,Polymorph,20,Crowd Control,Arcane,Ranged,Spell · Arcane,Mana,40,8,,,,,,,,,,,,,,Polymorph,5,,,,,,,Turn the target into a lamb for up to 5 turns. Any damage breaks the spell.
+Mage,Time Warp,22,Utility,Arcane,Ranged,Spell · Arcane,Mana,30,8,,,,,,,,,40,,,,,,,,,,Yes,,,Rewind time: recover 40 percent of your HP and mana.
+Mage,Arcane Duplication,24,Utility,Arcane,Ranged,Spell · Arcane,Mana,40,6,,,,,,,,,,,,2,All damage +40%,,,,,,Yes,,,"Your spells echo, dealing 40 percent more damage for 2 turns."
+Mage,Pyromaniac,25,Buff,Fire,Ranged,Spell · Fire,Mana,40,8,,,,,,,,,,,,4,Fire damage +30%,,,,,,Yes,,,Your fire spells deal 30 percent more damage for 4 turns.
+Mage,Grand Illusions,26,Utility,Arcane,Ranged,Spell · Arcane,Mana,60,9,,,,,,,,,,,50% max HP,4,,,,,,,Yes,,,Create illusions that soak damage equal to half your max HP for 4 turns.
+Mage,Expanded Mind,28,Buff,Arcane,Ranged,Spell · Arcane,Mana,30,8,,,,,,,,,,,,4,Crit +15%,,,,,,Yes,,,Expand your mind: +15 percent crit chance for 4 turns.
+Mage,Arcane Protection,30,Utility,Arcane,Ranged,Spell · Arcane,Mana,70,9,,,,,,,,,,,,2,Damage taken -100%,,,,,,Yes,,,"Encase yourself in pure arcane for 2 turns, preventing all damage dealt to you."
+Mage,Deep Freeze,34,Damage,Frost,Ranged,Spell · Frost,Mana,0,0,,,,,,,,,,,,,,Stun,3,,,,,,,Enemies snared with Ice Nova or affected with Brittle are encased in a block of ice and stunned for 3 turns.
+Mage,Evocation,35,Utility,Arcane,Ranged,Spell · Arcane,Mana,0,14,,,,,,,,,100,,,,,,,,,,Yes,,,Channel the power of the nether and recover all HP and mana.
+Mage,Fire Ward,38,Buff,Fire,Ranged,Spell · Fire,Mana,60,8,,,,,,,,,,,40% max HP,4,,,,,,,Yes,,,Wrap yourself in fire. Absorbs damage equal to 40 percent of your max HP for 4 turns.
+Mage,Counter Spell,40,Crowd Control,Arcane,Ranged,Spell · Arcane,Mana,20,5,,,,,,,,,,,,,,Counterspell,3,,,,,,,Interrupts the enemy's spellcasting and locks them out of that school of magic for 3 turns.
+Mage,Blink Strike,42,Damage,Arcane,Ranged,Spell · Arcane,Mana,70,5,110,,1.2,,,,,,,,,,,,,,,,,,Yes,Blink next to the target and strike first with arcane power.
+Mage,Arcane Missiles,44,Damage,Arcane,Ranged,Spell · Arcane,Mana,40,2,45,,0.9,,,,,,,,,,,,,,,,,,,A barrage of arcane bolts that never miss.
+Mage,Living Bomb,48,Damage,Fire,Ranged,Spell · Fire · Damage over time,Mana,60,5,20,,0.4,Magic,18,4,72,,,,,,,,,,,,,,,Sets the target ablaze. It burns for 4 turns.
+Monk,Tiger Palm,1,Damage,Physical,Melee,Physical · Non-weapon,Energy,10,0,22,0.6,0,,,,,,,,,,,,,,,,,,,"A swift undodgable jab, lowers all cooldowns by 1 turn when it connects. If jab connects and the player has [Chi] at 3 stacks, remove Chi and gain Ayurveda for 8 turns (+20% healing received)."
+Monk,Blackout Kick,2,Damage,Physical,Melee,Physical · Non-weapon · Bleed,Energy,30,3,30,0.6,0,Bleed,,3,,,,,,,,,,,,,,,,"A roundhouse kick infused with Chi. 70% chance to create [Chi] buff (max 4 stacks, 5 turns)."
+Monk,Soothing Mist,4,Heal,Nature,Ranged,Spell · Nature,Energy,0,2,,0.8,0.8,,,,,20,6,5,,,,,,,,,Yes,,,Call upon the meditating mists to heal the mind. Heals for 20 base + 80% SP + 80% AP. Applies [Soothing Mist] buff that heals 6% max HP for 5 turns. Periodic healing has 15% chance to add Chi if Chi exists.
+Monk,Tigers Lust,5,Utility,Nature,Melee,Spell · Nature,Energy,60,7,,,,,,,,,,,,5,Haste +15%,,,,,,Yes,,,Increase haste by 15% for 5 turns and gain 80 Energy. Also regenerates 30% energy per turn for 2 turns.
+Monk,Leg Sweep,6,Damage,Physical,Melee,Physical · Non-weapon,Energy,35,6,20,0.3,0.15,,,,,,,,,,,Knockdown,2,,Vulnerable,3,,,,A swift sweep of the legs knocks down enemies. 20% chance to make them [Vulnerable].
+Monk,Paralysis,8,Damage,Physical,Melee,Physical · Non-weapon,Energy,60,12,0,,,,,,,,,,,,,Incapacitate,3,,,,,,,Block the target's Chakra and Incapacitate them for 3 turns.
+Monk,Rising Sun Kick,10,Damage,Physical,Melee,Physical · Non-weapon,Energy,55,4,75,1,0.1,,,,,,,,,,,,,,,,,,,A Chi infused kick with the power of the sun. Requires at least 2 stacks of [Chi]. Consumes 2 Chi stacks on use.
+Monk,Spirit Walker,12,Utility,Nature,Ranged,Spell · Nature,Energy,75,8,,,,,,,,,,,,6,Dodge +30%,,,,,,Yes,,,Increases Dodge Rating and Spirit by 30% for 6 turns.
+Monk,Green Chi Tea,13,Utility,Nature,Ranged,Spell · Nature,Energy,20,5,,,,,,,,,,,,5,,,,,,,Yes,,,"Drink some Chi infused Tea. Increases energy regeneration per turn by 10% for 5 turns and grants up to 1 stack of [Chi] per turn. If Chi is not on the Monk, add Chi."
+Monk,Mantra of the Mantis,14,Damage,Physical,Melee,Physical · Non-weapon,Energy,12,0,10,0.85,0.3,,,,,,,,,2,Physical damage +20%,,,,,,,,,"Applies [MotM] buff (max 8 stacks, 1 turn). Recasting refreshes and increases stacks. Each stack increases damage dealt by 6%."
+Monk,Expel Harm,16,Utility,Nature,Melee,Spell · Nature,Energy,40,7,,,,,,,,,,,,,,,,,,,Yes,,,"Remove all Debuffs from the Monk, Cleanse Spirit."
+Monk,Vivify,18,Heal,Nature,Ranged,Spell · Nature,Energy,50,3,,,0.85,,,,,60,,,,3,,,,,,,Yes,,,Big Heal that increases healing received by 20% for 3 turns. Consumes 1 stack of Chi.
+Monk,Spear Hand Strike,20,Damage,Physical,Melee,Physical · Non-weapon,Energy,15,5,35,0.25,0.25,,,,,,,,,,,,,,,,,,,"Break channeled spell casting and lock that spell for 10 turns. If a channeled spell is interrupted, gain up to 3 stacks of Chi."
+Monk,Combo Breaker,22,Damage,Physical,Melee,Physical · Non-weapon,Energy,40,9,,0,0,,,,,,,,,10,Physical damage +45%,,,,,,Yes,,,"For the next 10 turns, successfully dodging an attack increases the damage of your next spell by 45%. Additional dodges add 20% per combo level."
+Monk,Gaze of Lustrous Jade,24,Utility,Nature,Melee,Spell · Nature,Energy,60,7,,,,,,,,,,,,4,Physical damage +20%,,,,,,Yes,,,Reduce energy costs by 20% and increase damage by 20% for 4 turns.
+Monk,1 Inch Punch,26,Damage,Physical,Melee,Physical · Non-weapon,Energy,15,5,35,0.9,0.15,,,,,,,,,,,,,,,,,Yes,,20% chance to deal eight times damage. Adds [Chi] buff if it connects.
+Monk,Whirling Dragon Kick,30,Damage,Physical,Melee,Physical · Non-weapon,Energy,60,7,40,0.95,1,,,,,,,,,,,,,,,,,,,Can only be cast with 4 stacks of [Chi]. Consumes all Chi stacks. A devastating spinning kick.
+Paladin,Crusader Strike,1,Damage,Physical,Melee,Physical · Weapon,Mana,10,0,24,1,,,,,,,,,,,,,,,,,,,,A righteous weapon strike.
+Paladin,Judgment,2,Damage,Holy,Ranged,Spell · Holy,Mana,15,1,34,,0.8,,,,,,,,,,,,,,,,,,,Judge the target with holy power.
+Paladin,Hammer of Justice,4,Crowd Control,Holy,Melee,Spell · Holy,Mana,25,8,10,0.3,,,,,,,,,,,,Stun,2,,,,,,,Stuns the target for 2 turns.
+Paladin,Blessing of Protection,5,Buff,Holy,Self,Spell · Holy,Mana,20,6,,,,,,,,,,,,5,"Block +20%, Armor +40%",,,,,,Yes,,,A blessing that raises your armor by 40 percent and block by 20 percent for 5 turns.
+Paladin,Holy Shock,6,Damage,Holy,Ranged,Spell · Holy,Mana,30,3,40,,0.9,,,,,25,,,,,,,,,,,,,,A burst of holy energy that damages the target and heals you.
+Paladin,Consecrated Blade,8,Damage,Holy,Melee,Physical · Weapon · Holy · Bleed,Mana,20,2,25,0.8,,Bleed,6,3,18,,,,,,,,,,,,,,,Your blade burns with holy fire. The target burns for 3 turns.
+Paladin,Word of Glory,10,Heal,Holy,Ranged,Spell · Holy,Mana,30,4,,,,,,,,,30,,,,,,,,,,Yes,,,Heals you for 30 percent of your max HP.
+Paladin,Zealots Wrath,12,Damage,Holy,Melee,Physical · Weapon · Holy,Mana,35,3,55,1.2,,,,,,,,,,,,,,,,,,,,A heavy strike fuelled by holy zeal.
+Paladin,Divine Protection,14,Buff,Holy,Self,Spell · Holy,Mana,25,6,,,,,,,,,,,,3,Damage taken -30%,,,,,,Yes,,,You take 30 percent less damage for 3 turns.
+Paladin,Consecration,16,Damage,Holy,Ranged,Spell · Holy · Damage over time,Mana,35,5,10,,0.3,Magic,12,5,60,,,,,,,,,,,,,,,Consecrates the ground under the target. It burns for 5 turns.
+Paladin,Divine Blade,18,Damage,Holy,Melee,Physical · Weapon · Holy,Mana,40,4,70,1.4,,,,,,,,,,,,,,,,,,Yes,,A blade of pure light that ignores armor.
+Paladin,Hammer of Wrath,20,Damage,Holy,Ranged,Spell · Holy,Mana,30,2,90,,1.4,,,,,,,,,,,,,,,,,,,Hurl a holy hammer. Only works on a target below 35 percent health.
+Paladin,Avenging Wrath,24,Buff,Holy,Self,Spell · Holy,Mana,30,9,,,,,,,,,,,,4,All damage +30%,,,,,,Yes,,,Your damage is 30 percent higher for 4 turns.
+Paladin,Divine Shield,30,Buff,Holy,Self,Spell · Holy,Mana,40,12,,,,,,,,,,,,2,Damage taken -100%,,,,,,Yes,,,You take no damage for 2 turns.
+Paladin,Lay on Hands,36,Heal,Holy,Ranged,Spell · Holy,Mana,50,18,,,,,,,,,100,,,,,,,,,,Yes,,,Fully heals you.
+Priest,Smite,1,Damage,Holy,Ranged,Spell · Holy,Mana,15,0,24,,0.9,,,,,,,,,,,,,,,,,,,Strike down the target with holy light.
+Priest,Mind Blast,2,Damage,Shadow,Ranged,Spell · Shadow,Mana,30,3,45,,1.1,,,,,,,,,,,,,,,,,,,A burst of shadow that deals heavy damage.
+Priest,Shadow Word Pain,3,Damage,Shadow,Ranged,Spell · Shadow · Damage over time,Mana,20,3,8,,0.2,Magic,4,6,24,,,,,,,,,,,,,,,A shadow curse that damages the target each turn for 6 turns.
+Priest,Renew,4,Heal,Holy,Ranged,Spell · Holy,Mana,25,2,,,0.5,,,,,30,,5,,,,,,,,,Yes,,,Heals you over 5 turns.
+Priest,Flash Heal,5,Heal,Holy,Ranged,Spell · Holy,Mana,35,2,,,1,,,,,50,,,,,,,,,,,Yes,,,"A fast, expensive heal."
+Priest,Power Word Protect,6,Buff,Holy,Ranged,Spell · Holy,Mana,40,5,,,,,,,,,,,65% max HP,7,,,,,,,Yes,,,Creates a barrier that absorbs damage equal to 65 percent of your max HP for 7 turns.
+Priest,Healing Touch,8,Heal,Holy,Ranged,Spell · Holy,Mana,50,3,,,,,,,,,40,,,,,,,,,,Yes,,,A big heal that restores 40 percent of your max HP.
+Priest,Pennance,10,Damage,Holy,Ranged,Spell · Holy,Mana,30,2,40,,0.7,,,,,20,,,,,,,,,,,,,,Holy light that damages the target and heals you.
+Priest,Psychic Horror,12,Crowd Control,Shadow,Ranged,Spell · Shadow,Mana,35,6,,,,,,,,,,,,,,Fear,3,,,,,,,Terrifies the target into fleeing for 3 turns. Heavy damage breaks the fear.
+Priest,Vampiric Touch,14,Damage,Shadow,Ranged,Spell · Shadow · Damage over time,Mana,35,5,,,,Magic,5,5,25,,,,,,,,,,,,,,,A shadow curse that damages the target each turn for 5 turns.
+Priest,Serenity,16,Buff,Holy,Ranged,Spell · Holy,Mana,30,6,,,,,,,,,,,,4,Damage taken -15%,,,,,,Yes,,,Calm your mind. You take 15 percent less damage for 4 turns.
+Priest,Pain Suppression,18,Buff,Holy,Ranged,Spell · Holy,Mana,25,5,,,,,,,,,,,,3,Damage taken -30%,,,,,,Yes,,,You take 30 percent less damage for 3 turns.
+Priest,Arc Angel,20,Buff,Holy,Ranged,Spell · Holy,Mana,40,7,,,,,,,,,,,,3,Holy damage +30%,,,,,,Yes,,,Your holy spells deal 30 percent more damage for 3 turns.
+Priest,Void Madness,22,Damage,Shadow,Ranged,Spell · Shadow,Mana,45,3,70,,1.3,,,,,,,,,,,,,,,,,,,Deals 60 percent more damage to a target that is suffering from damage over time.
+Priest,Mind Flay,24,Damage,Shadow,Ranged,Spell · Shadow · Damage over time,Mana,40,3,35,,0.7,Magic,15,3,45,,,,,,,Slow,2,,,,,,,Shadow damage that keeps hurting for 3 turns and slows the target for 2 turns.
+Priest,Power Word Death,26,Damage,Shadow,Ranged,Spell · Shadow,Mana,50,4,120,,1.5,,,,,,,,,,,,,,,,,,,A killing word. Only works on a target below 35 percent health.
+Priest,Call of the Void,28,Buff,Shadow,Ranged,Spell · Shadow,Mana,0,6,,,,,,,,,,,,4,"Shadow damage +25%, Damage taken +25%",,,,,,Yes,,,Submit to dark madness. Restores all your mana. For 4 turns your shadow damage is 25 percent higher and you take 25 percent more damage.
+Priest,Holy Smite,30,Damage,Holy,Ranged,Spell · Holy,Mana,35,3,40,,0.9,,,,,20,,,,,,,,,,,,,,A divine strike that damages the target and heals you.
+Rogue,Poisoned Blade,1,Damage,Physical,Melee,Physical · Weapon · Poison,Energy,15,2,16,0.4,,Poison,4,3,12,,,,,,,,,,,,,,,A strike that applies poison.
+Rogue,Quick Stab,1,Damage,Physical,Melee,Physical · Weapon,Energy,10,1,24,0.6,,,,,,,,,,,,,,,,,,,,A fast opening strike.
+Rogue,Sinister Strike,1,Damage,Physical,Melee,Physical · Weapon,Energy,15,0,24,0.8,,,,,,,,,,,,,,,,,,,,"Your filler: a reliable, cheap strike with no cooldown."
+Rogue,Cheap Shot,2,Crowd Control,Physical,Melee,Physical · Weapon,Energy,20,4,10,0.3,,,,,,,,,,,,Stun,1,,,,,,,Stuns the enemy from the shadows.
+Rogue,Evasion,3,Buff,Physical,Self,Physical · Non-weapon,Energy,15,5,,,,,,,,,,,,2,Dodge +50%,,,,,,Yes,,,Greatly increases your dodge chance (+50 percent) for 2 turns.
+Rogue,Crimson Vial,4,Heal,Physical,Self,Physical · Non-weapon,Energy,25,5,,,,,,,,45,,,,,,,,,,,Yes,,,Drink and recover health.
+Rogue,Shadow Ambush,5,Damage,Physical,Melee,Physical · Weapon,Energy,35,6,88,1.2,,,,,,,,,,,,,,,,,,Yes,,Deadly ambush from stealth.
+Rogue,Back Stab,8,Damage,Physical,Melee,Physical · Weapon,Energy,25,2,30,1,,,,,,,,,,,,,,,,,,,,Strike from behind. Deals 50 percent more damage to a stunned target.
+Rogue,Sap,10,Crowd Control,Physical,Melee,Physical · Weapon,Energy,25,8,,,,,,,,,,,,,,Sap,4,,,,,,,Knock the target out for 4 turns. Any damage wakes it.
+Rogue,Blind,12,Crowd Control,Physical,Ranged,Physical · Non-weapon,Energy,30,7,,,,,,,,,,,,,,Blind,3,,,,,,,Throw blinding powder. The target misses more often for 3 turns.
+Rogue,Sprint,14,Utility,Physical,Self,Physical · Non-weapon,Energy,25,8,,,,,,,,,,,,,,,,,,,Yes,,,Sprint free of all crowd control on you.
+Rogue,Kidney Shot,16,Crowd Control,Physical,Melee,Physical · Weapon,Energy,35,8,15,0.3,,,,,,,,,,,,Stun,2,,,,,,,A vicious blow that stuns the target for 2 turns.
+Rogue,Eviscerate,18,Damage,Physical,Melee,Physical · Weapon,Energy,45,4,70,1.6,,,,,,,,,,,,,,,,,,,,A powerful finishing move.
+Rogue,Rupture,20,Damage,Physical,Melee,Physical · Weapon · Bleed,Energy,30,4,10,0.3,,Bleed,10,5,50,,,,,,,,,,,,,,,Tear the target open. It bleeds for 5 turns.
+Rogue,Ambush,22,Damage,Physical,Melee,Physical · Weapon,Energy,35,5,60,1.2,,,,,,,,,,,,,,,,,,,Yes,"Strike first, before the enemy can act."
+Rogue,Slice and Dice,24,Buff,Physical,Self,Physical · Non-weapon,Energy,25,8,,,,,,,,,,,,4,Physical damage +30%,,,,,,Yes,,,Your physical attacks deal 30 percent more damage for 4 turns.
+Rogue,Tricks of the Trade,26,Buff,Physical,Self,Physical · Non-weapon,Energy,20,8,,,,,,,,,,,,3,"Physical damage +15%, Crit +20%",,,,,,Yes,,,For 3 turns: +20 percent crit chance and 15 percent more physical damage.
+Rogue,Between the Eyes,28,Crowd Control,Physical,Melee,Physical · Weapon,Energy,40,8,50,1.1,,,,,,,,,,,,Stun,2,,,,,,,A point-blank shot that deals damage and stuns the target for 2 turns.
+Rogue,Vanish,30,Utility,Physical,Self,Physical · Non-weapon,Energy,30,12,,,,,,,,,,,,2,Damage taken -50%,,,,,,Yes,,,"Vanish from sight. Breaks crowd control, and you take 50 percent less damage for 2 turns."
+Shaman,Healing Surge,1,Heal,Nature,Ranged,Spell · Nature,Mana,30,2,,,,,,,,25,,,,,,,,,,,Yes,,,Heals the caster. Healing increases by 8% for every 10% of missing HP.
+Shaman,Lightning Bolt,1,Damage,Nature,Ranged,Spell · Nature,Mana,10,0,24,0.2,0.9,,,,,,,,,,,,,,,,,,,"Your filler: no cooldown, cast it every turn. 10% chance to paralyze. Lightning Overload: 20% chance (40% on a crit) to fire a second bolt for 50% damage. On crit: refunds its mana."
+Shaman,Earthshock,4,Damage,Nature,Ranged,Spell · Nature,Mana,60,6,68,0.3,0.7,,,,,,,,,,,,,,,,,,,"Deals bonus damage (+60%) if caster mana is above 85%, but costs 60% more mana when empowered."
+Shaman,Earthbind Totem,6,Crowd Control,Nature,Melee,Spell · Nature,Mana,30,6,,,,,,,,,,,,,,,,,,,Yes,,,"Places an Earthbind Totem that snares the enemy each turn for 4 turns, preventing consumable use and interrupting channels."
+Shaman,Flameshock,10,Damage,Fire,Ranged,Spell · Fire · Damage over time,Mana,40,6,15,0.15,0.8,Magic,5,7,35,,,,,,,,,,,,,,,"Sears the target with fire, dealing damage and applying a 7-turn DoT. Each tick has a chance to Echo and may reset Lava Burst cooldown."
+Shaman,Purge,12,Utility,Nature,Ranged,Spell · Nature,Mana,15,9,,,,,,,,,,,,,,,,,,,Yes,,,"Cleanses all debuffs and CC from the caster, and strips all buffs from the target."
+Shaman,Down Wind,14,Utility,Nature,Ranged,Spell · Nature,Mana,20,3,,,,,,,,,,,,10,Haste +20%,,,,Down Wind Slow,10,,,,Increases caster haste by 20% and decreases target haste by 25% for 10 turns.
+Shaman,Lava Burst,16,Damage,Fire,Ranged,Spell · Fire,Mana,30,4,25,0.15,0.9,,,,,,,,,,,,,,,,,,,Hurls molten lava at the target. Always crits if Flameshock is on the target. Consecutive casts guarantee an Echo.
+Shaman,Tremor Totem,18,Utility,Nature,Melee,Spell · Nature,Mana,30,5,,,,,,,,,,,,,,,,,,,Yes,,,Places a Tremor Totem for 5 turns. Prevents up to 2 CC effects from affecting the caster.
+Shaman,Frost Shock,20,Damage,Frost,Ranged,Spell · Frost,Mana,40,6,25,,,,,,,,,,,,,,,,Frosted,2,,,,Deals damage. 25% chance to strip one enemy buff. Applies Frosted debuff. 20% chance to also Freeze.
+Shaman,Healing Totem,20,Heal,Nature,Melee,Spell · Nature,Mana,20,6,,,,,,,,,,,,,,,,,,,Yes,,,Places a Healing Totem that heals the caster for 4% of max HP each turn for 15 turns.
+Shaman,Hex,22,Crowd Control,Nature,Ranged,Spell · Nature,Mana,40,7,,,,,,,,,,,,,,Hex,2,,,,,,,Hexes the target for 2 turns. Target takes 10% more damage and cannot regenerate. DoT damage breaks Hex.
+Shaman,Icefury,24,Damage,Frost,Melee,Spell · Frost,Mana,25,3,55,,,,,,,,,,,,,,,,,,,,,"Consumes Frosted effect for +30% damage. If target has Hail, 60% chance to Echo."
+Shaman,Hail,26,Damage,Frost,Ranged,Spell · Frost · Damage over time,Mana,35,7,15,0.5,0.5,Magic,5,3,15,,,,,,,,,,,,,,,"Pelts the target with hail, dealing damage over 3 turns. Refreshes Frozen on the target."
+Shaman,Bulwark Totem,28,Utility,Nature,Melee,Spell · Nature,Mana,20,9,,,,,,,,,,,,,,,,,,,Yes,,,"Places a Bulwark Totem for 5 turns. Each turn adds a Bulwark Shield stack (max 5). While shielded: crit immune, +5% max HP per stack."
+Shaman,Capacitor Totem,30,Crowd Control,Nature,Melee,Spell · Nature,Mana,35,7,,,,,,,,,,,,,,,,,,,Yes,,,"Places a Capacitor Totem for 8 turns. Each turn a Lightning spell crits, the totem stuns the enemy for 1 turn."
+Shaman,Totem of Echoing Streams,32,Utility,Nature,Melee,Spell · Nature,Mana,35,6,,,,,,,,,,,,,,,,,,,Yes,,,Places a Totem of Echoing Streams for 9 turns. Shaman spells have a 60% chance to Echo at 75% damage. Echoes can trigger more echoes.
+Shaman,Earthquake,36,Damage,Nature,Ranged,Spell · Nature · Damage over time,Mana,50,4,15,0.5,0.5,Magic,5,4,20,,,,,,,,,,,,,,,Causes an earthquake dealing damage over 4 turns. Unblockable. 30% chance per turn to knock the target down for 1 turn.
+Shaman,Rolling Thunder,40,Utility,Nature,Ranged,Spell · Nature,Mana,25,6,,,,,,,,,,,,99,,,,,,,Yes,,,Empowers the next 2 spells with guaranteed Echo at +40% bonus damage.
+Shaman,Healing Rain,44,Heal,Nature,Ranged,Spell · Nature,Mana,30,5,,,,,,,,,4,8,,,,,,,,,Yes,,,"Calls down healing rain, granting Astral Might (+10% max HP) and healing 4% max HP per turn for 8 turns."
+Warlock,Corruption,1,Damage,Shadow,Ranged,Spell · Shadow · Damage over time,Mana,15,0,15,,,Magic,6,9,54,,,,,,,,,,,,,,,A shadow DoT: damages the target each turn for 9 turns.
+Warlock,Shadow Bolt,1,Damage,Shadow,Ranged,Spell · Shadow,Mana,15,0,30,,0.9,,,,,,,,,,,,,,,,,,,"Your filler: no cooldown, cast it every turn. A bolt of shadow."
+Warlock,Bane of Agony,2,Damage,Shadow,Ranged,Spell · Shadow · Damage over time,Mana,20,0,,,,Magic,1,8,8,,,,,,,,,,,,,,,A long curse that hurts more each turn it stays on the target.
+Warlock,Demon Armor,2,Buff,Shadow,Ranged,Spell · Shadow,Mana,20,6,,,,,,,,,,,,5,Armor +40%,,,,,,Yes,,,Increases your armor by 40 percent for 5 turns.
+Warlock,Immolate,3,Damage,Fire,Ranged,Spell · Fire · Damage over time,Mana,20,1,,,,Magic,6,5,30,,,,,,,,,,,,,,,Ignites the target. It burns for 5 turns.
+Warlock,Curse of Exhaustion,4,Crowd Control,Shadow,Ranged,Spell · Shadow,Mana,25,3,,,,,,,,,,,,,,Slow,7,,Slow,7,,,,"Curses the target, slowing it for 7 turns."
+Warlock,Curse of Weakness,5,Debuff,Shadow,Ranged,Spell · Shadow,Mana,25,4,,,,,,,,,,,,,,,,,Weakness,5,,,,Curses the target. It deals 25 percent less damage for 5 turns.
+Warlock,Drain Life,6,Damage,Shadow,Ranged,Spell · Shadow,Mana,30,2,30,,0.6,,,,,20,,,,,,,,,,,,,,"Drains the target, damaging it and healing you."
+Warlock,Fear,6,Crowd Control,Shadow,Ranged,Spell · Shadow,Mana,0,4,,,,,,,,,,,,,,Fear,3,,,,,,,3 turn fear
+Warlock,Shadowball,7,Damage,Shadow,Ranged,Spell · Shadow,Mana,20,1,30,,0.8,,,,,,,,,,,,,,,,,,,A ball of shadow energy.
+Warlock,Haunt,10,Damage,Shadow,Ranged,Spell · Shadow · Damage over time,Mana,25,3,,,,Magic,6,4,24,,,,,,,,,,,,,,,A DoT that deals 50% more damage for every other DoT on the target.
+Warlock,Life Tap,10,Utility,Shadow,Ranged,Spell · Shadow,Mana,0,3,,,,,,,,,,,,,,,,,,,Yes,,,Converts 25 percent of your max HP into 35 percent of your mana.
+Warlock,Shadow Fall,13,Buff,Shadow,Ranged,Spell · Shadow,Mana,30,5,,,,,,,,,,,,2,All damage +30%,,,,,,Yes,,,Your spells deal 30 percent more damage for 2 turns.
+Warlock,Doom,15,Damage,Shadow,Ranged,Spell · Shadow · Damage over time,Mana,40,1,,,,Magic,8,6,48,,,,,,,,,,,,,,,"Dooms the target. Nothing happens for 6 turns, then it takes a huge hit."
+Warlock,Conflagrate,16,Damage,Fire,Ranged,Spell · Fire,Mana,30,2,24,,0.7,,,,,,,,,,,,,,,,,,,Ignites a carpet of fire. Only works on a target burning from Immolate.
+Warlock,Drain Soul,17,Damage,Shadow,Ranged,Spell · Shadow,Mana,15,2,25,,0.5,,,,,,,,,,,,,,,,,,,Deals damage and makes every damage-over-time effect on the target last 1 turn longer.
+Warlock,Drain Mana,18,Utility,Shadow,Ranged,Spell · Shadow,Mana,0,4,10,,0.3,,,,,,,,,,,,,,,,,,,Drains the target's energy to fuel its spells and restores 25 percent of your mana.
+Warlock,Summon Demon,19,Utility,Shadow,Ranged,Spell · Shadow,Mana,50,9,35,,0.7,,,,,,,,30% max HP,4,,,,,,,Yes,,,A demon attacks the target and shields you for 30 percent of your max HP for 4 turns.
+Warrior,Rend,1,Damage,Physical,Melee,Physical · Weapon · Bleed,Anger,10,0,14,0.2,,Bleed,14,3,42,,,,,,,,,,Deep Wounds,2,,,,Damage over time causes bleeding
+Warrior,Strike,1,Damage,Physical,Melee,Physical · Weapon,Anger,0,0,12,0.7,,,,,,,,,,,,,,,,,,,,"Your basic weapon swing. Free, no cooldown, and builds 10 Anger when it hits, so you always have something to do."
+Warrior,Slam,2,Damage,Physical,Melee,Physical · Weapon,Anger,35,4,28,0.65,,,,,,,,,,,,,,,,,,,,"Slams the target with a crushing blow, dealing heavy physical damage."
+Warrior,Battle Shout,3,Buff,Physical,Melee,Physical · Non-weapon,Anger,40,5,,,,,,,,,,,,6,"Health +5%, Armor +30%",,,,,,Yes,,,"Bellows a battle cry, increasing armor by 30% for 6 turns. This is its own unique effect and will not overlap with other armor buffs."
+Warrior,Raging Blow,4,Damage,Physical,Melee,Physical · Weapon,Anger,40,4,40,0.55,0.15,,,,,,,,,,,,,,,,,,Yes,"Always strikes first, ignoring speed. Deals physical and spell damage."
+Warrior,Killing Blow,5,Damage,Physical,Melee,Physical · Weapon,Anger,25,0,70,2.5,,,,,,,,,,,,,,,,,,,,Only usable when the enemy is below 35% HP. Delivers a massive finishing blow.
+Warrior,Knockdown,7,Crowd Control,Physical,Melee,Physical · Weapon,Anger,25,6,25,0.3,,,,,,,,,,,,Knockdown,2,,,,,,,2 Turn Knock Down
+Warrior,Frenzied Rage,9,Buff,Physical,Melee,Physical · Non-weapon,Anger,15,0,,,,,,,,,,,,3,Physical damage +35%,,,,,,Yes,,,"Enter a frenzied rage (Enrage) for 3 turns, increasing damage done by 35%. While Enraged, HP regen and resource recovery are completely suppressed. An enraged warrior cannot be healed by regen effects."
+Warrior,Heroic Strike,10,Damage,Physical,Melee,Physical · Weapon,Anger,40,4,45,0.75,,,,,,,,,,,,,,,,,,,,Strikes the target with a powerful blow. Deals double damage when the warrior is below 40% HP.
+Warrior,Spell Reflect,12,Utility,Physical,Ranged,Physical · Non-weapon,Anger,40,5,,,,,,,,,,,,2,,,,,,,Yes,,,"Raises a magical ward for 2 turns. If hit by a non-physical spell or debuff, it is reflected back to the caster — dealing the damage or applying the debuff to them instead."
+Warrior,Second Wind,13,Heal,Physical,Melee,Physical · Non-weapon,Anger,50,8,,,,,,,,,50,3,,,,,,,,,Yes,,,"If you are below 40 percent health, you heal for 50 percent of your max hp over the next 3 turns."
+Warrior,Mortal Strike,14,Damage,Physical,Melee,Physical · Weapon,Anger,60,4,25,0.65,,,,,,,,,,,,,,,Trauma,4,,,,Applies [Trauma] to the enemy and deals damage
+Warrior,OverPower,16,Damage,Physical,Melee,Physical · Weapon,Anger,15,1,65,1,,,,,,,,,,,,,,,,,,,,A devastating counter-attack that never misses. Only usable the turn after the warrior successfully parries or dodges an attack.
+Warrior,Colossus Smash,18,Damage,Physical,Melee,Physical · Weapon,Anger,30,7,60,0.5,,,,,,,,,,,,,,,Vulnerable,2,,Yes,,Reduces Enemies Armor and deals small damage
+Warrior,Grit,20,Utility,Physical,Melee,Physical · Non-weapon,Anger,30,7,,,,,,,,,,,,1,,,,,,,Yes,,,"Brace for impact. For 1 turn, 75% of any damage received is absorbed and redistributed as a damage-over-time effect on the warrior over 7 turns (taking only 25% of burst damage). Use before a heavy attack to mitigate burst damage."
+Warrior,Charge,22,Damage,Physical,Melee,Physical · Weapon,Anger,15,3,20,0.25,,,,,,,,,,,,,,,,,,,,"Charges the enemy. Interrupts channeled spells and breaks Snare crowd control. If the warrior is crowd controlled, Charge can still be used and will remove the crowd control effect from the warrior."
+Warrior,Recklessness,24,Buff,Physical,Melee,Physical · Non-weapon,Anger,30,7,,,,,,,,,,,,3,"Physical damage +30%, Block -30%, Armor -30%",,,,,,Yes,,,"⚠ RECKLESSNESS: Enter a reckless fury for 3 turns. Increases damage DONE by 30%, but also increases damage TAKEN by 30% (armor and block reduced by 30%)."
+Warrior,Shield Block,25,Buff,Physical,Melee,Physical · Non-weapon,Anger,65,8,,,,,,,,,,,,2,Block +75%,,,,,,Yes,,,Temporarily increases block chance by 75 percent for 2 Turns
+Warrior,Defensive Stance,28,Buff,Physical,Melee,Physical · Non-weapon,Anger,40,7,,,,,,,,,,,,6,"Block +15%, Armor +15%",,,,,,Yes,,,"Adopt a defensive fighting posture for 6 turns, increasing armor by 15% and block by 15%. This is a unique stance effect that stacks independently with other armor and block buffs."
+Warrior,Sharpened Blades,30,Buff,Physical,Melee,Physical · Non-weapon,Anger,40,5,,,,,,,,,,,,7,"Physical damage +18%, Crit +2%",,,,,,Yes,,,"Sharpen your weapons, increasing physical damage by 18% for 7 turns."
+Warrior,Shield Slam,33,Damage,Physical,Melee,Physical · Weapon,Anger,45,3,85,,,,,,,,,,,,,,,,,,,,,"Bash with shield, dealing heavy damage."
+Warrior,Taunting Roar,35,Crowd Control,Physical,Melee,Physical · Weapon,Anger,20,3,35,,,,,,,,,,,,,Stun,2,,,,,,,"Rattle the enemy, lowering action tempo."
+Warrior,Execute,45,Damage,Physical,Melee,Physical · Weapon,Anger,35,6,80,,,,,,,,,,,,,,,,,,,Yes,,A brutal finisher.
