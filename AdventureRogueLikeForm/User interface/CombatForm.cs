@@ -317,7 +317,7 @@ namespace AdventureRogueLikeForm
                 Size = new Size(screenWidth - (gap * 2), screenHeight - (logTop + LogheaderHeight) - 40),
                 BackColor = Color.FromArgb(8, 8, 14),
                 ForeColor = COL_TEXT,
-                Font = new Font("Consolas", 11f),
+                Font = new Font("Segoe UI", 13f),   // bigger and easier to read than the old 11pt Consolas
                 ReadOnly = true,
                 BorderStyle = BorderStyle.None,
                 ScrollBars = RichTextBoxScrollBars.Vertical,
@@ -882,11 +882,11 @@ namespace AdventureRogueLikeForm
             if (victory)
             {
                 if (AudioManager.IsInitialized) AudioManager.Instance.PlaySound(SoundRole.EnemyDefeated);
-                LogMessage($"  ⚔  VICTORY! {_engine.Enemy.Name} has been slain!", COL_GOLD);
+                LogMessage($"  ⚔  VICTORY! {_engine.Enemy.Name} has been slain!", COL_GOLD, LogEmphasis.Big);
             }
             else
             {
-                LogMessage($"  ☠  You have been defeated...", COL_RED_LIGHT);
+                LogMessage($"  ☠  You have been defeated...", COL_RED_LIGHT, LogEmphasis.Big);
             }
             LogMessage($"━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━", COL_BORDER);
 
@@ -1130,29 +1130,77 @@ namespace AdventureRogueLikeForm
             UpdateTurnIndicator();
         }
 
-        private void LogMessage(string text, Color color)
+        /// <summary>How a combat log line looks: normal, bold, or big and bold (crits).</summary>
+        private enum LogEmphasis { Normal, Bold, Big }
+
+        // Made once from the log's own font and reused, so no new font is made per line.
+        private Font? _logBoldFont, _logBigFont;
+
+        private void LogMessage(string text, Color color, LogEmphasis emphasis = LogEmphasis.Normal)
         {
             DebugLogger.Log();
+            var baseFont = rtbLog.Font;
+            if (_logBoldFont == null)
+            {
+                _logBoldFont = new Font(baseFont, FontStyle.Bold);
+                _logBigFont = new Font(baseFont.FontFamily, baseFont.Size * 1.2f, FontStyle.Bold, baseFont.Unit);
+                rtbLog.Disposed += (s, e) => { _logBoldFont?.Dispose(); _logBigFont?.Dispose(); };
+            }
+
             rtbLog.SelectionStart = rtbLog.TextLength;
             rtbLog.SelectionLength = 0;
             rtbLog.SelectionColor = color;
+            rtbLog.SelectionFont = emphasis switch
+            {
+                LogEmphasis.Bold => _logBoldFont,
+                LogEmphasis.Big  => _logBigFont,
+                _                => baseFont,
+            };
             rtbLog.AppendText(text + "\n");
             rtbLog.SelectionColor = rtbLog.ForeColor;
+            rtbLog.SelectionFont = baseFont;
             rtbLog.ScrollToCaret();
         }
+
+        /// <summary>
+        /// Important lines stand out: crits and crit heals are big and bright,
+        /// enemy crits are bold red, control effects and round headers are bold.
+        /// </summary>
+        private (Color color, LogEmphasis emphasis) LogStyle(LogEntry entry)
+        {
+            bool crit = entry.Text.Contains("CRITICAL");
+            return entry.Level switch
+            {
+                LogLevel.DamageCrit                => (CritGold, LogEmphasis.Big),
+                LogLevel.HealCrit                  => (CritHealGreen, LogEmphasis.Big),
+                LogLevel.EnemyAttack when crit     => (EnemyCritRed, LogEmphasis.Bold),
+                LogLevel.Parry when crit           => (EnemyCritRed, LogEmphasis.Bold),
+                LogLevel.Header or LogLevel.CC     => (LogLevelToColor(entry.Level), LogEmphasis.Bold),
+                _ when crit                        => (CritGold, LogEmphasis.Bold),
+                _                                  => (LogLevelToColor(entry.Level), LogEmphasis.Normal),
+            };
+        }
+
+        private static readonly Color CritGold      = Color.FromArgb(255, 215, 90);
+        private static readonly Color CritHealGreen = Color.FromArgb(120, 255, 150);
+        private static readonly Color EnemyCritRed  = Color.FromArgb(255, 80, 80);
 
         /// <summary>Write all log entries from an engine result to the combat log.</summary>
         private void FlushLog(List<LogEntry> entries)
         {
             foreach (var entry in entries)
             {
-                LogMessage(entry.Text, LogLevelToColor(entry.Level));
+                var (color, emphasis) = LogStyle(entry);
+                LogMessage(entry.Text, color, emphasis);
 
                 // Trigger floating notifications for key combat events
                 switch (entry.Level)
                 {
                     case LogLevel.DamageCrit:
                         ShowCombatNotification("CRITICAL HIT!", COL_GOLD_LIGHT);
+                        break;
+                    case LogLevel.HealCrit:
+                        ShowCombatNotification("CRITICAL HEAL!", CritHealGreen);
                         break;
                     case LogLevel.Miss:
                         ShowCombatNotification("MISS!", COL_TEXT_DIM);
@@ -1185,6 +1233,7 @@ namespace AdventureRogueLikeForm
             LogLevel.Damage => COL_HP_ORANGE,
             LogLevel.DamageCrit => COL_GOLD,
             LogLevel.Heal => COL_HP_GREEN,
+            LogLevel.HealCrit => CritHealGreen,
             LogLevel.DoT => Color.FromArgb(220, 100, 80),
             LogLevel.CC => Color.FromArgb(220, 120, 220),
             LogLevel.Miss => COL_TEXT_DIM,
