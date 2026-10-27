@@ -256,6 +256,8 @@ namespace AdventureRogueLikeForm.Logic
     {
         // ── Balance constants ────────────────────────────────────────────
         private const float EnemyCritMultiplier = 1.5f;
+        /// <summary>How much of a hit an enemy's shield block stops (30%).</summary>
+        private const double EnemyBlockReduction = 0.30;
         private const int EnemyAtkVarianceMin = -5;
         private const int EnemyAtkVarianceMax = 10;
         private const int EnemyResourceRegenPerTurn = 20;
@@ -824,29 +826,58 @@ namespace AdventureRogueLikeForm.Logic
             if (HasCc(PlayerEffects, CcFamily.Disorient))
                 hitChance -= CrowdControl.DisorientMissChance;   // Blind: harder to hit
             double hitRoll = _rng.NextDouble();
-            ctx.IsHit = ctx.CanMiss ? hitRoll < hitChance : true;
+            bool enemyDodged = false, enemyParried = false;
 
-            if (DevMode && ctx.CanMiss)
-                result.Log.Add(new LogEntry(
-                    $"  [DBG] Hit roll: {hitRoll:F3} vs {hitChance:F3} → {(ctx.IsHit ? "HIT" : "MISS")}",
-                    LogLevel.Debug));
-
-            // Enemies can dodge melee attacks and spells marked dodgeable.
-            bool enemyDodged = false;
-            if (ctx.IsHit && ctx.CanMiss && (spell.IsMeleeAttack || spell.IsDodgeable) &&
-                Enemy.DodgeChance > 0 && _rng.NextDouble() < Enemy.DodgeChance)
+            if (ctx.CanMiss && ctx.IsPhysical && IsAttack(spell))
             {
-                ctx.IsHit = false;
-                enemyDodged = true;
-                EnemyMemory.DodgedThisTurn = true;
+                // Physical attacks: WoW Classic's one-roll table (miss, dodge, parry, block, crit, hit).
+                // Only melee attacks can be parried. Crit is decided from the same roll further down.
+                double critEstimate = _scaler.GetCritChance(Player.Level, Player.CritRating)
+                                      + PlayerBuffTotal(e => e.CritModPercent) / 100.0;
+                var table = new AttackTable(
+                    miss:  1.0 - hitChance,
+                    dodge: Enemy.DodgeChance,
+                    parry: spell.IsMeleeAttack ? Enemy.ParryChance : 0,
+                    block: spell.IsMeleeAttack || spell.IsBlockable ? Enemy.BlockChance : 0,
+                    crit:  critEstimate);
+                var outcome = table.Roll(hitRoll);
+                ctx.AttackTableRoll = hitRoll;
+                ctx.AttackTableCritStart = table.CritStart;
+                ctx.Blocked = outcome == AttackOutcome.Block;
+                ctx.IsHit = outcome is AttackOutcome.Block or AttackOutcome.Crit or AttackOutcome.Hit;
+                enemyDodged = outcome == AttackOutcome.Dodge;
+                enemyParried = outcome == AttackOutcome.Parry;
+                if (enemyDodged) EnemyMemory.DodgedThisTurn = true;
+
+                if (DevMode)
+                    result.Log.Add(new LogEntry($"  [DBG] Attack table ({table}) roll {hitRoll:F3} → {outcome}", LogLevel.Debug));
+            }
+            else
+            {
+                // Spells: two rolls like Classic. Hit or miss now, crit later.
+                ctx.IsHit = ctx.CanMiss ? hitRoll < hitChance : true;
+
+                if (DevMode && ctx.CanMiss)
+                    result.Log.Add(new LogEntry(
+                        $"  [DBG] Hit roll: {hitRoll:F3} vs {hitChance:F3} → {(ctx.IsHit ? "HIT" : "MISS")}",
+                        LogLevel.Debug));
+
+                // Spells marked dodgeable can still be dodged.
+                if (ctx.IsHit && ctx.CanMiss && spell.IsDodgeable &&
+                    Enemy.DodgeChance > 0 && _rng.NextDouble() < Enemy.DodgeChance)
+                {
+                    ctx.IsHit = false;
+                    enemyDodged = true;
+                    EnemyMemory.DodgedThisTurn = true;
+                }
             }
 
             EmitCombatEvent(result, new CombatEvent { Type = CombatEventType.AfterHitResolved, ActorIsPlayer = true, TargetIsPlayer = false, Spell = spell, Context = ctx });
 
             if (!ctx.IsHit)
             {
-                result.Log.Add(enemyDodged
-                    ? new LogEntry($"     → {Enemy.Name} dodges!", LogLevel.Dodge)
+                result.Log.Add(enemyDodged ? new LogEntry($"     → {Enemy.Name} dodges!", LogLevel.Dodge)
+                    : enemyParried ? new LogEntry($"     → {Enemy.Name} parries!", LogLevel.Parry)
                     : new LogEntry("     → Missed!", LogLevel.Miss));
                 EmitCombatEvent(result, new CombatEvent { Type = CombatEventType.SpellMiss, ActorIsPlayer = true, TargetIsPlayer = false, Spell = spell, IsSuccessful = false, Context = ctx });
             }
@@ -923,6 +954,14 @@ namespace AdventureRogueLikeForm.Logic
                         result.Log.Add(new LogEntry("     → You are disarmed — half damage.", LogLevel.CC));
                     }
 
+                    // Blocked by the enemy's shield: the hit lands for less (and can't crit).
+                    if (ctx.Blocked)
+                    {
+                        int blockedDmg = (int)Math.Round(dmg * EnemyBlockReduction);
+                        dmg = Math.Max(1, dmg - blockedDmg);
+                        result.Log.Add(new LogEntry($"     → {Enemy.Name} blocks {blockedDmg} damage with a shield.", LogLevel.Dodge));
+                    }
+
                     // ── Crit resolution ─────────────────────────────────
                     EmitCombatEvent(result, new CombatEvent { Type = CombatEventType.BeforeCritRoll, ActorIsPlayer = true, TargetIsPlayer = false, Spell = spell, Context = ctx });
 
@@ -939,8 +978,13 @@ namespace AdventureRogueLikeForm.Logic
 
                     double critChance = _scaler.GetCritChance(Player.Level, Player.CritRating) + ctx.BonusCritChance
                                         + PlayerBuffTotal(e => e.CritModPercent) / 100.0;
-                    double critRoll = _rng.NextDouble();
-                    ctx.IsCrit = ctx.CritGuaranteed || critRoll < critChance;
+                    // Physical attacks use the same roll as the attack table (one-roll system);
+                    // spells roll crit separately. A blocked hit can't crit.
+                    double critRoll = ctx.AttackTableRoll ?? _rng.NextDouble();
+                    bool critOnTable = ctx.AttackTableRoll.HasValue
+                        ? !ctx.Blocked && critRoll >= ctx.AttackTableCritStart && critRoll < ctx.AttackTableCritStart + critChance
+                        : critRoll < critChance;
+                    ctx.IsCrit = ctx.CritGuaranteed || critOnTable;
 
                     if (DevMode)
                     {
@@ -1251,40 +1295,35 @@ namespace AdventureRogueLikeForm.Logic
                 {
                     result.Log.Add(new LogEntry($"  {Enemy.Name} is disoriented and misses you!", LogLevel.Miss));
                 }
-                else if (_rng.NextDouble() < 1.0 - _scaler.GetHitChance(Enemy.Level, 0, Player.Level))
-                {
-                    // Enemies miss sometimes too, like Classic mobs (5% vs same level, more vs higher level).
-                    result.Log.Add(new LogEntry($"  {Enemy.Name} attacks and misses you!", LogLevel.Miss));
-                }
-                else if (_rng.NextDouble() < GetPlayerDodgeChance())
-                {
-                    PlayerMemory.DodgedThisTurn = true;
-                    result.Log.Add(new LogEntry($"  You dodge {Enemy.Name}'s attack!", LogLevel.Dodge));
-                    EmitCombatEvent(result, new CombatEvent { Type = CombatEventType.Dodge, ActorIsPlayer = true, TargetIsPlayer = true });
-                }
                 else
                 {
-                    double parryChance = _scaler.GetParryChance(Player.Level, Player.ParryRating);
-                    if (_rng.NextDouble() < parryChance)
+                    // WoW Classic one-roll table: miss, dodge, parry, block, crit, then a normal hit.
+                    var table = GetEnemyAttackTable();
+                    double roll = _rng.NextDouble();
+                    var outcome = table.Roll(roll);
+                    if (DevMode)
+                        result.Log.Add(new LogEntry($"  [DBG] {Enemy.Name}'s attack table ({table}) roll {roll:F3} → {outcome}", LogLevel.Debug));
+
+                    if (outcome == AttackOutcome.Miss)
                     {
+                        result.Log.Add(new LogEntry($"  {Enemy.Name} attacks and misses you!", LogLevel.Miss));
+                    }
+                    else if (outcome == AttackOutcome.Dodge)
+                    {
+                        PlayerMemory.DodgedThisTurn = true;
+                        result.Log.Add(new LogEntry($"  You dodge {Enemy.Name}'s attack!", LogLevel.Dodge));
+                        EmitCombatEvent(result, new CombatEvent { Type = CombatEventType.Dodge, ActorIsPlayer = true, TargetIsPlayer = true });
+                    }
+                    else if (outcome == AttackOutcome.Parry)
+                    {
+                        // A parry stops the whole hit, like Classic.
                         PlayerMemory.ParriedThisTurn = true;
-                        int dmg = ComputeEnemyDamage(out bool isCrit);
-                        dmg = Math.Max(1, dmg / 2);
-                        int angerBefore = Player.Mana;
-                        dmg = AbsorbPlayerDamage(dmg, result.Log);
-                        Player.Hp = Math.Max(0, Player.Hp - dmg);
-                        string crit = isCrit ? " ★ CRITICAL!" : "";
-                        result.Log.Add(new LogEntry(
-                            $"  You parry {Enemy.Name}'s attack! ({dmg} damage){crit}", LogLevel.Parry));
-                        OnDamaged(toPlayer: true, dmg, result.Log);
-                        EmitCombatEvent(result, new CombatEvent { Type = CombatEventType.Parry, ActorIsPlayer = true, TargetIsPlayer = true, Amount = dmg, IsCritical = isCrit, SourceEngine = this });
-                        // Log anger gained (warrior only)
-                        if (Player.ResourceType == ResourceType.Anger && Player.Mana != angerBefore)
-                            result.Log.Add(new LogEntry($"  ⚡ Anger: +{Player.Mana - angerBefore} from parry. ({Player.Mana}/{Player.MaxMana})", LogLevel.Resource));
+                        result.Log.Add(new LogEntry($"  You parry {Enemy.Name}'s attack!", LogLevel.Parry));
+                        EmitCombatEvent(result, new CombatEvent { Type = CombatEventType.Parry, ActorIsPlayer = true, TargetIsPlayer = true, Amount = 0, SourceEngine = this });
                     }
                     else
                     {
-                        int dmg = ComputeEnemyDamage(out bool isCrit, out int blocked, canBeBlocked: true);
+                        int dmg = ComputeEnemyDamage(out bool isCrit, out int blocked, canBeBlocked: true, outcome: outcome);
                         int angerBefore = Player.Mana;
                         dmg = AbsorbPlayerDamage(dmg, result.Log);
                         Player.Hp = Math.Max(0, Player.Hp - dmg);
@@ -1427,6 +1466,34 @@ namespace AdventureRogueLikeForm.Logic
             => PlayerEffects.Where(e => e.TurnsLeft > 0).Sum(selector);
 
         /// <summary>The player's dodge chance: from rating, plus dodge buffs.</summary>
+        /// <summary>
+        /// The enemy's basic attack against you, as a Classic attack table:
+        /// its miss chance, your dodge, parry and block, then its crit.
+        /// Bulwark Shield stops enemy crits.
+        /// </summary>
+        internal AttackTable GetEnemyAttackTable()
+        {
+            int effectiveBlock = Player.Block;
+            foreach (var fx in PlayerEffects)
+                if (fx.TurnsLeft > 0 && fx.BlockModPercent != 0)
+                    effectiveBlock = (int)(effectiveBlock * (1.0 + fx.BlockModPercent / 100.0));
+            bool bulwark = PlayerEffects.Any(e => e.TurnsLeft > 0 &&
+                string.Equals(e.Name, "Bulwark Shield", StringComparison.OrdinalIgnoreCase));
+            bool melee = Enemy.Style == AttackStyle.Melee;
+            return new AttackTable(
+                miss:  1.0 - _scaler.GetHitChance(Enemy.Level, 0, Player.Level),
+                dodge: GetPlayerDodgeChance(),
+                parry: melee ? _scaler.GetParryChance(Player.Level, Player.ParryRating) : 0,   // can't parry arrows or bolts
+                block: effectiveBlock > 0 ? GetBlockChance(Player.Level, Math.Max(0, effectiveBlock)) : 0,
+                crit:  bulwark ? 0 : Enemy.CritChance);
+        }
+
+        /// <summary>True for a spell that attacks the enemy (damage or crowd control), not a buff or heal.</summary>
+        private static bool IsAttack(Spell spell)
+            => !spell.IsSelfCast &&
+               ((spell.Damage ?? 0) > 0 || string.Equals(spell.SpellType, "Damage", StringComparison.OrdinalIgnoreCase) ||
+                !string.IsNullOrEmpty(spell.CrowdControlEffect));
+
         private double GetPlayerDodgeChance()
             => Math.Clamp(_scaler.GetDodgeChance(Player.Level, Player.DodgeRating) + PlayerBuffTotal(e => e.DodgeModPercent) / 100.0, 0.0, 0.75);
 
@@ -2343,7 +2410,7 @@ namespace AdventureRogueLikeForm.Logic
         /// the block value from the raw hit before armor, like a shield in WoW.
         /// Blocked hits cannot crit.
         /// </summary>
-        private int ComputeEnemyDamage(out bool isCrit, out int blockedAmount, bool canBeBlocked)
+        private int ComputeEnemyDamage(out bool isCrit, out int blockedAmount, bool canBeBlocked, AttackOutcome? outcome = null)
         {
             int baseDmg = Enemy.Atk + _rng.Next(EnemyAtkVarianceMin, EnemyAtkVarianceMax);
             if (IsEnemyDisarmed())
@@ -2369,8 +2436,11 @@ namespace AdventureRogueLikeForm.Logic
             effectiveBlock = Math.Max(0, effectiveBlock);
 
             // ── Shield block: chance to subtract a flat amount from the raw hit ──
-            if (canBeBlocked && effectiveBlock > 0 &&
-                _rng.NextDouble() < GetBlockChance(Player.Level, effectiveBlock))
+            // With an attack-table outcome, the table already decided block and crit.
+            bool blocks = outcome.HasValue
+                ? outcome == AttackOutcome.Block && effectiveBlock > 0
+                : canBeBlocked && effectiveBlock > 0 && _rng.NextDouble() < GetBlockChance(Player.Level, effectiveBlock);
+            if (blocks)
             {
                 int blockValue = GetBlockValue(effectiveBlock, Player.Strength);
                 blockedAmount = Math.Min(baseDmg, blockValue);
@@ -2393,7 +2463,9 @@ namespace AdventureRogueLikeForm.Logic
             bool bulwarkActive = PlayerEffects.Any(e =>
                 string.Equals(e.Name, "Bulwark Shield", StringComparison.OrdinalIgnoreCase) &&
                 e.TurnsLeft > 0);
-            isCrit = !bulwarkActive && blockedAmount == 0 && _rng.Next(100) < (int)Math.Round(Enemy.CritChance * 100);
+            isCrit = outcome.HasValue
+                ? !bulwarkActive && outcome == AttackOutcome.Crit
+                : !bulwarkActive && blockedAmount == 0 && _rng.Next(100) < (int)Math.Round(Enemy.CritChance * 100);
             if (isCrit) dmg = (int)(dmg * EnemyCritMultiplier);
             return dmg;
         }

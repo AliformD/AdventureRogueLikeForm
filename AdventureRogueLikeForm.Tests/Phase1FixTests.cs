@@ -219,8 +219,10 @@ public class Phase1FixTests
         var player = MakePlayer();
         player.Block = 40;
         player.Strength = 20;
-        // First roll 0.5: the enemy doesn't miss. Then 0.0 rolls: no dodge/parry (player has none), block always succeeds.
-        var engine = StartFight(player, MakeEnemy(atk: 20), new SequenceRandom(0.5, 0.0));
+        // One attack-table roll (Classic): land it in the middle of the Block slice,
+        // which comes right after the 5% miss slice (player has no dodge or parry). Then 0.0 rolls.
+        double blockRoll = 0.05 + CombatEngine.GetBlockChance(player.Level, 40) / 2;
+        var engine = StartFight(player, MakeEnemy(atk: 20), new SequenceRandom(blockRoll, 0.0));
 
         engine.ExecuteRound(PlayerAction.Wait());
 

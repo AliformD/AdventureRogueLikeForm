@@ -279,6 +279,12 @@ namespace AdventureRogueLikeForm.Logic
 
         public bool IsCaster => Style == AttackStyle.Caster;
 
+        /// <summary>Chance to parry your melee attacks: 5% for melee fighters, like Classic mobs.</summary>
+        public double ParryChance => Style == AttackStyle.Melee ? 0.05 : 0;
+
+        /// <summary>Chance to block with a shield: 5% for Warriors and Paladins.</summary>
+        public double BlockChance => Class is "Warrior" or "Paladin" ? 0.05 : 0;
+
         public Enemy(string name, string @class, string type, int hp, int atk, int def, int spd, bool isElite)
         {
             DebugLogger.Log();
