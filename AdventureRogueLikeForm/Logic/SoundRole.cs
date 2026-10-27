@@ -15,6 +15,26 @@ namespace AdventureRogueLikeForm.Logic
         PlayerHealed,       // you gain HP
         EnemyDefeated,      // the enemy dies
 
+        // ── Hit sounds per school / weapon (Work Notes 6) ────────
+        HitFire,
+        HitFrost,
+        HitWater,
+        HitNature,
+        HitPoison,
+        HitLightning,
+        HitShadow,
+        HitCurse,
+        HitHoly,
+        HitArcane,
+        HitSword,
+        HitDagger,
+        HitBlunt,
+        HitAxe,
+        HitArrow,
+        HitUnarmed,
+        HitClaw,
+        HitBleed,
+
         // ── Music / Songs ────────────────────────────────────────
         PlayerDeathSong,
         PlayerLevelUpSong,
@@ -59,6 +79,7 @@ namespace AdventureRogueLikeForm.Logic
             SoundRole.EnemyHitsPlayer       => AudioChannel.Combat,
             SoundRole.PlayerHealed          => AudioChannel.Combat,
             SoundRole.EnemyDefeated         => AudioChannel.Combat,
+            >= SoundRole.HitFire and <= SoundRole.HitBleed => AudioChannel.Combat,
 
             SoundRole.PlayerDeathSong       => AudioChannel.Music,
             SoundRole.PlayerLevelUpSong     => AudioChannel.Music,
