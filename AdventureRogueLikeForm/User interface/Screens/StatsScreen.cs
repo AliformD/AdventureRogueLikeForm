@@ -43,8 +43,8 @@ namespace AdventureRogueLikeForm.Screens
 
             pnl.Resize += (s, e) =>
             {
-                _pnlStatsList.Width = pnl.Width - 120;
-                _pnlStatsList.Height = pnl.Height - 180;
+                _pnlStatsList.Width = pnl.Width - UiFit.S(120);
+                _pnlStatsList.Height = pnl.Height - UiFit.S(180);
                 _sepStats.Width = pnl.Width;
             };
 
