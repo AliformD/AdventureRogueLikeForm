@@ -1091,7 +1091,9 @@ namespace AdventureRogueLikeForm
         private void UpdateEffectBadges(FlowLayoutPanel container, List<ActiveEffect> effects)
         {
             DebugLogger.Log();
-            container.Controls.Clear();
+            // Free the old badges (and their tooltips), or every turn leaks window handles.
+            foreach (Control old in container.Controls) _effectTooltip.SetToolTip(old, null);
+            UiFit.ClearAndDispose(container);
             foreach (var fx in effects)
             {
                 if (CombatInfo.IsHidden(fx)) continue;

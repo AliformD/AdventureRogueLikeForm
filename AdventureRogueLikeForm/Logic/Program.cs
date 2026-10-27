@@ -9,6 +9,7 @@ namespace AdventureRogueLikeForm.Logic
         static void Main()
         {
             DebugLogger.Log();
+            CrashLogger.Install(); // writes the full error to crash_log.txt if the game crashes
             // To customize application configuration such as set high DPI settings or default font,
             // see https://aka.ms/applicationconfiguration.
             ApplicationConfiguration.Initialize();

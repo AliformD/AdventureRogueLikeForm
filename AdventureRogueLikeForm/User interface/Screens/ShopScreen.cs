@@ -85,7 +85,7 @@ namespace AdventureRogueLikeForm.Screens
         private void Refresh(GameRun run)
         {
             DebugLogger.Log();
-            _pnlItems.Controls.Clear();
+            UiFit.ClearAndDispose(_pnlItems);
             _pnlItems.AutoScrollPosition = Point.Empty;
             if (run == null) return;
 
@@ -280,7 +280,7 @@ namespace AdventureRogueLikeForm.Screens
 
         private void ShowConsumableDetail(ConsumableItem item)
         {
-            _pnlDetail.Controls.Clear();
+            UiFit.ClearAndDispose(_pnlDetail);
             int y = 12, w = _pnlDetail.Width > 0 ? _pnlDetail.Width : 500;
 
             var potionColor = item.ItemType == ConsumableType.HealthPotion ? UITheme.COL_HP_GREEN : UITheme.COL_MANA_BLUE;
@@ -326,7 +326,7 @@ namespace AdventureRogueLikeForm.Screens
 
         private void ShowGearDetail(GameRun run, GearItem item)
         {
-            _pnlDetail.Controls.Clear();
+            UiFit.ClearAndDispose(_pnlDetail);
             int y = 12, w = _pnlDetail.Width > 0 ? _pnlDetail.Width : 500;
 
             var lblName = new Label
@@ -465,7 +465,7 @@ namespace AdventureRogueLikeForm.Screens
 
         private void ResetDetailPanel()
         {
-            _pnlDetail.Controls.Clear();
+            UiFit.ClearAndDispose(_pnlDetail);
             _pnlDetail.Controls.Add(UITheme.MakeLabel("Click an item\nto view details", 0, 20, _pnlDetail.Width, 120,
                 new Font("Segoe UI", 14f, FontStyle.Italic), UITheme.COL_TEXT_DIM, ContentAlignment.TopCenter));
         }
