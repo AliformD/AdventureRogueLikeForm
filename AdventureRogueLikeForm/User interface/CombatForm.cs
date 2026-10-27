@@ -1091,26 +1091,7 @@ namespace AdventureRogueLikeForm
         private void UpdateEffectBadges(FlowLayoutPanel container, List<ActiveEffect> effects)
         {
             DebugLogger.Log();
-            container.Controls.Clear();
-            foreach (var fx in effects)
-            {
-                if (CombatInfo.IsHidden(fx)) continue;
-                var badge = new Label
-                {
-                    Text = fx.MaxStacks > 1
-                        ? $"{fx.Name} x{fx.StackCount} ({fx.TurnsLeft}t)"
-                        : $"{fx.Name} ({fx.TurnsLeft}t)",
-                    AutoSize = true,
-                    Padding = new Padding(4, 2, 4, 2),
-                    Font = new Font("Segoe UI", 9f),
-                    ForeColor = fx.IsBuff ? COL_HP_GREEN : Color.FromArgb(240, 140, 130),
-                    BackColor = fx.IsBuff ? Color.FromArgb(20, 60, 30) : Color.FromArgb(60, 20, 20),
-                };
-                container.Controls.Add(badge);
-
-                string tip = CombatInfo.ExplainEffect(fx);
-                _effectTooltip.SetToolTip(badge, tip);
-            }
+            AuraBar.Update(container, effects, _effectTooltip);
         }
 
         /// <summary>Enables or disables all player input controls.
