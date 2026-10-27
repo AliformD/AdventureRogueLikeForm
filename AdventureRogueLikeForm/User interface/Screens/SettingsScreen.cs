@@ -6,7 +6,7 @@ using AdventureRogueLikeForm.Logic;
 namespace AdventureRogueLikeForm.Screens
 {
     /// <summary>
-    /// Audio settings screen with volume sliders for Master, Music, Combat, and UI channels.
+    /// Settings screen: volume sliders for Master, Music, Combat and UI sounds, and the fight text speed.
     /// </summary>
     internal class SettingsScreen
     {
@@ -51,6 +51,8 @@ namespace AdventureRogueLikeForm.Screens
                     if (AudioManager.IsInitialized) AudioManager.Instance.SetChannelVolume(AudioChannel.UI, v / 100f);
                 });
 
+            AddTextSpeedRow(pnl, 1350, startY);
+
             var btnBack = UITheme.MakeActionButton("Back", (screenWidth - 200) / 2, startY + rowH * 4 + 40, 200, 50,
                 UITheme.COL_GOLD, UITheme.COL_PANEL2);
             btnBack.Click += (s, e) =>
@@ -62,6 +64,30 @@ namespace AdventureRogueLikeForm.Screens
             pnl.Controls.Add(btnBack);
 
             return pnl;
+        }
+
+        // How fast the fight narration box types (Work Notes 4). Applies straight away.
+        private static void AddTextSpeedRow(Panel parent, int x, int y)
+        {
+            var font = new Font("Segoe UI", 14f);
+            parent.Controls.Add(UITheme.MakeLabel("Text speed", x - 220, y + 4, 200, 34,
+                font, UITheme.COL_TEXT, ContentAlignment.MiddleRight));
+            var cmb = new ComboBox
+            {
+                DropDownStyle = ComboBoxStyle.DropDownList, Location = new Point(x, y + 4), Size = new Size(220, 34),
+                Font = font, BackColor = UITheme.COL_PANEL2, ForeColor = UITheme.COL_TEXT, FlatStyle = FlatStyle.Flat,
+            };
+            var speeds = (TextSpeed[])Enum.GetValues(typeof(TextSpeed));
+            cmb.Items.AddRange(Array.ConvertAll(speeds, sp => (object)sp.ToString()));
+            cmb.SelectedIndex = Array.IndexOf(speeds, GameplaySettingsStore.Current.TextSpeed);
+            cmb.SelectedIndexChanged += (s, e) =>
+            {
+                GameplaySettingsStore.Current.TextSpeed = speeds[cmb.SelectedIndex];
+                GameplaySettingsStore.Save();
+            };
+            parent.Controls.Add(cmb);
+            parent.Controls.Add(UITheme.MakeLabel("How fast fight messages appear.\nClick the message box to skip ahead.",
+                x - 220, y + 48, 460, 50, new Font("Segoe UI", 11f), UITheme.COL_TEXT_DIM, ContentAlignment.TopLeft));
         }
 
         private static void AddVolumeRow(Panel parent, string label, int sliderX, int y,
