@@ -3955,6 +3955,7 @@
   },
   {
     "spellName": "Zealots Wrath",
+    "abilityKind": "Physical",
     "ClassType": "Paladin",
     "spellType": "Damage",
     "spellRange": "Melee",
@@ -3992,6 +3993,7 @@
   },
   {
     "spellName": "Consecrated Blade",
+    "abilityKind": "Physical",
     "ClassType": "Paladin",
     "spellType": "Damage",
     "spellRange": "Melee",
@@ -4031,6 +4033,7 @@
   },
   {
     "spellName": "Divine Blade",
+    "abilityKind": "Physical",
     "ClassType": "Paladin",
     "spellType": "Damage",
     "spellRange": "Melee",
@@ -5204,6 +5207,7 @@
   },
   {
     "spellName": "Blind",
+    "usesWeapon": false,
     "ClassType": "Rogue",
     "spellType": "Crowd Control",
     "spellRange": "Ranged",

@@ -166,8 +166,8 @@ namespace AdventureRogueLikeForm.Logic
             CcFamily.Freeze       => "Frozen: rooted in place (melee attacks can't reach). Counts as frozen for Shatter.",
             CcFamily.Slow         => "Slowed: can still act, but acts second.",
             CcFamily.Root         => "Rooted: melee attacks can't reach. Spells and ranged attacks still work.",
-            CcFamily.Silence      => "Silenced: no spells. Physical attacks still work.",
-            CcFamily.Disarm       => "Disarmed: physical damage is halved.",
+            CcFamily.Silence      => "Silenced: can't cast spells. Physical attacks (weapon strikes, punches, kicks) still work.",
+            CcFamily.Disarm       => "Disarmed: weapon attacks deal half damage. Unarmed attacks (Monk) and spells are not affected.",
             CcFamily.Disorient    => "Disoriented: 25% extra chance to miss.",
             CcFamily.Charm        => "Charmed: attacks itself.",
             CcFamily.Interrupt    => "Interrupted: locked out of one school of magic.",
@@ -182,7 +182,8 @@ namespace AdventureRogueLikeForm.Logic
         public static string DescribeSpell(Spell spell, string resourceName)
         {
             var sb = new StringBuilder();
-            sb.AppendLine($"{spell.SpellName}  ({spell.School}, {spell.SpellRange})");
+            sb.AppendLine($"{spell.SpellName}  ({spell.SpellRange})");
+            sb.AppendLine(spell.TagLine);
 
             var numbers = new List<string>();
             if (spell.ResourceCost > 0) numbers.Add($"Cost {spell.ResourceCost} {resourceName}");

@@ -9,6 +9,16 @@ namespace AdventureRogueLikeForm.Logic
     [JsonConverter(typeof(StringEnumConverter))]
     public enum SpellSchool { Physical, Holy, Fire, Nature, Frost, Shadow, Arcane }
 
+    /// <summary>
+    /// What kind of ability this is. Silence and interrupts only stop Spells.
+    /// Physical abilities (weapon strikes, Monk punches and kicks) still work while silenced.
+    /// </summary>
+    [JsonConverter(typeof(StringEnumConverter))]
+    public enum AbilityKind { Spell, Physical }
+
+    /// <summary>What kind of damage over time an ability leaves behind.</summary>
+    public enum DotKind { None, Magic, Bleed, Poison }
+
     public class SpellEffectData
     {
         public string EffectType { get; set; } = ""; // e.g. StatBuff, StatDebuff, ExecuteBonus, ResourceRestore
@@ -227,6 +237,73 @@ namespace AdventureRogueLikeForm.Logic
         /// True for a melee attack that needs you to reach the target.
         /// A rooted player can't use these. Melee buffs and totems still work.
         /// </summary>
+        // ── Ability tags (Work Notes 10 + 11) ────────────────────────────
+        // Most abilities get their tags worked out from their school and class.
+        // spells.json can set "abilityKind" / "usesWeapon" to override that.
+
+        /// <summary>Optional override from spells.json. Leave out to work it out from the school.</summary>
+        [JsonProperty("abilityKind")]
+        public AbilityKind? AbilityKindOverride { get; set; }
+
+        /// <summary>Optional override from spells.json. Leave out to work it out from kind and class.</summary>
+        [JsonProperty("usesWeapon")]
+        public bool? UsesWeaponOverride { get; set; }
+
+        /// <summary>Classes whose physical attacks are punches and kicks, so Disarm does nothing to them.</summary>
+        private static readonly HashSet<string> UnarmedClasses = new(StringComparer.OrdinalIgnoreCase) { "Monk", "Druid" };
+
+        /// <summary>Spell (silence and interrupts stop it) or Physical (they don't). Physical school = Physical.</summary>
+        [JsonIgnore]
+        public AbilityKind Kind =>
+            AbilityKindOverride ?? (School == SpellSchool.Physical ? AbilityKind.Physical : AbilityKind.Spell);
+
+        /// <summary>True for a cast spell: Silence stops it and an interrupt can lock out its school.</summary>
+        [JsonIgnore]
+        public bool IsSpellCast => Kind == AbilityKind.Spell;
+
+        /// <summary>
+        /// True when the ability is done with a weapon, so Disarm weakens it.
+        /// Monk punches and kicks, spells and self buffs don't use a weapon.
+        /// </summary>
+        [JsonIgnore]
+        public bool UsesWeapon =>
+            UsesWeaponOverride ??
+            (Kind == AbilityKind.Physical &&
+             !UnarmedClasses.Contains(SpellClass ?? "") &&
+             !string.Equals(SpellRange, "Self", StringComparison.OrdinalIgnoreCase) &&
+             !IsSelfCast);
+
+        /// <summary>Bleed (physical), Poison, or Magic damage over time; None if it has no DoT.</summary>
+        [JsonIgnore]
+        public DotKind DotType =>
+            !IsDamageOverTime ? DotKind.None
+            : (SpellName ?? "").Contains("Poison", StringComparison.OrdinalIgnoreCase) ? DotKind.Poison
+            : Kind == AbilityKind.Physical ? DotKind.Bleed
+            : DotKind.Magic;
+
+        /// <summary>Short tag line for tooltips, e.g. "Physical · Weapon · Bleed" or "Spell · Fire".</summary>
+        [JsonIgnore]
+        public string TagLine
+        {
+            get
+            {
+                var tags = new List<string>();
+                if (Kind == AbilityKind.Physical)
+                {
+                    tags.Add("Physical");
+                    tags.Add(UsesWeapon ? "Weapon" : "Non-weapon");
+                    if (School != SpellSchool.Physical) tags.Add(School.ToString());
+                }
+                else
+                {
+                    tags.Add("Spell");
+                    tags.Add(School.ToString());
+                }
+                if (DotType != DotKind.None) tags.Add(DotType == DotKind.Magic ? "Damage over time" : DotType.ToString());
+                return string.Join(" · ", tags);
+            }
+        }
+
         [JsonIgnore]
         public bool IsMeleeAttack =>
             string.Equals(SpellRange, "Melee", StringComparison.OrdinalIgnoreCase) &&
