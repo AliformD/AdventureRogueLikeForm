@@ -95,7 +95,7 @@ namespace AdventureRogueLikeForm.Screens
         {
             DebugLogger.Log();
             _pnlList.SuspendLayout();
-            _pnlList.Controls.Clear();
+            UiFit.ClearAndDispose(_pnlList);
             if (run == null) { _pnlList.ResumeLayout(); return; }
 
             // Scrolling keeps its position offset, so build from the top.
@@ -252,7 +252,7 @@ namespace AdventureRogueLikeForm.Screens
 
         private void ShowConsumableDetail(ConsumableItem item)
         {
-            _pnlDetail.Controls.Clear();
+            UiFit.ClearAndDispose(_pnlDetail);
             int y = 12;
             int w = _pnlDetail.Width > 0 ? _pnlDetail.Width : 340;
 
@@ -293,7 +293,7 @@ namespace AdventureRogueLikeForm.Screens
 
         private void ShowItemDetail(GameRun run, GearItem item)
         {
-            _pnlDetail.Controls.Clear();
+            UiFit.ClearAndDispose(_pnlDetail);
             int y = 12;
             int w = _pnlDetail.Width > 0 ? _pnlDetail.Width : 340;
 
@@ -422,7 +422,7 @@ namespace AdventureRogueLikeForm.Screens
 
         private void ResetDetailPanel()
         {
-            _pnlDetail.Controls.Clear();
+            UiFit.ClearAndDispose(_pnlDetail);
             var ph = UITheme.MakeLabel("Click an item\nto view details", 0, 20, _pnlDetail.Width, 120,
                 new Font("Segoe UI", 14f, FontStyle.Italic), UITheme.COL_TEXT_DIM, ContentAlignment.TopCenter);
             _pnlDetail.Controls.Add(ph);

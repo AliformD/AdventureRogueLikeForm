@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.Runtime.CompilerServices;
@@ -100,16 +101,55 @@ namespace AdventureRogueLikeForm
             root.FontChanged += (s, e) => ToPixelFont(root);
         }
 
+        // One shared pixel font per (name, size, style). Before this, every label on every
+        // screen got its own brand-new font, and none were ever freed. Each font on screen
+        // uses a Windows GDI handle, and Windows stops a program at 10,000 of them, which is
+        // what crashed the game after a few fights. These shared fonts are never disposed.
+        private static readonly Dictionary<(string name, float size, FontStyle style), Font> PixelFonts = new();
+
         /// <summary>The same font, measured in pixels as it would be at 100% scaling.</summary>
         public static Font PixelFont(Font font)
-            => font.Unit == GraphicsUnit.Pixel
-                ? font
-                : new Font(font.FontFamily, font.SizeInPoints * PixelsPerPoint, font.Style, GraphicsUnit.Pixel);
+        {
+            if (font.Unit == GraphicsUnit.Pixel) return font;
+            // Name, Size, Unit and Style are plain values on the Font, so this works even if
+            // someone has already disposed the font (reading FontFamily or SizeInPoints would not).
+            float points = font.Unit == GraphicsUnit.Point ? font.Size : font.SizeInPoints;
+            var key = (font.Name, (float)System.Math.Round(points * PixelsPerPoint, 2), font.Style);
+            lock (PixelFonts)
+            {
+                if (!PixelFonts.TryGetValue(key, out var pixel))
+                {
+                    pixel = new Font(key.Name, key.Item2, key.Style, GraphicsUnit.Pixel);
+                    PixelFonts[key] = pixel;
+                }
+                return pixel;
+            }
+        }
 
         private static void ToPixelFont(Control c)
         {
             if (c.Font.Unit != GraphicsUnit.Pixel)
                 c.Font = PixelFont(c.Font);
+        }
+
+        /// <summary>
+        /// Removes every child control AND frees it. Plain Controls.Clear() only takes them off
+        /// screen; their window handles stay alive forever, so redrawing a list over and over
+        /// slowly used up Windows' handle limit. Freeing waits a moment, so this is safe to call
+        /// from a button's own Click (the button finishes its click before it is freed).
+        /// </summary>
+        public static void ClearAndDispose(Control parent)
+        {
+            if (parent.Controls.Count == 0) return;
+            var old = new Control[parent.Controls.Count];
+            parent.Controls.CopyTo(old, 0);
+            parent.Controls.Clear();
+
+            void DisposeAll() { foreach (var c in old) if (!c.IsDisposed) c.Dispose(); }
+            if (parent.IsHandleCreated && !parent.IsDisposed)
+                parent.BeginInvoke((Action)DisposeAll);
+            else
+                DisposeAll();
         }
     }
 }
