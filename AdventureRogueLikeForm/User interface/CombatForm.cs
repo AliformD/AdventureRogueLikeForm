@@ -294,6 +294,8 @@ namespace AdventureRogueLikeForm
             int actionButtonWidth = 200; int actionButtonHeight = 40; int actionGap = 15;
             btnWait = MakeActionButton("⏸  Wait (Regen)", gap, actionY, actionButtonWidth, actionButtonHeight, COL_GOLD, COL_PANEL2);
             btnWait.Click += (s, e) => DoWait();
+            _infoTooltip.SetToolTip(btnWait,
+                "Wait\nSkip your turn to catch your breath.\n+10% of max HP\n+35 Energy/Focus, +15% Mana, or +20 Anger\nThe enemy still gets its turn.");
             Controls.Add(btnWait);
 
             btnFlee = MakeActionButton("↩  Flee", gap + actionButtonWidth+ actionGap, actionY, actionButtonWidth, actionButtonHeight, COL_RED_LIGHT, COL_PANEL2);
@@ -1111,7 +1113,9 @@ namespace AdventureRogueLikeForm
         private void UpdateEffectBadges(FlowLayoutPanel container, List<ActiveEffect> effects)
         {
             DebugLogger.Log();
-            container.Controls.Clear();
+            // Free the old badges (and their tooltips), or every turn leaks window handles.
+            foreach (Control old in container.Controls) _effectTooltip.SetToolTip(old, null);
+            UiFit.ClearAndDispose(container);
             foreach (var fx in effects)
             {
                 if (CombatInfo.IsHidden(fx)) continue;

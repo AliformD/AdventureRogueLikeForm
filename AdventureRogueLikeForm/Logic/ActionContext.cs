@@ -17,6 +17,14 @@ namespace AdventureRogueLikeForm.Logic
         public double BonusCritChance { get; set; }
         public bool IsCrit { get; set; }
 
+        // ── Classic one-roll attack table (physical attacks only) ──
+        /// <summary>The single attack-table roll (0-1), or null when the spell used separate rolls.</summary>
+        public double? AttackTableRoll { get; set; }
+        /// <summary>Where the Crit slice starts on the attack table.</summary>
+        public double AttackTableCritStart { get; set; }
+        /// <summary>The target blocked: the hit still lands but for less, and it can't crit.</summary>
+        public bool Blocked { get; set; }
+
         // Damage resolution
         public bool IsPhysical { get; set; }
         public int BaseDamage { get; set; }

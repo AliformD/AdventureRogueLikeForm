@@ -6,7 +6,8 @@ using AdventureRogueLikeForm.Logic;
 namespace AdventureRogueLikeForm.Screens
 {
     /// <summary>
-    /// Settings screen: volume sliders for Master, Music, Combat and UI sounds, and the fight text speed.
+    /// Settings screen: volume sliders for Master, Music, Combat and UI sounds, display options
+    /// (full screen, borderless or a window, and fit to screen) and the fight text speed.
     /// </summary>
     internal class SettingsScreen
     {
@@ -51,9 +52,10 @@ namespace AdventureRogueLikeForm.Screens
                     if (AudioManager.IsInitialized) AudioManager.Instance.SetChannelVolume(AudioChannel.UI, v / 100f);
                 });
 
-            AddTextSpeedRow(pnl, 1350, startY);
+            AddDisplayRows(pnl, sliderX, startY + rowH * 4 + 20, labelW);
+            AddTextSpeedRow(pnl, sliderX, startY + rowH * 4 + 260);
 
-            var btnBack = UITheme.MakeActionButton("Back", (screenWidth - 200) / 2, startY + rowH * 4 + 40, 200, 50,
+            var btnBack = UITheme.MakeActionButton("Back", (screenWidth - 200) / 2, startY + rowH * 4 + 380, 200, 50,
                 UITheme.COL_GOLD, UITheme.COL_PANEL2);
             btnBack.Click += (s, e) =>
             {
@@ -88,6 +90,73 @@ namespace AdventureRogueLikeForm.Screens
             parent.Controls.Add(cmb);
             parent.Controls.Add(UITheme.MakeLabel("How fast fight messages appear.\nClick the message box to skip ahead.",
                 x - 220, y + 48, 460, 50, new Font("Segoe UI", 11f), UITheme.COL_TEXT_DIM, ContentAlignment.TopLeft));
+        }
+
+        // Display options. They are saved straight away but only used the next time the
+        // game starts, because every screen is built once at one size.
+        private static void AddDisplayRows(Panel parent, int x, int y, int labelW)
+        {
+            var dto = DisplaySettingsStore.Load();
+            var font = new Font("Segoe UI", 14f);
+
+            parent.Controls.Add(UITheme.MakeLabel("DISPLAY", x - labelW - 20, y, labelW, 30,
+                new Font("Segoe UI", 14f, FontStyle.Bold), UITheme.COL_GOLD, ContentAlignment.MiddleRight));
+
+            var note = UITheme.MakeLabel("", x, y + 200, 700, 30, font, UITheme.COL_TEXT_DIM, ContentAlignment.MiddleLeft);
+            void Saved()
+            {
+                DisplaySettingsStore.Save(dto);
+                note.Text = "Saved. Restart the game to use the new display settings.";
+            }
+
+            string[] modeNames = { "Borderless full screen", "Full screen (always on top)", "Window" };
+            var modes = new[] { DisplayMode.BorderlessFullscreen, DisplayMode.Fullscreen, DisplayMode.Windowed };
+            var cmbMode = MakeDropDown(parent, "Screen mode", x, y + 40, labelW, font, modeNames,
+                Math.Max(0, Array.IndexOf(modes, dto.Mode)));
+
+            var sizes = DisplaySettingsStore.WindowSizes;
+            int sizeIndex = Array.FindIndex(sizes, s => s.w == dto.WindowWidth && s.h == dto.WindowHeight);
+            var cmbSize = MakeDropDown(parent, "Window size", x, y + 90, labelW, font,
+                Array.ConvertAll(sizes, s => $"{s.w} x {s.h}"), sizeIndex < 0 ? 1 : sizeIndex);
+            cmbSize.Enabled = dto.Mode == DisplayMode.Windowed;
+
+            cmbMode.SelectedIndexChanged += (s, e) =>
+            {
+                dto.Mode = modes[cmbMode.SelectedIndex];
+                cmbSize.Enabled = dto.Mode == DisplayMode.Windowed;
+                Saved();
+            };
+            cmbSize.SelectedIndexChanged += (s, e) =>
+            {
+                (dto.WindowWidth, dto.WindowHeight) = sizes[cmbSize.SelectedIndex];
+                Saved();
+            };
+
+            var chkFit = new CheckBox
+            {
+                Text = "Fit the game to the screen (bigger text on big screens, everything fits on small ones)",
+                Checked = dto.FitToScreen, Location = new Point(x, y + 145), Size = new Size(900, 34),
+                Font = font, ForeColor = UITheme.COL_TEXT, BackColor = Color.Transparent,
+            };
+            chkFit.CheckedChanged += (s, e) => { dto.FitToScreen = chkFit.Checked; Saved(); };
+            parent.Controls.Add(chkFit);
+            parent.Controls.Add(note);
+        }
+
+        private static ComboBox MakeDropDown(Panel parent, string label, int x, int y, int labelW,
+            Font font, string[] items, int selected)
+        {
+            parent.Controls.Add(UITheme.MakeLabel(label, x - labelW - 20, y, labelW, 34,
+                font, UITheme.COL_TEXT, ContentAlignment.MiddleRight));
+            var cmb = new ComboBox
+            {
+                DropDownStyle = ComboBoxStyle.DropDownList, Location = new Point(x, y), Size = new Size(360, 34),
+                Font = font, BackColor = UITheme.COL_PANEL2, ForeColor = UITheme.COL_TEXT, FlatStyle = FlatStyle.Flat,
+            };
+            cmb.Items.AddRange(items);
+            cmb.SelectedIndex = selected;
+            parent.Controls.Add(cmb);
+            return cmb;
         }
 
         private static void AddVolumeRow(Panel parent, string label, int sliderX, int y,
