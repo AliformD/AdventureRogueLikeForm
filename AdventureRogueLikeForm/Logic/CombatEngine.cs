@@ -10,7 +10,9 @@ namespace AdventureRogueLikeForm.Logic
     {
         Dim, Header, Damage, DamageCrit, Heal, DoT, CC, Miss,
         EnemyAttack, Gold, Mana, Resource, System, Parry, Dodge,
-        Debug
+        Debug,
+        /// <summary>A healing spell that crit (heals 50% more).</summary>
+        HealCrit,
     }
 
     public enum CombatEventType
@@ -256,6 +258,7 @@ namespace AdventureRogueLikeForm.Logic
     {
         // ── Balance constants ────────────────────────────────────────────
         private const float EnemyCritMultiplier = 1.5f;
+        internal const float HealCritMultiplier = 1.5f;
         /// <summary>How much of a hit an enemy's shield block stops (30%).</summary>
         private const double EnemyBlockReduction = 0.30;
         private const int EnemyAtkVarianceMin = -5;
@@ -1063,8 +1066,13 @@ namespace AdventureRogueLikeForm.Logic
                 if (spell.HealAmount.HasValue && spell.HealAmount > 0)
                 {
                     int heal = GetPlayerHealAmount(spell);
+                    // Like Classic, direct heals can crit for 50% more.
+                    bool healCrit = _rng.NextDouble() < _scaler.GetCritChance(Player.Level, Player.CritRating);
+                    if (healCrit) heal = (int)(heal * HealCritMultiplier);
                     Player.Hp = Math.Min(Player.MaxHp, Player.Hp + heal);
-                    result.Log.Add(new LogEntry($"     → You restore {heal} HP.", LogLevel.Heal));
+                    result.Log.Add(healCrit
+                        ? new LogEntry($"     → You restore {heal} HP. ★ CRITICAL HEAL!", LogLevel.HealCrit)
+                        : new LogEntry($"     → You restore {heal} HP.", LogLevel.Heal));
                     EmitCombatEvent(result, new CombatEvent { Type = CombatEventType.HealApplied, ActorIsPlayer = true, TargetIsPlayer = true, Amount = heal, Spell = spell, Context = ctx });
                 }
 

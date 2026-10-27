@@ -86,6 +86,9 @@ namespace AdventureRogueLikeForm.Logic
             }
         }
 
+        /// <summary>True when this sound has a file set up, so callers can fall back to another sound.</summary>
+        public bool HasSound(SoundRole role) => _config.TryGetValue(role, out var path) && File.Exists(path);
+
         // ══════════════════════════════════════════════════════════════
         //  PUBLIC API — Music
         // ══════════════════════════════════════════════════════════════
