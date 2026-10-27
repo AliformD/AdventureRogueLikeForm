@@ -227,7 +227,8 @@ public class Phase2RoundTests
         var result = engine.ExecuteRound(PlayerAction.Cast(0));
 
         Assert.Equal(200, engine.EnemyCurrentHP);
-        Assert.Equal(50, player.Mana);
+        // Nothing spent; only the end-of-round passive regen came in.
+        Assert.Equal(50 + CombatEngine.GetPassiveResourceRegen(player, 0), player.Mana);
         Assert.True(IndexOf(result, "lose your turn") >= 0);
     }
 
