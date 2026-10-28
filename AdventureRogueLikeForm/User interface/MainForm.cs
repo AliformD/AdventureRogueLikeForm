@@ -165,7 +165,7 @@ namespace AdventureRogueLikeForm
         private void PlaceHeroCard(Panel target)
         {
             bool wanted = _run != null && (target == _pnlInventory || target == _pnlShop || target == _pnlRest
-                || target == _pnlSpellBook || target == _pnlStats || target == _pnlTalents || target == _pnlCraft);
+                || target == _pnlSpellBook || target == _pnlTalents || target == _pnlCraft);
             if (!wanted) { _heroCard.SetRun(null); return; }
             if (_heroCard.Parent != target) target.Controls.Add(_heroCard);
             _heroCard.SetRun(_run);
@@ -334,6 +334,12 @@ namespace AdventureRogueLikeForm
             _statsScreen = new StatsScreen();
             _pnlStats = _statsScreen.Build();
             _statsScreen.OnBack += () => ShowScreen(_pnlMainMenu);
+            _statsScreen.OnInventory += () =>
+            {
+                _inventoryReturnScreen = _pnlMainMenu;
+                _inventoryScreen.Show(_run);
+                ShowScreen(_pnlInventory);
+            };
 
             // ── Boss Intro ────────────────────────────────────────────────
             _bossIntroScreen = new BossIntroScreen();
