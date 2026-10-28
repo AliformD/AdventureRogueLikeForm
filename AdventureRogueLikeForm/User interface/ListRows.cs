@@ -15,8 +15,8 @@ namespace AdventureRogueLikeForm
         public const int RowHeight = 48;
         public const int RowStep = RowHeight + 6;
 
-        private static readonly Color RowBack = Color.FromArgb(20, 20, 34);
-        private static readonly Color RowHover = Color.FromArgb(34, 34, 56);
+        private static readonly Color RowBack = Color.FromArgb(38, 29, 20);
+        private static readonly Color RowHover = Color.FromArgb(60, 45, 28);
 
         /// <summary>A gold section title such as "BAG GEAR (3)".</summary>
         public static void AddHeader(Panel parent, ref int y, string text)

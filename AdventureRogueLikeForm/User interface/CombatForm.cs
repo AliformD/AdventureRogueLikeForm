@@ -16,18 +16,18 @@ namespace AdventureRogueLikeForm
     public partial class CombatForm : Form
     {
         // ── Colours ────────────────────────────────────────────────
-        static readonly Color COL_BG = Color.FromArgb(10, 10, 18);
-        static readonly Color COL_PANEL = Color.FromArgb(18, 18, 30);
-        static readonly Color COL_PANEL2 = Color.FromArgb(25, 25, 42);
-        static readonly Color COL_BORDER = Color.FromArgb(45, 45, 65);
-        static readonly Color COL_GOLD = Color.FromArgb(200, 169, 81);
-        static readonly Color COL_GOLD_LIGHT = Color.FromArgb(240, 208, 120);
-        static readonly Color COL_TEXT = Color.FromArgb(212, 201, 168);
-        static readonly Color COL_TEXT_DIM = Color.FromArgb(110, 100, 85);
+        static readonly Color COL_BG = UITheme.COL_BG;   // Classic MMO palette
+        static readonly Color COL_PANEL = UITheme.COL_PANEL;   // Classic MMO palette
+        static readonly Color COL_PANEL2 = UITheme.COL_PANEL2;   // Classic MMO palette
+        static readonly Color COL_BORDER = UITheme.COL_BORDER;   // Classic MMO palette
+        static readonly Color COL_GOLD = UITheme.COL_GOLD;   // Classic MMO palette
+        static readonly Color COL_GOLD_LIGHT = UITheme.COL_GOLD_LIGHT;   // Classic MMO palette
+        static readonly Color COL_TEXT = UITheme.COL_TEXT;   // Classic MMO palette
+        static readonly Color COL_TEXT_DIM = UITheme.COL_TEXT_DIM;   // Classic MMO palette
         static readonly Color COL_RED = Color.FromArgb(180, 40, 40);
         static readonly Color COL_RED_LIGHT = Color.FromArgb(231, 76, 60);
-        static readonly Color COL_RED_PANEL = Color.FromArgb(30, 12, 12);
-        static readonly Color COL_BLUE_PANEL = Color.FromArgb(12, 18, 30);
+        static readonly Color COL_RED_PANEL = UITheme.COL_RED_PANEL;   // Classic MMO palette
+        static readonly Color COL_BLUE_PANEL = UITheme.COL_BLUE_PANEL;   // Classic MMO palette
         static readonly Color COL_HP_GREEN = Color.FromArgb(39, 174, 96);
         static readonly Color COL_HP_ORANGE = Color.FromArgb(230, 126, 34);
         static readonly Color COL_HP_RED_BAR = Color.FromArgb(192, 57, 43);
@@ -36,7 +36,7 @@ namespace AdventureRogueLikeForm
         static readonly Color COL_RAGE_RED = Color.FromArgb(192, 57, 43);
         static readonly Color COL_FOCUS_GREEN = Color.FromArgb(46, 204, 113);
         // Conditional spell states
-        static readonly Color COL_SPELL_DISABLED = Color.FromArgb(28, 28, 40);
+        static readonly Color COL_SPELL_DISABLED = Color.FromArgb(34, 27, 20);
         static readonly Color COL_SPELL_READY     = Color.FromArgb(0, 160, 130);
 
         // ── Engine & spell data ────────────────────────────────────
@@ -165,7 +165,7 @@ namespace AdventureRogueLikeForm
 
             // ── Header ───────────────────────────────────────────
             var lblTitle = MakeLabel("⚔  ADVENTURE ROGUE-LIKE", 410, 5, 1100, 80,
-                new Font("Segoe UI", 36f, FontStyle.Bold), COL_GOLD, ContentAlignment.MiddleCenter);
+                MmoSkin.TitleFont(36f), COL_GOLD_LIGHT, ContentAlignment.MiddleCenter);
             Controls.Add(lblTitle);
 
             var sep = new Panel { BackColor = COL_BORDER, Location = new Point(200, 85), Size = new Size(1600, 2) };// seperator under header 
@@ -322,7 +322,7 @@ namespace AdventureRogueLikeForm
                 Location = new Point(gap, logTop + LogheaderHeight),
                 //Size = new Size(screenWidth - (gap * 2), screenHeight - logTop -40),
                 Size = new Size(screenWidth - (gap * 2), screenHeight - (logTop + LogheaderHeight) - 40),
-                BackColor = Color.FromArgb(8, 8, 14),
+                BackColor = Color.FromArgb(16, 12, 8),
                 ForeColor = COL_TEXT,
                 Font = new Font("Segoe UI", 13f),   // bigger and easier to read than the old 11pt Consolas
                 ReadOnly = true,
@@ -608,7 +608,7 @@ namespace AdventureRogueLikeForm
             {
                 Location = new Point(menuX, menuY),
                 Size = new Size(menuW, menuH),
-                BackColor = Color.FromArgb(15, 15, 28),
+                BackColor = Color.FromArgb(32, 24, 16),
                 BorderStyle = BorderStyle.FixedSingle,
                 AutoScroll = true,
             };
@@ -1046,7 +1046,7 @@ namespace AdventureRogueLikeForm
 
             // Player panel border glow
             pnlPlayer.BackColor = _playerInputEnabled && _engine.CombatActive
-                ? Color.FromArgb(15, 22, 38)
+                ? Color.FromArgb(48, 37, 24)
                 : COL_BLUE_PANEL;
 
             // Sync spell cooldown visuals
@@ -1366,8 +1366,8 @@ namespace AdventureRogueLikeForm
             {
                 Location = new Point(barX, y + 1),
                 Size = new Size(barW, 15),
-                BackColor = Color.FromArgb(20, 20, 30),
             };
+            MmoSkin.StyleTrack(track);
             parent.Controls.Add(track);
 
             fill = new Panel
@@ -1376,6 +1376,7 @@ namespace AdventureRogueLikeForm
                 Size = new Size(barW, 12),
                 BackColor = fillColor,
             };
+            MmoSkin.AddGloss(fill);
             track.Controls.Add(fill);
 
             valueLabel = new Label
@@ -1409,31 +1410,21 @@ namespace AdventureRogueLikeForm
         private Button MakeSpellButton(int x, int y, int w, int h, int index)
         {
             DebugLogger.Log();
-            var btn = new Button
+            // Action-bar slot: wood and gold, key number in the corner, glows on hover.
+            var btn = new MmoButton
             {
                 Location = new Point(x, y),
                 Size = new Size(w, h),
-                FlatStyle = FlatStyle.Flat,
                 BackColor = COL_PANEL2,
                 ForeColor = COL_TEXT,
                 Font = new Font("Segoe UI", 12f),
                 TextAlign = ContentAlignment.MiddleLeft,
-                Padding = new Padding(6, 0, 0, 0),
+                Padding = new Padding(22, 0, 0, 0),
                 Tag = index,
                 Text = $"— Slot {index + 1} —",
-                Cursor = Cursors.Hand,
+                KeyNumber = index + 1,
             };
-            btn.FlatAppearance.BorderColor = COL_BORDER;
-            btn.FlatAppearance.BorderSize = 1;
-            btn.FlatAppearance.MouseOverBackColor = Color.FromArgb(35, 35, 55);
-            btn.FlatAppearance.MouseDownBackColor = Color.FromArgb(45, 40, 20);
             btn.Click += SpellButton_Click;
-
-            btn.Paint += (s, e) =>
-            {
-                using var brush = new SolidBrush(COL_GOLD);
-                e.Graphics.FillRectangle(brush, 0, 0, 3, btn.Height);
-            };
             return btn;
         }
 
@@ -1446,21 +1437,15 @@ namespace AdventureRogueLikeForm
             Color borderColor, Color backColor)
         {
             DebugLogger.Log();
-            var btn = new Button
+            return new MmoButton
             {
                 Text = text,
                 Location = new Point(x, y),
                 Size = new Size(w, h),
-                FlatStyle = FlatStyle.Flat,
                 BackColor = backColor,
                 ForeColor = borderColor,
                 Font = new Font("Segoe UI", 11f, FontStyle.Bold),
-                Cursor = Cursors.Hand,
             };
-            btn.FlatAppearance.BorderColor = borderColor;
-            btn.FlatAppearance.BorderSize = 1;
-            btn.FlatAppearance.MouseOverBackColor = Color.FromArgb(35, 35, 50);
-            return btn;
         }
 
         // ══════════════════════════════════════════════════════════

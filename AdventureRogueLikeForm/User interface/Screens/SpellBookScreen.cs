@@ -250,7 +250,7 @@ namespace AdventureRogueLikeForm.Screens
             {
                 Location = new Point(0, y),
                 Size = new Size(RowW, RowH),
-                BackColor = Color.FromArgb(20, 20, 40),
+                BackColor = Color.FromArgb(38, 29, 20),
             };
 
             string dmg = spell.Damage.HasValue && spell.Damage > 0 ? $"  [{spell.Damage} dmg]" : "";

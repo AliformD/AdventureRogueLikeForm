@@ -1,5 +1,6 @@
 using System.Drawing;
 using System.Windows.Forms;
+using AdventureRogueLikeForm;
 
 namespace AdventureRogueLikeForm.Logic
 {
@@ -9,18 +10,19 @@ namespace AdventureRogueLikeForm.Logic
     public static class UITheme
     {
         // ── Colour Palette ─────────────────────────────────────────────────
-        public static readonly Color COL_BG          = Color.FromArgb(10, 10, 18);
-        public static readonly Color COL_PANEL       = Color.FromArgb(18, 18, 30);
-        public static readonly Color COL_PANEL2      = Color.FromArgb(25, 25, 42);
-        public static readonly Color COL_BORDER      = Color.FromArgb(45, 45, 65);
-        public static readonly Color COL_GOLD        = Color.FromArgb(200, 169, 81);
-        public static readonly Color COL_GOLD_LIGHT  = Color.FromArgb(240, 208, 120);
-        public static readonly Color COL_TEXT        = Color.FromArgb(212, 201, 168);
-        public static readonly Color COL_TEXT_DIM    = Color.FromArgb(110, 100, 85);
+        // Classic MMO look (Work Notes 3): dark carved wood, bronze trim, gold and parchment text.
+        public static readonly Color COL_BG          = Color.FromArgb(24, 18, 13);
+        public static readonly Color COL_PANEL       = Color.FromArgb(42, 32, 22);
+        public static readonly Color COL_PANEL2      = Color.FromArgb(52, 40, 27);
+        public static readonly Color COL_BORDER      = Color.FromArgb(138, 106, 50);
+        public static readonly Color COL_GOLD        = Color.FromArgb(214, 170, 80);
+        public static readonly Color COL_GOLD_LIGHT  = Color.FromArgb(255, 215, 122);
+        public static readonly Color COL_TEXT        = Color.FromArgb(241, 227, 194);
+        public static readonly Color COL_TEXT_DIM    = Color.FromArgb(155, 141, 112);
         public static readonly Color COL_RED         = Color.FromArgb(180, 40, 40);
         public static readonly Color COL_RED_LIGHT   = Color.FromArgb(231, 76, 60);
-        public static readonly Color COL_RED_PANEL   = Color.FromArgb(30, 12, 12);
-        public static readonly Color COL_BLUE_PANEL  = Color.FromArgb(12, 18, 30);
+        public static readonly Color COL_RED_PANEL   = Color.FromArgb(44, 22, 14);
+        public static readonly Color COL_BLUE_PANEL  = Color.FromArgb(36, 28, 20);
         public static readonly Color COL_HP_GREEN    = Color.FromArgb(39, 174, 96);
         public static readonly Color COL_HP_ORANGE   = Color.FromArgb(230, 126, 34);
         public static readonly Color COL_HP_RED_BAR  = Color.FromArgb(192, 57, 43);
@@ -69,44 +71,22 @@ namespace AdventureRogueLikeForm.Logic
             Color borderColor, Color backColor)
         {
             DebugLogger.Log();
-            var btn = new Button
+            // MmoButton draws the wood-and-gold look, glows on hover and plays the hover/click sounds.
+            return new MmoButton
             {
                 Text      = text,
                 Location  = new Point(x, y),
                 Size      = new Size(w, h),
-                FlatStyle = FlatStyle.Flat,
                 BackColor = backColor,
                 ForeColor = borderColor,
                 Font      = new Font("Segoe UI", 12f, FontStyle.Bold),
-                Cursor    = Cursors.Hand,
             };
-            btn.FlatAppearance.BorderColor            = borderColor;
-            btn.FlatAppearance.BorderSize             = 1;
-            btn.FlatAppearance.MouseOverBackColor     = Color.FromArgb(35, 35, 50);
-
-            // Wire general audio feedback on all action buttons
-            btn.MouseEnter += (s, e) =>
-            {
-                if (AudioManager.IsInitialized)
-                    AudioManager.Instance.PlaySound(SoundRole.ButtonHover);
-            };
-            btn.Click += (s, e) =>
-            {
-                if (AudioManager.IsInitialized)
-                    AudioManager.Instance.PlaySound(SoundRole.MenuButtonClick);
-            };
-
-            return btn;
         }
 
         public static void DrawBorder(Panel p)
         {
             DebugLogger.Log();
-            p.Paint += (s, e) =>
-            {
-                using var pen = new Pen(COL_BORDER, 1);
-                e.Graphics.DrawRectangle(pen, 0, 0, p.Width - 1, p.Height - 1);
-            };
+            MmoSkin.AddFrame(p, COL_BORDER, 2);
         }
 
         public static Panel MakeCombatantPanel(int x, int y, int w, int h, bool isEnemy)
@@ -119,12 +99,7 @@ namespace AdventureRogueLikeForm.Logic
                 BackColor = isEnemy ? COL_RED_PANEL : COL_BLUE_PANEL,
                 Padding   = new Padding(8),
             };
-            p.Paint += (s, e) =>
-            {
-                var pen = new Pen(isEnemy ? COL_RED : COL_BORDER, 1);
-                e.Graphics.DrawRectangle(pen, 0, 0, p.Width - 1, p.Height - 1);
-                pen.Dispose();
-            };
+            MmoSkin.AddFrame(p, isEnemy ? Color.FromArgb(150, 70, 40) : COL_BORDER);
             return p;
         }
 
@@ -150,8 +125,8 @@ namespace AdventureRogueLikeForm.Logic
             {
                 Location  = new Point(barX, y + 1),
                 Size      = new Size(barW, 12),
-                BackColor = Color.FromArgb(20, 20, 30),
             };
+            MmoSkin.StyleTrack(track);
             parent.Controls.Add(track);
 
             fill = new Panel
@@ -160,6 +135,7 @@ namespace AdventureRogueLikeForm.Logic
                 Size      = new Size(barW, 12),
                 BackColor = fillColor,
             };
+            MmoSkin.AddGloss(fill);
             track.Controls.Add(fill);
 
             valueLabel = new Label
@@ -178,31 +154,21 @@ namespace AdventureRogueLikeForm.Logic
             System.EventHandler clickHandler)
         {
             DebugLogger.Log();
-            var btn = new Button
+            // A square action-bar slot with its key number in the corner.
+            var btn = new MmoButton
             {
-                Location  = new Point(x, y),
-                Size      = new Size(w, h),
-                FlatStyle = FlatStyle.Flat,
-                BackColor = COL_PANEL2,
-                ForeColor = COL_TEXT,
-                Font      = new Font("Segoe UI", 8f),
-                TextAlign = ContentAlignment.MiddleLeft,
-                Padding   = new Padding(6, 0, 0, 0),
-                Tag       = index,
-                Text      = $"— Slot {index + 1} —",
-                Cursor    = Cursors.Hand,
+                Location   = new Point(x, y),
+                Size       = new Size(w, h),
+                BackColor  = COL_PANEL2,
+                ForeColor  = COL_TEXT,
+                Font       = new Font("Segoe UI", 8f),
+                TextAlign  = ContentAlignment.MiddleLeft,
+                Padding    = new Padding(18, 0, 0, 0),
+                Tag        = index,
+                Text       = $"— Slot {index + 1} —",
+                KeyNumber  = index + 1,
             };
-            btn.FlatAppearance.BorderColor           = COL_BORDER;
-            btn.FlatAppearance.BorderSize            = 1;
-            btn.FlatAppearance.MouseOverBackColor    = Color.FromArgb(35, 35, 55);
-            btn.FlatAppearance.MouseDownBackColor    = Color.FromArgb(45, 40, 20);
             if (clickHandler != null) btn.Click += clickHandler;
-
-            btn.Paint += (s, e) =>
-            {
-                using var brush = new SolidBrush(COL_GOLD);
-                e.Graphics.FillRectangle(brush, 0, 0, 3, btn.Height);
-            };
             return btn;
         }
     }

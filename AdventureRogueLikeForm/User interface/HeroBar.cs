@@ -137,7 +137,7 @@ namespace AdventureRogueLikeForm
         {
             float pct = max > 0 ? Math.Clamp((float)value / max, 0f, 1f) : 0f;
             g.SmoothingMode = SmoothingMode.AntiAlias;
-            using (var track = new SolidBrush(Color.FromArgb(30, 30, 46))) g.FillRectangle(track, x, y, w, h);
+            using (var track = new SolidBrush(Color.FromArgb(26, 15, 11))) g.FillRectangle(track, x, y, w, h);
             if (pct > 0)
                 using (var fill = new SolidBrush(color)) g.FillRectangle(fill, x, y, Math.Max(2, (int)(w * pct)), h);
             g.SmoothingMode = SmoothingMode.None;

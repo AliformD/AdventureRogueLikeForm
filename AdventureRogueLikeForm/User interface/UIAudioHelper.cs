@@ -16,6 +16,7 @@ namespace AdventureRogueLikeForm
         /// <summary>Attaches a hover sound to a button.</summary>
         public static void WireHoverSound(Button btn)
         {
+            if (btn is MmoButton) return; // plays its own sounds
             btn.MouseEnter += (s, e) =>
             {
                 if (AudioManager.IsInitialized)
@@ -26,6 +27,7 @@ namespace AdventureRogueLikeForm
         /// <summary>Attaches a click sound to a button.</summary>
         public static void WireClickSound(Button btn)
         {
+            if (btn is MmoButton) return; // plays its own sounds
             btn.Click += (s, e) =>
             {
                 if (AudioManager.IsInitialized)

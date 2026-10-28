@@ -26,7 +26,7 @@ namespace AdventureRogueLikeForm
         {
             DebugLogger.Log();
             var lbl = UITheme.MakeLabel(text, 410, y, 1100, 80,
-                new Font("Segoe UI", 36f, FontStyle.Bold), UITheme.COL_GOLD, ContentAlignment.MiddleCenter);
+                MmoSkin.TitleFont(36f), UITheme.COL_GOLD_LIGHT, ContentAlignment.MiddleCenter);
             parent.Controls.Add(lbl);
         }
 
@@ -51,7 +51,7 @@ namespace AdventureRogueLikeForm
             Color accentColor, Color backColor)
         {
             DebugLogger.Log();
-            var btn = new Button
+            var btn = new MmoButton
             {
                 Location = new Point(x, y),
                 Size = new Size(w, h),
@@ -63,9 +63,7 @@ namespace AdventureRogueLikeForm
                 TextAlign = ContentAlignment.MiddleCenter,
                 Cursor = Cursors.Hand,
             };
-            btn.FlatAppearance.BorderColor = accentColor;
-            btn.FlatAppearance.BorderSize = 2;
-            btn.FlatAppearance.MouseOverBackColor = Color.FromArgb(30, 30, 48);
+            btn.FrameColor = MmoSkin.Darken(accentColor, 0.15f);
             return btn;
         }
 
@@ -73,7 +71,7 @@ namespace AdventureRogueLikeForm
         public static Button MakeClassButton(Panel parent, int x, int y, int w, int h, string name, string desc)
         {
             DebugLogger.Log();
-            var btn = new Button
+            var btn = new MmoButton
             {
                 Location = new Point(x, y),
                 Size = new Size(w, h),
@@ -85,9 +83,7 @@ namespace AdventureRogueLikeForm
                 TextAlign = ContentAlignment.MiddleCenter,
                 Cursor = Cursors.Hand,
             };
-            btn.FlatAppearance.BorderColor = UITheme.COL_GOLD;
-            btn.FlatAppearance.BorderSize = 2;
-            btn.FlatAppearance.MouseOverBackColor = Color.FromArgb(35, 35, 55);
+            btn.FrameColor = UITheme.COL_BORDER;
             parent.Controls.Add(btn);
             return btn;
         }

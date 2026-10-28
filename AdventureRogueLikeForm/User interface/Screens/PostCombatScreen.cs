@@ -208,7 +208,7 @@ namespace AdventureRogueLikeForm.Screens
                 try { rtbCombatLog.Rtf = combatLogRtf; }
                 catch { rtbCombatLog.Text = "(Combat log unavailable)"; }
 
-                var btnToggleLog = new Button
+                var btnToggleLog = new MmoButton
                 {
                     Text      = "▶  Show Combat Log",
                     Location  = new Point(0, y),
@@ -219,7 +219,6 @@ namespace AdventureRogueLikeForm.Screens
                     FlatStyle = FlatStyle.Flat,
                     Cursor    = Cursors.Hand,
                 };
-                btnToggleLog.FlatAppearance.BorderColor = UITheme.COL_BORDER;
                 btnToggleLog.Click += (s, e) =>
                 {
                     rtbCombatLog.Visible = !rtbCombatLog.Visible;

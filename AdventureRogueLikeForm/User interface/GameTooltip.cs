@@ -23,9 +23,9 @@ namespace AdventureRogueLikeForm
     {
         private static readonly Font TitleFont = new("Segoe UI", 15f, FontStyle.Bold, GraphicsUnit.Pixel);
         private static readonly Font BodyFont  = new("Segoe UI", 15f, FontStyle.Regular, GraphicsUnit.Pixel);
-        private static readonly Color Back     = Color.FromArgb(12, 12, 22);
-        private static readonly Color Border   = Color.FromArgb(120, 110, 80);
-        private static readonly Color Divider  = Color.FromArgb(70, 70, 90);
+        private static readonly Color Back     = Color.FromArgb(26, 19, 13);
+        private static readonly Color Border   = Color.FromArgb(160, 124, 60);
+        private static readonly Color Divider  = Color.FromArgb(90, 72, 44);
         private static readonly Color Gain     = Color.FromArgb(80, 220, 100);
         private static readonly Color Loss     = Color.FromArgb(235, 90, 75);
 
