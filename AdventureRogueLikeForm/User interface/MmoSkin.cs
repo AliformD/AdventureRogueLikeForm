@@ -281,8 +281,17 @@ namespace AdventureRogueLikeForm
             if (r.Width < 4 || r.Height < 4) return;
 
             // The corners are rounded, so let whatever is behind the button show through them.
-            if (Parent is not DesignControl dc || !dc.PaintChildBackground(g, this))
-                ButtonRenderer.DrawParentBackground(g, r, this);
+            // The Windows way of doing that leaves specks and coloured lines under Wine (and on some PCs),
+            // so plain windows are filled with their colour and stone windows with the same stone, lined up.
+            if (Parent is Form plain && plain.BackgroundImage == null) g.Clear(plain.BackColor);
+            else if (Parent is DesignControl dc && dc.PaintChildBackground(g, this)) { }
+            else if (Parent?.BackgroundImage is Image tile && Parent.BackgroundImageLayout == ImageLayout.Tile)
+            {
+                using var stone = new TextureBrush(tile, WrapMode.Tile);
+                stone.TranslateTransform(-Left, -Top);
+                g.FillRectangle(stone, r);
+            }
+            else ButtonRenderer.DrawParentBackground(g, r, this);
             g.SmoothingMode = SmoothingMode.AntiAlias;
             bool lit = _hover && Enabled;
 
