@@ -180,6 +180,11 @@ namespace AdventureRogueLikeForm
             _classSelectScreen = new ClassSelectScreen(_rng);
             _pnlClassSelect = _classSelectScreen.Build();
             _classSelectScreen.OnClassSelected += OnClassSelected;
+            _classSelectScreen.OnBack += () =>
+            {
+                _startupScreen.Refresh(_run != null);
+                ShowScreen(_pnlStartup);
+            };
 
             // ── Startup ───────────────────────────────────────────────────
             _startupScreen = new StartupScreen();
@@ -384,6 +389,7 @@ namespace AdventureRogueLikeForm
             DebugLogger.Log();
             _lastUnlockedClass = null;
             _run = _runFlowController.StartNewRun(className, _allSpells, _profile);
+            _run.Player.Name = _classSelectScreen.HeroName;
             _shopController.GenerateInventory(_run, _rng);
             if (_activeSaveSlot >= 1 && _activeSaveSlot <= 3)
             {
