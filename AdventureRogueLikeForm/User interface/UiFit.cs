@@ -281,6 +281,9 @@ namespace AdventureRogueLikeForm
 
         private static void ToPixelFont(Control c)
         {
+            // A RichTextBox that already has a window (and so may hold text) must not have its font swapped: that call
+            // goes straight into Windows' RichEdit and crashed it (access violation) after a fight.
+            if (c is RichTextBox { IsHandleCreated: true }) return;
             var fixedFont = PixelFont(c.Font);
             if (!ReferenceEquals(fixedFont, c.Font))
                 c.Font = fixedFont;
