@@ -67,7 +67,11 @@ namespace AdventureRogueLikeForm
             if (_initialized) return;
             _initialized = true;
             var settings = DisplaySettingsStore.Current;
-            var screen = Screen.PrimaryScreen?.Bounds.Size ?? new Size(DesignWidth, DesignHeight);
+            // The working area is the screen minus the taskbar. A maximized window can be that size, not
+            // the full screen, and if the layout is scaled to the full screen it is a little too big for
+            // the window: scroll bars appear and the screen is cut off. Centering handles a window that
+            // turns out bigger, so it is safe to fit to the smaller size.
+            var screen = Screen.PrimaryScreen?.WorkingArea.Size ?? new Size(DesignWidth, DesignHeight);
             TargetSize = settings.Mode == DisplayMode.Windowed
                 ? new Size(Math.Min(settings.WindowWidth, screen.Width), Math.Min(settings.WindowHeight, screen.Height))
                 : screen;

@@ -25,7 +25,8 @@ namespace AdventureRogueLikeForm
         public static void AddTitle(Panel parent, string text, int y)
         {
             DebugLogger.Log();
-            var lbl = UITheme.MakeLabel(text, 410, y, 1100, 80,
+            // 1000 wide, centred on the screen. A wider box reached over the Dev Mode button's corner.
+            var lbl = UITheme.MakeLabel(text, 460, y, 1000, 80,
                 MmoSkin.TitleFont(36f), UITheme.COL_GOLD_LIGHT, ContentAlignment.MiddleCenter);
             parent.Controls.Add(lbl);
         }
