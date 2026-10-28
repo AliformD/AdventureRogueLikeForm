@@ -6,6 +6,7 @@ using System.Diagnostics;
 using System.Drawing;
 using System.IO;
 using System.Linq;
+using System.Threading.Tasks;
 using System.Windows.Forms;
 using WinTimer = System.Windows.Forms.Timer;
 
@@ -89,6 +90,7 @@ namespace AdventureRogueLikeForm
 
         // Turn indicator
         private Label lblTurnIndicator = null!;
+        private NarrationBox _narration = null!;
 
         // Combat log
         private RichTextBox rtbLog = null!;
@@ -191,7 +193,10 @@ namespace AdventureRogueLikeForm
 
             var lblVS = MakeLabel("VS", (1920/2) - gap *2 , battleTop + (cardH/2) - 50 , 200, (cardH/3),
                 new Font("Segoe UI", 48f, FontStyle.Bold), COL_TEXT_DIM, ContentAlignment.MiddleCenter);
-            Controls.Add(lblVS);
+            // Pokémon-style message box in the middle, where "VS" used to be (Work Notes 4).
+            lblVS.Visible = false;
+            _narration = new NarrationBox { Location = new Point(705, 200), Size = new Size(510, 185) };
+            Controls.Add(_narration);
 
             // ── Floating combat event notification (Crit, Parry, Dodge, Miss) ────
             _notifLabel = new Label
@@ -714,8 +719,6 @@ namespace AdventureRogueLikeForm
         //  plays it back one step ("beat") at a time, so it is easy to follow.
         // ══════════════════════════════════════════════════════════
 
-        /// <summary>Pause between each step of a round, in milliseconds.</summary>
-        private const int BeatDelayMs = 1100;
 
         private bool _roundPlaying;
 
@@ -821,23 +824,17 @@ namespace AdventureRogueLikeForm
             PlayRound(result);
         }
 
-        private void PlayRound(CombatActionResult result)
+        /// <summary>
+        /// Plays a round one step at a time, like Pokémon (Work Notes 4): the box says what is
+        /// happening, then the animation, sound and HP change play, then the result is read out,
+        /// with a pause before the next step. Speed comes from Settings → Text speed.
+        /// </summary>
+        private async void PlayRound(CombatActionResult result)
         {
             _roundPlaying = true;
             lblTurnIndicator.Text = "▶  ROUND IN PROGRESS…";
             lblTurnIndicator.ForeColor = COL_TEXT_DIM;
-
-            int beatIndex = 0;
-            void ShowNextBeat()
-            {
-                var beat = result.Beats[beatIndex];
-                var entries = result.Log.GetRange(beat.LogStart, beat.LogCount);
-                FlushLog(entries);
-                if (_shownSnapshot != null) PlayBeatAnimations(_shownSnapshot, beat.Snapshot, entries);
-                _shownSnapshot = beat.Snapshot;
-                UpdateBarsFromSnapshot(beat.Snapshot);
-                beatIndex++;
-            }
+            _narration.ShowNow("", waitingForPlayer: false);   // start the round with a clean box
 
             if (result.Beats.Count == 0)
             {
@@ -846,21 +843,42 @@ namespace AdventureRogueLikeForm
                 return;
             }
 
-            ShowNextBeat();
-            var timer = new WinTimer { Interval = BeatDelayMs };
-            timer.Tick += (s, e) =>
+            foreach (var beat in result.Beats)
             {
-                if (IsDisposed) { timer.Stop(); timer.Dispose(); return; }
-                if (beatIndex < result.Beats.Count)
+                var speed = GameplaySettingsStore.Current.TextSpeed;
+                var entries = result.Log.GetRange(beat.LogStart, beat.LogCount);
+                var lines = Narration.LinesFor(entries);
+                FlushLog(entries);
+
+                // 1. Announce ("You cast Frostbolt!")
+                if (lines.Count > 0)
                 {
-                    ShowNextBeat();
-                    return;
+                    await _narration.SayAsync(lines[0], speed);
+                    if (IsDisposed) return;
+                    await Task.Delay(Narration.HoldMs(speed) / 2);
+                    if (IsDisposed) return;
                 }
-                timer.Stop();
-                timer.Dispose();
-                FinishRound(result);
-            };
-            timer.Start();
+
+                // 2. Animation, sound and the HP bars moving
+                if (_shownSnapshot != null) PlayBeatAnimations(_shownSnapshot, beat.Snapshot, entries);
+                _shownSnapshot = beat.Snapshot;
+                UpdateBarsFromSnapshot(beat.Snapshot);
+
+                // 3. The result ("41 damage dealt to Goblin.")
+                foreach (var line in lines.Skip(1))
+                {
+                    await _narration.SayAsync(line, speed);
+                    if (IsDisposed) return;
+                    await _narration.HoldAsync(Narration.HoldMs(speed));
+                    if (IsDisposed) return;
+                }
+                if (lines.Count <= 1)
+                {
+                    await _narration.HoldAsync(lines.Count == 0 ? Narration.HoldMs(speed) / 3 : Narration.HoldMs(speed));
+                    if (IsDisposed) return;
+                }
+            }
+            FinishRound(result);
         }
 
         private void FinishRound(CombatActionResult result)
@@ -920,10 +938,12 @@ namespace AdventureRogueLikeForm
             {
                 if (AudioManager.IsInitialized) AudioManager.Instance.PlaySound(SoundRole.EnemyDefeated);
                 LogMessage($"  ⚔  VICTORY! {_engine.Enemy.Name} has been slain!", COL_GOLD, LogEmphasis.Big);
+                _narration.ShowNow($"{_engine.Enemy.Name} was defeated! You win!", waitingForPlayer: false);
             }
             else
             {
                 LogMessage($"  ☠  You have been defeated...", COL_RED_LIGHT, LogEmphasis.Big);
+                _narration.ShowNow("You have been defeated...", waitingForPlayer: false);
             }
             LogMessage($"━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━", COL_BORDER);
 
@@ -1137,6 +1157,8 @@ namespace AdventureRogueLikeForm
         {
             DebugLogger.Log();
             _playerInputEnabled = enabled;
+            if (enabled && _engine.CombatActive && _engine.Player != null && _narration != null)
+                _narration.ShowNow($"What will {_engine.Player.Name} do?", waitingForPlayer: true);
             btnWait.Enabled = enabled;
             btnFlee.Enabled = enabled;
             btnUseItem.Enabled = enabled;
