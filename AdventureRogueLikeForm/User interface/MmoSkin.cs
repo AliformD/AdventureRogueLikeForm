@@ -237,6 +237,10 @@ namespace AdventureRogueLikeForm
             set { _style = value; Invalidate(); }
         }
 
+        /// <summary>A small line icon (a name from Assets/Icons) drawn before the text, in the text colour.</summary>
+        [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
+        public string? IconName { get; set; }
+
         private MmoButtonStyle? _style;
         private bool _hover, _down;
 
@@ -277,7 +281,8 @@ namespace AdventureRogueLikeForm
             if (r.Width < 4 || r.Height < 4) return;
 
             // The corners are rounded, so let whatever is behind the button show through them.
-            ButtonRenderer.DrawParentBackground(g, r, this);
+            if (Parent is not DesignControl dc || !dc.PaintChildBackground(g, this))
+                ButtonRenderer.DrawParentBackground(g, r, this);
             g.SmoothingMode = SmoothingMode.AntiAlias;
             bool lit = _hover && Enabled;
 
@@ -308,6 +313,16 @@ namespace AdventureRogueLikeForm
                 flags &= ~TextFormatFlags.VerticalCenter;
                 int h = TextRenderer.MeasureText(g, Text, Font, new Size(textRect.Width, int.MaxValue), flags).Height;
                 textRect = new Rectangle(textRect.X, textRect.Y + Math.Max(0, (textRect.Height - h) / 2), textRect.Width, Math.Min(h, textRect.Height));
+            }
+            // An icon goes just left of the (centred) text, so the pair stays centred together.
+            if (!string.IsNullOrEmpty(IconName) && !Text.Contains('\n'))
+            {
+                int icon = (int)(Font.Height * .9f), gap = icon / 2;
+                int textW = TextRenderer.MeasureText(g, Text, Font, Size.Empty, TextFormatFlags.NoPadding).Width;
+                int left = textRect.X + Math.Max(0, (textRect.Width - icon - gap - textW) / 2);
+                UiArt.DrawIcon(g, IconName, new Rectangle(left, textRect.Y + (textRect.Height - icon) / 2, icon, icon), text);
+                textRect = new Rectangle(left + icon + gap, textRect.Y, textRect.Right - left - icon - gap, textRect.Height);
+                flags = (flags & ~TextFormatFlags.HorizontalCenter) | TextFormatFlags.Left;
             }
             // A one-pixel black shadow under the text, like WoW.
             var shadow = textRect; shadow.Offset(1, 1);

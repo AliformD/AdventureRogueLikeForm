@@ -7,8 +7,11 @@ using AdventureRogueLikeForm.Logic;
 namespace AdventureRogueLikeForm.Screens
 {
     /// <summary>
-    /// The main game hub screen. Shows player status and large action buttons
-    /// for Adventure, Rest, Boss, Stats, Inventory, Save, etc.
+    /// The main game hub, laid out like a WoW game menu and quest log:
+    ///   • Left: your hero's unit frame, then the Game Menu window (Stats, Inventory, Save, Settings,
+    ///     Main Menu, and the Dev Mode tick box).
+    ///   • Right: a painted picture of the current zone with your progress as pips, and the three
+    ///     big choices (Adventure, Rest at Camp, Boss Battle) listed like quests.
     /// </summary>
     internal class MainMenuScreen
     {
@@ -22,9 +25,11 @@ namespace AdventureRogueLikeForm.Screens
         public event Action? OnOpenSettings;
         public event Action? OnToggleDevMode;
 
-        private HeroBar _heroBar = null!;
-        private Button _btnRest = null!;
-        private Button _btnDevMode = null!;
+        private HeroCard _heroCard = null!;
+        private ZoneBanner _zone = null!;
+        private QuestRow _rowAdventure = null!, _rowRest = null!, _rowBoss = null!;
+        private MmoCheckBox _chkDevMode = null!;
+        private Label _lblRunInfo = null!;
         private Panel _panel = null!;
 
         public Panel Build(int screenWidth, int screenHeight)
@@ -32,95 +37,89 @@ namespace AdventureRogueLikeForm.Screens
             DebugLogger.Log();
             _panel = ScreenHelpers.MakeScreenPanel();
             var pnl = _panel;
+            const int margin = 40, sideW = 500, gap = 40;
 
-            var bottomPanel = new Panel { Dock = DockStyle.Bottom, Height = 80, BackColor = Color.Transparent };
-            pnl.Controls.Add(bottomPanel);
+            // ── Left: hero frame and the game menu ─────────────────────────
+            _heroCard = new HeroCard { Location = new Point(margin, margin) };
+            pnl.Controls.Add(_heroCard);
 
-            ScreenHelpers.AddTitle(pnl, "⚔  ADVENTURE ROGUE-LIKE", 20);
+            int menuY = _heroCard.Bottom + 26;
+            var menu = new MmoWindow("Game Menu") { Location = new Point(margin, menuY), Size = new Size(sideW, screenHeight - menuY - margin) };
+            pnl.Controls.Add(menu);
 
-            // Hero, bars, gold and run progress in one place (Phase 7C-5).
-            _heroBar = new HeroBar(compact: false) { Location = new Point(40, 135), Width = screenWidth - 80 };
-            pnl.Controls.Add(_heroBar);
+            int bx = 40, bw = sideW - 80, bh = 70, y = menu.ContentTop + 16;
+            MenuButton(menu, "Character Stats", "chart", bx, y, bw, bh, () => OnStats?.Invoke());
+            MenuButton(menu, "Inventory", "bag", bx, y += bh + 16, bw, bh, () => OnInventory?.Invoke());
+            MenuButton(menu, "Save Run", "save", bx, y += bh + 40, bw, bh, () => OnSave?.Invoke());
+            MenuButton(menu, "Settings", "gear", bx, y += bh + 16, bw, bh, () => OnOpenSettings?.Invoke());
+            MenuButton(menu, "Return to Main Menu", "home", bx, y += bh + 40, bw, bh, () => OnReturnToStartup?.Invoke());
 
-            _btnDevMode = UITheme.MakeActionButton("Dev Mode: OFF", screenWidth - 420, 80, 180, 40,
-                UITheme.COL_TEXT_DIM, UITheme.COL_PANEL2);
-            _btnDevMode.Click += (s, e) => OnToggleDevMode?.Invoke();
-            pnl.Controls.Add(_btnDevMode);
+            _chkDevMode = new MmoCheckBox
+            {
+                Text = "Dev Mode",
+                Font = UiFonts.Ui(15f),
+                Location = new Point((sideW - 170) / 2, y += bh + 32),
+                Size = new Size(170, 40),
+            };
+            _chkDevMode.Click += (s, e) => OnToggleDevMode?.Invoke();
+            menu.Controls.Add(_chkDevMode);
 
-            var btnSettings = UITheme.MakeActionButton("⚙  Settings", screenWidth - 220, 80, 180, 40,
-                UITheme.COL_TEXT_DIM, UITheme.COL_PANEL2);
-            btnSettings.Click += (s, e) => OnOpenSettings?.Invoke();
-            pnl.Controls.Add(btnSettings);
+            _lblRunInfo = UITheme.MakeLabel("", 30, menu.Height - 110, sideW - 60, 80,
+                new Font("Segoe UI", 12f), UITheme.COL_TEXT_DIM, ContentAlignment.BottomCenter);
+            menu.Controls.Add(_lblRunInfo);
 
-            var sep = new Panel { BackColor = UITheme.COL_BORDER, Location = new Point(0, 120), Size = new Size(screenWidth, 4) };
-            pnl.Controls.Add(sep);
+            // ── Right: the zone and the three big choices ──────────────────
+            int zoneX = margin + sideW + gap;
+            var zoneWin = new MmoWindow { Location = new Point(zoneX, margin), Size = new Size(screenWidth - zoneX - margin, screenHeight - 2 * margin) };
+            pnl.Controls.Add(zoneWin);
 
-            // ── Big action buttons (row 1) ─────────────────────────────────
-            int btnY = 250, gap = 25;
-            int btnW = ((screenWidth - (gap * 4)) / 3);
-            int btnH = 250;
-            int startX = gap;
+            _zone = new ZoneBanner { Location = new Point(4, 4), Size = new Size(zoneWin.Width - 8, 340) };
+            zoneWin.Controls.Add(_zone);
 
-            var btnAdventure = ScreenHelpers.MakeBigButton("⚔  Adventure",
-                "Venture forth — combat, loot, or surprises await.", startX, btnY, btnW, btnH,
-                UITheme.COL_GOLD, UITheme.COL_PANEL2);
-            btnAdventure.Click += (s, e) => OnAdventure?.Invoke();
-            pnl.Controls.Add(btnAdventure);
+            var rowSize = new Size(zoneWin.Width - 80, 160);
+            int rowY = _zone.Bottom + 36, rowGap = 24;
 
-            _btnRest = ScreenHelpers.MakeBigButton("🏕  Rest",
-                "Manage spells, inventory & gear.\nRequires 3 kills.", startX + btnW + gap, btnY, btnW, btnH,
-                UITheme.COL_HP_GREEN, UITheme.COL_PANEL2);
-            _btnRest.Click += (s, e) => OnRest?.Invoke();
-            pnl.Controls.Add(_btnRest);
+            _rowAdventure = new QuestRow("Adventure", "Venture forth. Combat, loot or surprises await.", "swords",
+                Color.FromArgb(138, 42, 28), Color.FromArgb(255, 176, 74), "Venture Forth", MmoButtonStyle.Red, rowSize)
+            { Location = new Point(40, rowY), Highlight = true };
+            _rowAdventure.Button.Click += (s, e) => OnAdventure?.Invoke();
+            zoneWin.Controls.Add(_rowAdventure);
 
-            var btnBoss = ScreenHelpers.MakeBigButton("💀  Boss Battle",
-                "Challenge the world boss.\nLevel requirement shown.", startX + 2 * (btnW + gap), btnY, btnW, btnH,
-                UITheme.COL_RED_LIGHT, UITheme.COL_PANEL2);
-            btnBoss.Click += (s, e) => OnBoss?.Invoke();
-            pnl.Controls.Add(btnBoss);
+            _rowRest = new QuestRow("Rest at Camp", "Manage spells, inventory and gear, and learn new talents.", "fire",
+                Color.FromArgb(42, 90, 42), Color.FromArgb(122, 255, 138), "Make Camp", MmoButtonStyle.Red, rowSize)
+            { Location = new Point(40, rowY + rowSize.Height + rowGap) };
+            _rowRest.Button.Click += (s, e) => OnRest?.Invoke();
+            zoneWin.Controls.Add(_rowRest);
 
-            // ── Secondary buttons (row 2) ──────────────────────────────────
-            int btn2Y = btnY + btnH + gap;
-            int btn2H = 120;
-            int startX2 = (screenWidth - 2 * btnW - gap) / 2;
+            _rowBoss = new QuestRow("Boss Battle", "Challenge the world boss.", "skull",
+                Color.FromArgb(90, 26, 58), Color.FromArgb(255, 106, 138), "Challenge", MmoButtonStyle.Slate, rowSize)
+            { Location = new Point(40, rowY + 2 * (rowSize.Height + rowGap)) };
+            _rowBoss.Button.Click += (s, e) => OnBoss?.Invoke();
+            zoneWin.Controls.Add(_rowBoss);
 
-            var btnStats = ScreenHelpers.MakeBigButton("📊  Stats",
-                "View your character stats.", startX2, btn2Y, btnW, btn2H,
-                UITheme.COL_MANA_BLUE, UITheme.COL_PANEL2);
-            btnStats.Click += (s, e) => OnStats?.Invoke();
-            pnl.Controls.Add(btnStats);
-
-            var btnInventory = ScreenHelpers.MakeBigButton("🎒  Inventory",
-                "Manage gear and equipment.", startX2 + btnW + gap, btn2Y, btnW, btn2H,
-                UITheme.COL_HP_GREEN, UITheme.COL_PANEL2);
-            btnInventory.Click += (s, e) => OnInventory?.Invoke();
-            pnl.Controls.Add(btnInventory);
-
-            // ── Footer buttons ─────────────────────────────────────────────
-            int bottomBtnW = 420;
-            int bottomBtnX = ((screenWidth - (bottomBtnW * 2)) - 10) / 2;
-
-            var btnSave = UITheme.MakeActionButton("💾 Save Run", bottomBtnX, 0, bottomBtnW, 80,
-                UITheme.COL_GOLD, UITheme.COL_PANEL2);
-            btnSave.Click += (s, e) => OnSave?.Invoke();
-            bottomPanel.Controls.Add(btnSave);
-
-            var btnReturn = UITheme.MakeActionButton("↩ Return to Main Menu",
-                bottomBtnX + 10 + bottomBtnW, 0, bottomBtnW, 80,
-                UITheme.COL_GOLD, UITheme.COL_PANEL2);
-            btnReturn.Click += (s, e) => OnReturnToStartup?.Invoke();
-            bottomPanel.Controls.Add(btnReturn);
-
-            // ── Event message label ────────────────────────────────────────
-            int eventY = btn2Y + btn2H + gap;
-            int eventW = screenWidth - 200;
-            int eventX = (screenWidth - eventW) / 2;
-            var lblEvent = UITheme.MakeLabel("", eventX, eventY, eventW, 120,
-                new Font("Segoe UI", 16f, FontStyle.Italic), UITheme.COL_TEXT, ContentAlignment.MiddleCenter);
+            // ── Event message (loot found, game saved, ...) ────────────────
+            int eventY = _rowBoss.Bottom + 12;
+            var lblEvent = UITheme.MakeLabel("", 40, eventY, rowSize.Width, zoneWin.Height - eventY - 14,
+                new Font("Segoe UI", 15f, FontStyle.Italic), UITheme.COL_TEXT, ContentAlignment.MiddleCenter);
             lblEvent.Name = "lblEvent";
-            pnl.Controls.Add(lblEvent);
+            zoneWin.Controls.Add(lblEvent);
 
             return pnl;
+        }
+
+        private static void MenuButton(Control parent, string text, string icon, int x, int y, int w, int h, Action click)
+        {
+            var btn = new MmoButton
+            {
+                Text = text,
+                IconName = icon,
+                Style = MmoButtonStyle.Red,
+                Font = UiFonts.Ui(17f),
+                Location = new Point(x, y),
+                Size = new Size(w, h),
+            };
+            btn.Click += (s, e) => click();
+            parent.Controls.Add(btn);
         }
 
         public void Refresh(GameRun run, bool debugModeEnabled)
@@ -128,22 +127,31 @@ namespace AdventureRogueLikeForm.Screens
             DebugLogger.Log();
             if (run == null) return;
 
-            _heroBar.SetRun(run);
+            _heroCard.SetRun(run);
+            _zone.SetRun(run);
 
-            _btnRest.Enabled = run.CanRest;
-            _btnRest.ForeColor = run.CanRest ? UITheme.COL_HP_GREEN : UITheme.COL_TEXT_DIM;
+            _rowRest.Locked = !run.CanRest;
+            _rowRest.Highlight = run.CanRest;
+            _rowRest.SetProgress(Math.Min(3, run.KillCounter) / 3f, $"{Math.Min(3, run.KillCounter)} / 3 kills to unlock");
 
-            if (_btnDevMode != null)
-            {
-                _btnDevMode.Text = debugModeEnabled ? "Dev Mode: ON" : "Dev Mode: OFF";
-                _btnDevMode.ForeColor = debugModeEnabled ? UITheme.COL_HP_GREEN : UITheme.COL_TEXT_DIM;
-            }
+            // Same rules as the boss screen: after three world bosses comes the final boss.
+            bool final = run.WorldBossesDefeated >= 3;
+            int tier = run.WorldBossesDefeated + 1;
+            int req = final ? BossRegistry.GetLevelRequirement(BiomeType.Forest, 0)
+                            : BossRegistry.GetLevelRequirement(run.CurrentBiome.Type, tier);
+            _rowBoss.SetLevel(req, run.Player.Level >= req);
+            _rowBoss.Description = final
+                ? "Face the Void Sovereign, the final boss of this run."
+                : $"Challenge the {run.CurrentBiome.Name} world boss ({tier} of 3).";
+
+            _chkDevMode.Checked = debugModeEnabled;
+            _lblRunInfo.Text = $"Total kills: {run.TotalKills}" + (string.IsNullOrEmpty(run.RunSeed) ? "" : $"\nRun seed: {run.RunSeed}");
         }
 
         public void ShowEventMessage(string msg)
         {
             DebugLogger.Log();
-            var lbl = _panel?.Controls.Find("lblEvent", false).FirstOrDefault() as Label;
+            var lbl = _panel?.Controls.Find("lblEvent", true).FirstOrDefault() as Label;
             if (lbl != null) lbl.Text = msg;
         }
     }
