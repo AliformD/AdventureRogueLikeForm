@@ -19,9 +19,10 @@ namespace AdventureRogueLikeForm
         public const int CompactWidth = 380, CompactHeight = 96;
         public const int WideHeight = 96;
 
-        private static readonly Font NameFont  = new("Segoe UI", 17f, FontStyle.Bold, GraphicsUnit.Pixel);
+        private static readonly Font NameFont  = UiFonts.Ui(19f, FontStyle.Regular, GraphicsUnit.Pixel);
         private static readonly Font TextFont  = new("Segoe UI", 15f, FontStyle.Regular, GraphicsUnit.Pixel);
         private static readonly Font SmallFont = new("Segoe UI", 13f, FontStyle.Regular, GraphicsUnit.Pixel);
+        private static readonly Font BarFont   = new("Segoe UI", 12f, FontStyle.Bold, GraphicsUnit.Pixel);
         private static readonly Color XpPurple = Color.FromArgb(150, 90, 220);
 
         private GameRun? _run;
@@ -74,44 +75,50 @@ namespace AdventureRogueLikeForm
         // OnPaint draws this onto a picture and stretches it to the real size.
         private void PaintDesign(Graphics g, int width, int height)
         {
-            g.Clear(BackColor);
-            using (var pen = new Pen(UITheme.COL_BORDER, 2)) g.DrawRectangle(pen, 1, 1, width - 2, height - 2);
-            using (var gold = new SolidBrush(UITheme.COL_GOLD)) g.FillRectangle(gold, 0, 0, 4, height);
+            var all = new Rectangle(0, 0, width, height);
+            g.Clear(UITheme.COL_BG);
+            UiArt.FillStone(g, all);
+            MmoSkin.DrawFrame(g, all, MmoSkin.Gold, 3);
             if (_run == null) return;
 
             var p = _run.Player;
             bool atCap = p.MaxLevel > 0 && p.Level >= p.MaxLevel;
-            string who = $"{p.Name}  ·  {p.ClassType}  ·  Level {p.Level}";
-            string xpText = atCap ? "MAX LEVEL" : $"XP {p.XP} / {p.XPToNextLevel}";
+            var classColor = UiArt.ClassColor(p.ClassType);
             string camp = _run.CanRest ? "Camp ready ✓" : $"Kills to camp {_run.KillCounter}/3";
 
             if (Compact)
             {
-                int x = 14, w = width - 28;
-                DrawLabel(g, who, NameFont, UITheme.COL_GOLD_LIGHT, x, 6, w);
-                Bar(g, x, 32, w, 14, p.Hp, p.MaxHp, HpColor(p.Hp, p.MaxHp), $"HP {p.Hp} / {p.MaxHp}");
-                Bar(g, x, 50, w, 14, p.Mana, p.MaxMana, ResourceColor(p.ResourceName), $"{p.ResourceName} {p.Mana} / {p.MaxMana}");
-                Bar(g, x, 68, w / 2 - 4, 6, atCap ? 1 : p.XP, atCap ? 1 : p.XPToNextLevel, XpPurple, null);
-                DrawLabel(g, $"Gold {p.GoldCoins}   ·   {camp}", SmallFont, UITheme.COL_TEXT, x + w / 2 + 4, 62, w / 2);
-                DrawLabel(g, xpText, SmallFont, UITheme.COL_TEXT_DIM, x, 76, w / 2);
+                UiArt.DrawClassPortrait(g, new Rectangle(14, 12, 70, 70), p.ClassType, p.Level);
+                int x = 96, w = width - x - 14;
+                DrawLabel(g, p.Name, NameFont, classColor, x, 8, w / 2 + 40);
+                TextRenderer.DrawText(g, $"Level {p.Level} {p.ClassType}", SmallFont, new Rectangle(x, 11, w, 18), UITheme.COL_TEXT_DIM,
+                    TextFormatFlags.Right | TextFormatFlags.NoPadding);
+                MmoSkin.DrawBar(g, new Rectangle(x, 34, w, 14), Fraction(p.Hp, p.MaxHp), HpColor(p.Hp, p.MaxHp), $"{p.Hp} / {p.MaxHp}", BarFont);
+                MmoSkin.DrawBar(g, new Rectangle(x, 53, w, 14), Fraction(p.Mana, p.MaxMana), ResourceColor(p.ResourceName), $"{p.Mana} / {p.MaxMana} {p.ResourceName}", BarFont);
+                MmoSkin.DrawBar(g, new Rectangle(x, 73, w / 2 - 8, 6), atCap ? 1 : Fraction(p.XP, p.XPToNextLevel), XpPurple);
+                TextRenderer.DrawText(g, $"{p.GoldCoins} gold  ·  {camp}", SmallFont, new Rectangle(x + w / 2, 69, w / 2, 16), UiArt.WowYellow,
+                    TextFormatFlags.Right | TextFormatFlags.NoPadding);
                 return;
             }
 
-            // Wide: name block | HP | resource | XP | gold + run progress
-            int col = 16;
-            DrawLabel(g, who, NameFont, UITheme.COL_GOLD_LIGHT, col, 12, 520);
-            DrawLabel(g, $"{_run.CurrentBiome.Name}  ·  World Boss {_run.CurrentBiomeIndex + 1} of 3", TextFont, UITheme.COL_TEXT_DIM, col, 44, 520);
-            DrawLabel(g, camp, TextFont, _run.CanRest ? UITheme.COL_HP_GREEN : UITheme.COL_TEXT, col, 66, 520);
+            // Wide: portrait | name block | HP | resource | XP | gold
+            UiArt.DrawClassPortrait(g, new Rectangle(16, 10, 76, 76), p.ClassType, p.Level);
+            int col = 108;
+            DrawLabel(g, p.Name, NameFont, classColor, col, 10, 420);
+            DrawLabel(g, $"Level {p.Level} {p.ClassType}  ·  {_run.CurrentBiome.Name}  ·  World Boss {_run.CurrentBiomeIndex + 1} of 3", TextFont, UITheme.COL_TEXT_DIM, col, 40, 440);
+            DrawLabel(g, camp, TextFont, _run.CanRest ? UITheme.COL_HP_GREEN : UITheme.COL_TEXT, col, 63, 440);
 
-            int barW = 330, barX = 560, gap = 30;
+            int barW = 330, barX = 570, gap = 30;
             BarBlock(g, barX, "HEALTH", p.Hp, p.MaxHp, HpColor(p.Hp, p.MaxHp), $"{p.Hp} / {p.MaxHp}", barW);
             BarBlock(g, barX + barW + gap, p.ResourceName.ToUpperInvariant(), p.Mana, p.MaxMana, ResourceColor(p.ResourceName), $"{p.Mana} / {p.MaxMana}", barW);
             BarBlock(g, barX + (barW + gap) * 2, "EXPERIENCE", atCap ? 1 : p.XP, atCap ? 1 : p.XPToNextLevel, XpPurple,
                 atCap ? "MAX" : $"{p.XP} / {p.XPToNextLevel}", barW);
 
             DrawLabel(g, "GOLD", SmallFont, UITheme.COL_TEXT_DIM, width - 170, 18, 150);
-            DrawLabel(g, $"{p.GoldCoins}", NameFont, UITheme.COL_GOLD, width - 170, 42, 150);
+            DrawLabel(g, $"{p.GoldCoins}", NameFont, UiArt.WowYellow, width - 170, 42, 150);
         }
+
+        private static float Fraction(int value, int max) => max > 0 ? (float)value / max : 0f;
 
         private static Color HpColor(int hp, int max)
         {
@@ -129,21 +136,7 @@ namespace AdventureRogueLikeForm
             DrawLabel(g, label, SmallFont, UITheme.COL_TEXT_DIM, x, 18, w / 2);
             TextRenderer.DrawText(g, numbers, SmallFont, new Rectangle(x, 18, w, SmallFont.Height + 4), UITheme.COL_TEXT,
                 TextFormatFlags.Right | TextFormatFlags.NoPadding);
-            Bar(g, x, 42, w, 18, value, max, color, null);
-        }
-
-        /// <summary>A rounded bar: dark track, coloured fill, optional text drawn on top.</summary>
-        private static void Bar(Graphics g, int x, int y, int w, int h, int value, int max, Color color, string? text)
-        {
-            float pct = max > 0 ? Math.Clamp((float)value / max, 0f, 1f) : 0f;
-            g.SmoothingMode = SmoothingMode.AntiAlias;
-            using (var track = new SolidBrush(Color.FromArgb(26, 15, 11))) g.FillRectangle(track, x, y, w, h);
-            if (pct > 0)
-                using (var fill = new SolidBrush(color)) g.FillRectangle(fill, x, y, Math.Max(2, (int)(w * pct)), h);
-            g.SmoothingMode = SmoothingMode.None;
-            if (text != null)
-                TextRenderer.DrawText(g, text, SmallFont, new Rectangle(x + 6, y, w - 12, h), Color.White,
-                    TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding);
+            MmoSkin.DrawBar(g, new Rectangle(x, 42, w, 18), Fraction(value, max), color);
         }
     }
 }
