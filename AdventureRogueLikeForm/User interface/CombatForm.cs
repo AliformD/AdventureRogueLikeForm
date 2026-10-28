@@ -26,8 +26,6 @@ namespace AdventureRogueLikeForm
         static readonly Color COL_TEXT_DIM = UITheme.COL_TEXT_DIM;   // Classic MMO palette
         static readonly Color COL_RED = Color.FromArgb(180, 40, 40);
         static readonly Color COL_RED_LIGHT = Color.FromArgb(231, 76, 60);
-        static readonly Color COL_RED_PANEL = UITheme.COL_RED_PANEL;   // Classic MMO palette
-        static readonly Color COL_BLUE_PANEL = UITheme.COL_BLUE_PANEL;   // Classic MMO palette
         static readonly Color COL_HP_GREEN = Color.FromArgb(39, 174, 96);
         static readonly Color COL_HP_ORANGE = Color.FromArgb(230, 126, 34);
         static readonly Color COL_HP_RED_BAR = Color.FromArgb(192, 57, 43);
@@ -64,20 +62,11 @@ namespace AdventureRogueLikeForm
         private readonly bool[] _prevConditionalReady = new bool[6];
 
         // ── UI Controls ────────────────────────────────────────────
-        // Player panel
-        private Panel pnlPlayer = null!;
-        private Label lblPlayerName = null!, lblPlayerClass = null!, lblPlayerHP = null!, lblPlayerResource = null!;
-        private Panel pnlPlayerHPBar = null!, pnlPlayerHPFill = null!;
-        private Panel pnlPlayerResBar = null!, pnlPlayerResFill = null!;
-        private Label lblPlayerResType = null!;
+        // Unit frames (portrait, name, bars) and the battlefield with the enemy on it
+        private UnitFrame pnlPlayer = null!;
+        private UnitFrame pnlEnemy = null!;
+        private EnemyStage _stage = null!;
         private FlowLayoutPanel flpPlayerEffects = null!;
-
-        // Enemy panel
-        private Panel pnlEnemy = null!;
-        private Label lblEnemyName = null!, lblEnemyClass = null!, lblEnemyHP = null!, lblEnemyResource = null!;
-        private Label lblEnemyStats = null!;
-        private Panel pnlEnemyHPBar = null!, pnlEnemyHPFill = null!;
-        private Panel pnlEnemyResBar = null!, pnlEnemyResFill = null!;
         private FlowLayoutPanel flpEnemyEffects = null!;
 
         // Spell buttons (6 slots)
@@ -94,9 +83,6 @@ namespace AdventureRogueLikeForm
 
         // Combat log
         private RichTextBox rtbLog = null!;
-
-        // Stats strip
-        private Label lblStats = null!;
 
         // Floating combat event notification
         private Label _notifLabel = null!;
@@ -163,123 +149,84 @@ namespace AdventureRogueLikeForm
             KeyPreview = true;
             KeyDown += CombatForm_KeyDown;
 
-            // ── Header ───────────────────────────────────────────
-            var lblTitle = MakeLabel("⚔  ADVENTURE ROGUE-LIKE", 410, 5, 1100, 80,
-                MmoSkin.TitleFont(36f), COL_GOLD_LIGHT, ContentAlignment.MiddleCenter);
-            Controls.Add(lblTitle);
+            // Layout: the fight on the left (frames, battlefield, message box, spells, actions),
+            // the combat log down the right, like WoW's chat window.
+            const int gap = 30, fightW = 1230, logX = gap + fightW + 30;
 
-            var sep = new Panel { BackColor = COL_BORDER, Location = new Point(200, 85), Size = new Size(1600, 2) };// seperator under header 
-            Controls.Add(sep);
-
-            // ── Turn indicator ────────────────────────────────────
-                 
-            // Sits in the gap between the two cards, above "VS", so you always see who goes first.
-            lblTurnIndicator = MakeLabel("YOUR TURN", 700, 100, 520, 95,
-                new Font("Segoe UI", 13f, FontStyle.Bold), COL_GOLD, ContentAlignment.MiddleCenter);
-            Controls.Add(lblTurnIndicator);
-
-            
-
-            // ── Battlefield row ───────────────────────────────────
-            int battleTop = 95;
-            int cardW = 660, cardH = 300;
-            int gap = 30;
-            int leftX = gap;
-            int rightX = 1920 - gap - cardW;
-
-            pnlPlayer = MakeCombatantPanel(leftX, battleTop, cardW, cardH, false);
+            // ── Unit frames, with buffs and debuffs underneath ───
+            pnlPlayer = new UnitFrame(mirrored: false) { Location = new Point(gap, 20) };
             Controls.Add(pnlPlayer);
-            BuildPlayerCard(pnlPlayer);
+            pnlEnemy = new UnitFrame(mirrored: true) { Location = new Point(gap + fightW - UnitFrame.DesignW, 20) };
+            Controls.Add(pnlEnemy);
 
-            var lblVS = MakeLabel("VS", (1920/2) - gap *2 , battleTop + (cardH/2) - 50 , 200, (cardH/3),
-                new Font("Segoe UI", 48f, FontStyle.Bold), COL_TEXT_DIM, ContentAlignment.MiddleCenter);
-            // Pokémon-style message box in the middle, where "VS" used to be (Work Notes 4).
-            lblVS.Visible = false;
-            _narration = new NarrationBox { Location = new Point(705, 200), Size = new Size(510, 185) };
-            Controls.Add(_narration);
+            flpPlayerEffects = new FlowLayoutPanel
+            {
+                Location = new Point(gap, pnlPlayer.Bottom + 6),
+                Size = new Size(UnitFrame.DesignW, 78),
+                BackColor = Color.Transparent,
+                WrapContents = true,
+            };
+            Controls.Add(flpPlayerEffects);
+            flpEnemyEffects = new FlowLayoutPanel
+            {
+                Location = new Point(pnlEnemy.Left, pnlEnemy.Bottom + 6),
+                Size = new Size(UnitFrame.DesignW, 78),
+                BackColor = Color.Transparent,
+                WrapContents = true,
+                FlowDirection = FlowDirection.RightToLeft,   // the enemy's auras line up from the right, under its portrait
+            };
+            Controls.Add(flpEnemyEffects);
+
+            // ── Battlefield ──────────────────────────────────────
+            _stage = new EnemyStage { Location = new Point(gap, 290), Size = new Size(fightW, 310) };
+            Controls.Add(_stage);
+
+            // Whose move it is, and who will act first, across the top of the battlefield.
+            lblTurnIndicator = MakeLabel("YOUR TURN", 24, 14, 560, 100,
+                UiFonts.Ui(12f), COL_GOLD, ContentAlignment.TopLeft);
+            _stage.Controls.Add(lblTurnIndicator);
 
             // ── Floating combat event notification (Crit, Parry, Dodge, Miss) ────
             _notifLabel = new Label
             {
-                Size = new Size(400, 70),
-                Location = new Point((1920 / 2) - 200, battleTop + cardH / 2 - 35),
-                TextAlign = ContentAlignment.MiddleCenter,
-                Font = new Font("Segoe UI", 22f, FontStyle.Bold),
+                Size = new Size(420, 70),
+                Location = new Point(40, 110),
+                TextAlign = ContentAlignment.MiddleLeft,
+                Font = UiFonts.Title(24f),
                 ForeColor = COL_GOLD,
                 BackColor = Color.Transparent,
                 Text = "",
                 Visible = false,
             };
-            Controls.Add(_notifLabel);
-            _notifLabel.BringToFront();
+            _stage.Controls.Add(_notifLabel);
 
             _notifTimer = new WinTimer { Interval = 1500 };
             _notifTimer.Tick += (s, e) => { _notifTimer.Stop(); _notifLabel.Visible = false; };
 
-            pnlEnemy = MakeCombatantPanel(rightX, battleTop, cardW, cardH, true);
-            Controls.Add(pnlEnemy);
-            BuildEnemyCard(pnlEnemy);
+            // Pokémon-style message box under the battlefield (Work Notes 4).
+            _narration = new NarrationBox { Location = new Point(gap, _stage.Bottom + 10), Size = new Size(fightW, 130) };
+            Controls.Add(_narration);
 
-            // ── Stats strip ───────────────────────────────────────
-            lblStats = MakeLabel("SPD: --  |  CRIT: --%  |  ARMOR: --  |  HIT: --%",
-                leftX, battleTop + cardH -20, cardW, 30,
-                new Font("Segoe UI", 12f), COL_TEXT_DIM, ContentAlignment.MiddleLeft); // label values not really relevant since i docked the lblStats, keeping the values incase i undock later 
-            lblStats.Dock = DockStyle.Bottom;
-            pnlPlayer.Controls.Add(lblStats);
-            lblStats.BringToFront();
-
-            // ── Spell grid ────────────────────────────────────────
-            // panel layout values
-            int panelPadding = 20;
-            int headerX = 0;
-            int headerY = 5;
-            int headerHeight = 36;
-            int headerWidth = 150;
-            int gapBelowHeader = 12;
-            int SpellPanelHeight = 250;
-            int SpellPanelWidth = 1920 - gap * 2;
-            int gridTop = headerY + headerHeight + gapBelowHeader;
-
-            int colGap = 10;
-            int rowGap = 8;
-
-            int buttonHeight = ((SpellPanelHeight - headerHeight) - (panelPadding * 2 ))/2;
-
-            int spellTop = battleTop + cardH + 25;
-            var pnlSpells = new Panel
-            {
-                Location = new Point(gap, spellTop),
-                Size = new Size(SpellPanelWidth, SpellPanelHeight),
-                BackColor = COL_PANEL,
-                Padding = new Padding(panelPadding),
-            };
-            DrawBorder(pnlSpells);
+            // ── Spells: an action bar of 6 slots (keys 1 to 6) ────
+            var pnlSpells = new MmoWindow { Location = new Point(gap, _narration.Bottom + 12), Size = new Size(fightW, 200) };
             Controls.Add(pnlSpells);
 
-            var spellHeader = MakeLabel("✨  SPELLS ", headerX, headerY, headerWidth, headerHeight,
-                new Font("Segoe UI", 12f, FontStyle.Bold), COL_GOLD, ContentAlignment.MiddleLeft);
-            pnlSpells.Controls.Add(spellHeader);
-
-            int sbW = ((pnlSpells.Width -(colGap*4)) / 3);
-            int sbH = buttonHeight;
-            int[] cols = { colGap, colGap + sbW + colGap, colGap + (sbW + colGap) * 2 };
-            int[] rows = { gridTop, gridTop + sbH + rowGap };
-
+            int pad = 20, colGap = 12, rowGap = 10;
+            int sbW = (fightW - 2 * pad - 2 * colGap) / 3;
+            int sbH = (pnlSpells.Height - 2 * pad - rowGap) / 2;
             for (int i = 0; i < 6; i++)
             {
-                int col = i % 3;
-                int row = i / 3;
-                var btn = MakeSpellButton(cols[col], rows[row], sbW, sbH, i);
+                var btn = MakeSpellButton(pad + (i % 3) * (sbW + colGap), pad + (i / 3) * (sbH + rowGap), sbW, sbH, i);
                 pnlSpells.Controls.Add(btn);
                 _spellButtons[i] = btn;
 
                 // Cooldown badge sits on the right side of the button, so the spell name stays readable.
                 var cdLbl = new Label
                 {
-                    Size = new Size(220, sbH - 4),
-                    Location = new Point(sbW - 230, 2),
+                    Size = new Size(170, sbH - 8),
+                    Location = new Point(sbW - 180, 4),
                     TextAlign = ContentAlignment.MiddleRight,
-                    Font = new Font("Segoe UI", 13f, FontStyle.Bold),
+                    Font = new Font("Segoe UI", 12f, FontStyle.Bold),
                     ForeColor = COL_RED_LIGHT,
                     BackColor = Color.Transparent,
                     Text = "",
@@ -289,134 +236,41 @@ namespace AdventureRogueLikeForm
                 _spellCDLabels[i] = cdLbl;
             }
 
-            // ── Action buttons ────────────────────────────────────
-            int actionY = spellTop + SpellPanelHeight;
-            int actionButtonWidth = 200; int actionButtonHeight = 40; int actionGap = 15;
-            btnWait = MakeActionButton("⏸  Wait (Regen)", gap, actionY, actionButtonWidth, actionButtonHeight, COL_GOLD, COL_PANEL2);
+            // ── Action buttons: the quiet ones on the left, Flee in red on the right ──
+            int actionY = pnlSpells.Bottom + 14, actionW = 230, actionH = 62, actionGap = 15;
+            btnWait = MakeActionButton("Wait (Regen)", "wait", MmoButtonStyle.Slate, gap, actionY, actionW, actionH);
             btnWait.Click += (s, e) => DoWait();
             _infoTooltip.SetToolTip(btnWait,
                 "Wait\nSkip your turn to catch your breath.\n+10% of max HP\n+35 Energy/Focus, +15% Mana, or +20 Anger\nThe enemy still gets its turn.");
             Controls.Add(btnWait);
 
-            btnFlee = MakeActionButton("↩  Flee", gap + actionButtonWidth+ actionGap, actionY, actionButtonWidth, actionButtonHeight, COL_RED_LIGHT, COL_PANEL2);
-            btnFlee.Click += (s, e) => DoFlee();
-            Controls.Add(btnFlee);
-
-            btnUseItem = MakeActionButton("🧪  Use Item", gap + (actionButtonWidth * 2) + (actionGap * 2), actionY, actionButtonWidth, actionButtonHeight, COL_MANA_BLUE, COL_PANEL2);
+            btnUseItem = MakeActionButton("Use Item", "potion", MmoButtonStyle.Slate, gap + actionW + actionGap, actionY, actionW, actionH);
             btnUseItem.Click += (s, e) => ShowConsumableMenu();
             Controls.Add(btnUseItem);
 
-            btnNewBattle = MakeActionButton("⚔  New Battle", gap + (actionButtonWidth * 3) + (actionGap * 3), actionY, actionButtonWidth, actionButtonHeight, COL_GOLD, COL_PANEL2);
+            btnNewBattle = MakeActionButton("New Battle", "swords", MmoButtonStyle.Slate, gap + 2 * (actionW + actionGap), actionY, actionW, actionH);
             btnNewBattle.Click += (s, e) => StartNewBattle();
             Controls.Add(btnNewBattle);
 
-            // ── Combat log ────────────────────────────────────────
-            int logTop = actionY + actionButtonHeight;
-            int LogheaderHeight = 35;
-            var logHeader = MakeLabel("📜  COMBAT LOG", gap, logTop, 200, 30,
-                new Font("Segoe UI", 12f, FontStyle.Bold), COL_GOLD, ContentAlignment.MiddleLeft);
-            Controls.Add(logHeader);
+            btnFlee = MakeActionButton("Flee", "flee", MmoButtonStyle.Red, gap + fightW - actionW, actionY, actionW, actionH);
+            btnFlee.Click += (s, e) => DoFlee();
+            Controls.Add(btnFlee);
 
+            // ── Combat log ────────────────────────────────────────
+            var logWin = new MmoWindow("Combat Log") { Location = new Point(logX, 20), Size = new Size(screenWidth - logX - gap, screenHeight - 40) };
+            Controls.Add(logWin);
             rtbLog = new RichTextBox
             {
-                Location = new Point(gap, logTop + LogheaderHeight),
-                //Size = new Size(screenWidth - (gap * 2), screenHeight - logTop -40),
-                Size = new Size(screenWidth - (gap * 2), screenHeight - (logTop + LogheaderHeight) - 40),
-                BackColor = Color.FromArgb(16, 12, 8),
+                Location = new Point(24, logWin.ContentTop + 8),
+                Size = new Size(logWin.Width - 48, logWin.Height - logWin.ContentTop - 8 - 24),
+                BackColor = Color.FromArgb(12, 10, 8),
                 ForeColor = COL_TEXT,
-                Font = new Font("Segoe UI", 13f),   // bigger and easier to read than the old 11pt Consolas
+                Font = new Font("Segoe UI", 12f),
                 ReadOnly = true,
                 BorderStyle = BorderStyle.None,
                 ScrollBars = RichTextBoxScrollBars.Vertical,
             };
-            Controls.Add(rtbLog);
-            
-        }
-        /* Reference variables 
-          int battleTop = 95;
-            int cardW = 660, cardH = 300;
-            int gap = 30;
-            int leftX = gap;
-            int rightX = 1920 - gap - cardW;
-         */
-        private void BuildPlayerCard(Panel parent)
-        {
-            int playernameHeight = 45; int playernameWidth = 125;
-            
-            DebugLogger.Log();
-            //Player Name
-            lblPlayerName = MakeLabel("Player", 10, 10, playernameWidth, playernameHeight,
-                new Font("Segoe UI", 14f, FontStyle.Bold), COL_GOLD_LIGHT, ContentAlignment.MiddleLeft);
-            parent.Controls.Add(lblPlayerName);
-            lblPlayerName.AutoSize = true;
-            DebugLogger.Log($"PlayerName label size: {lblPlayerName.Width} x {lblPlayerName.Height}");// debug for auto size
-            Debug.WriteLine($"Font: {lblPlayerName.Font.Name}, Size: {lblPlayerName.Font.Size}, Style: {lblPlayerName.Font.Style}");// debug for auto size
-            // Player Class
-            lblPlayerClass = MakeLabel("Class · Lv.1", 10 + playernameWidth + 5, 10, playernameWidth, playernameHeight,
-                new Font("Segoe UI", 14f, FontStyle.Bold), COL_GOLD_LIGHT, ContentAlignment.MiddleLeft);
-            parent.Controls.Add(lblPlayerClass);
-            lblPlayerClass.AutoSize = true;
-            DebugLogger.Log($"PlayerClass label size: {lblPlayerClass.Width} x {lblPlayerClass.Height}");// debug for auto size
-            Debug.WriteLine($"Font: {lblPlayerClass.Font.Name}, Size: {lblPlayerClass.Font.Size}, Style: {lblPlayerClass.Font.Style}");// debug for auto size
-
-            int HpBarY = 10 + playernameHeight + 15; 
-            MakeBarRow(parent, "HP", 10, HpBarY, parent.Width - 60,
-                out pnlPlayerHPBar, out pnlPlayerHPFill, out lblPlayerHP, COL_HP_GREEN);
-            MakeBarRow(parent, "RES", 10, HpBarY + 50 , parent.Width - 35,
-                out pnlPlayerResBar, out pnlPlayerResFill, out lblPlayerResource, COL_MANA_BLUE);
-            // Store reference to the row label so we can update it per-class
-            foreach (Control ctrl in parent.Controls)
-            {
-                if (ctrl is Label l && l.Text == "RES")
-                { lblPlayerResType = l; break; }
-            }
-
-            flpPlayerEffects = new FlowLayoutPanel
-            {
-                Location = new Point(10, HpBarY+90),
-                Size = new Size(parent.Width - 20, 70),
-                BackColor = Color.Transparent,
-                AutoSize = false,
-                WrapContents = true,
-            };
-            parent.Controls.Add(flpPlayerEffects);
-            flpPlayerEffects.BringToFront(); // on top of the bar labels, so hovering a badge reaches it
-        }
-
-        private void BuildEnemyCard(Panel parent)
-        {
-            DebugLogger.Log();
-            // ENemy Name 
-            int enemynameHeight = 40; int enemynameWidth = ((parent.Width/2)-10);
-            lblEnemyName = MakeLabel("Enemy", 10, 10, enemynameWidth, enemynameHeight,
-                new Font("Segoe UI", 12f, FontStyle.Bold), Color.FromArgb(240, 140, 130), ContentAlignment.MiddleLeft);
-            parent.Controls.Add(lblEnemyName);
-            // Enemy Type 
-            int HpBarY = 10 + enemynameHeight + 15;
-            lblEnemyClass = MakeLabel("Lv.1", 10 + enemynameWidth + 5, 10, enemynameWidth, enemynameHeight,
-                new Font("Segoe UI", 12f, FontStyle.Italic), Color.FromArgb(180, 100, 90), ContentAlignment.MiddleLeft);
-            parent.Controls.Add(lblEnemyClass);
-
-            MakeBarRow(parent, "HP", 10, HpBarY, parent.Width - 60,
-                out pnlEnemyHPBar, out pnlEnemyHPFill, out lblEnemyHP, COL_HP_RED_BAR);
-            MakeBarRow(parent, "ENERGY", 10, HpBarY +50 , parent.Width - 60,
-                out pnlEnemyResBar, out pnlEnemyResFill, out lblEnemyResource, COL_ENERGY_YEL);
-
-            // Stats line under the bars. Hover anywhere on the card for the full details.
-            lblEnemyStats = MakeLabel("ATK --  ·  ARMOR --  ·  SPD --", 10, HpBarY + 82, parent.Width - 20, 30,
-                new Font("Segoe UI", 10f), COL_TEXT, ContentAlignment.MiddleLeft);
-            parent.Controls.Add(lblEnemyStats);
-
-            flpEnemyEffects = new FlowLayoutPanel
-            {
-                Location = new Point(10, HpBarY + 115),
-                Size = new Size(parent.Width - 40, 100),
-                BackColor = Color.Transparent,
-                AutoSize = false,
-                WrapContents = true,
-            };
-            parent.Controls.Add(flpEnemyEffects);
-            flpEnemyEffects.BringToFront(); // on top of the bar labels, so hovering a badge reaches it
+            logWin.Controls.Add(rtbLog);
         }
 
         // ══════════════════════════════════════════════════════════
@@ -600,8 +454,8 @@ namespace AdventureRogueLikeForm
             }
 
             int menuW = 550;
-            int menuX = (screenWidth - menuW) / 2;
-            int menuY = 460;
+            int menuX = _stage.Left + (_stage.Width - menuW) / 2;
+            int menuY = _stage.Top + 20;
             int menuH = Math.Min(400, 60 + consumables.Count * 48 + 50);
 
             _pnlConsumableMenu = new Panel
@@ -672,7 +526,7 @@ namespace AdventureRogueLikeForm
                     row.Controls.Add(lblEffect);
 
                     var capturedItem = item;
-                    var btnUse = MakeActionButton("Use", 375, 4, 90, 36, COL_HP_GREEN, COL_PANEL2);
+                    var btnUse = MakeActionButton("Use", "", MmoButtonStyle.Red, 375, 4, 90, 36);
                     btnUse.Font = new Font("Segoe UI", 10f, FontStyle.Bold);
                     btnUse.Click += (s, e) => DoUseConsumable(capturedItem);
                     row.Controls.Add(btnUse);
@@ -683,7 +537,7 @@ namespace AdventureRogueLikeForm
             }
 
             // Close button
-            var btnClose = MakeActionButton("Close", (menuW - 120) / 2, y + 4, 120, 36, COL_GOLD, COL_PANEL2);
+            var btnClose = MakeActionButton("Close", "x", MmoButtonStyle.Slate, (menuW - 120) / 2, y + 4, 120, 36);
             btnClose.Font = new Font("Segoe UI", 10f, FontStyle.Bold);
             btnClose.Click += (s, e) => HideConsumableMenu();
             _pnlConsumableMenu.Controls.Add(btnClose);
@@ -781,7 +635,7 @@ namespace AdventureRogueLikeForm
                 PlayStepSound(effects[0], hit);
             foreach (var fx in effects)
             {
-                var card = fx.OnPlayer ? pnlPlayer : pnlEnemy;
+                Control card = fx.OnPlayer ? pnlPlayer : _stage;
                 // Spread numbers out if one card gets more than one in the same step.
                 int offset = (fx.OnPlayer ? playerCount++ : enemyCount++) * 70;
                 switch (fx.Kind)
@@ -910,16 +764,10 @@ namespace AdventureRogueLikeForm
         /// <summary>Updates only the HP and resource bars from a mid-round snapshot.</summary>
         private void UpdateBarsFromSnapshot(CombatSnapshot snap)
         {
-            UpdateBar(pnlPlayerHPFill, pnlPlayerHPBar, snap.PlayerHp, snap.PlayerMaxHp);
-            lblPlayerHP.Text = $"{snap.PlayerHp} / {snap.PlayerMaxHp}";
-            SetBarColor(pnlPlayerHPFill, snap.PlayerHp, snap.PlayerMaxHp);
-            UpdateBar(pnlPlayerResFill, pnlPlayerResBar, snap.PlayerResource, snap.PlayerMaxResource);
-            lblPlayerResource.Text = $"{snap.PlayerResource} / {snap.PlayerMaxResource}";
-
-            UpdateBar(pnlEnemyHPFill, pnlEnemyHPBar, snap.EnemyHp, snap.EnemyMaxHp);
-            lblEnemyHP.Text = $"{snap.EnemyHp} / {snap.EnemyMaxHp}";
-            UpdateBar(pnlEnemyResFill, pnlEnemyResBar, snap.EnemyResource, 100);
-            lblEnemyResource.Text = $"{snap.EnemyResource} / 100";
+            var player = _engine.Player;
+            pnlPlayer.SetBars(snap.PlayerHp, snap.PlayerMaxHp, snap.PlayerResource, snap.PlayerMaxResource,
+                player?.ResourceName ?? "", GetResourceColor());
+            pnlEnemy.SetBars(snap.EnemyHp, snap.EnemyMaxHp, snap.EnemyResource, 100, "Energy", COL_ENERGY_YEL);
         }
 
         // ══════════════════════════════════════════════════════════
@@ -1010,44 +858,31 @@ namespace AdventureRogueLikeForm
             var player = _engine.Player;
             var enemy = _engine.Enemy;
 
-            // Player card
-            lblPlayerName.Text = player.Name;
-            lblPlayerClass.Text = $"{player.ClassType} · Lv.{player.Level}";
-            UpdateBar(pnlPlayerHPFill, pnlPlayerHPBar, player.Hp, player.MaxHp);
-            lblPlayerHP.Text = $"{player.Hp} / {player.MaxHp}";
-            UpdateBar(pnlPlayerResFill, pnlPlayerResBar, player.Mana, player.MaxMana);
-            pnlPlayerResFill.BackColor = GetResourceColor();
-            if (lblPlayerResType != null) lblPlayerResType.Text = player.ResourceName.ToUpper();
-            lblPlayerResource.Text = $"{player.Mana} / {player.MaxMana}";
-            SetBarColor(pnlPlayerHPFill, player.Hp, player.MaxHp);
+            // Player frame
+            pnlPlayer.SetIdentity(player.Name, UiArt.ClassColor(player.ClassType), player.ClassType, player.Level,
+                $"Lv {player.Level}", UiArt.WowYellow);
+            pnlPlayer.SetBars(player.Hp, player.MaxHp, player.Mana, player.MaxMana, player.ResourceName, GetResourceColor());
             UpdateEffectBadges(flpPlayerEffects, _engine.PlayerEffects);
 
-            // Enemy card
-            lblEnemyName.Text = enemy.Name;
+            // Enemy frame and the battlefield
             var frame = EnemyFrame.For(enemy);
-            if (frame != _enemyFrame) { _enemyFrame = frame; pnlEnemy.Invalidate(true); }
-            lblEnemyClass.Text = $"Lv.{enemy.Level} {enemy.Class}";
-            lblEnemyClass.ForeColor = LevelColor(enemy.Level - player.Level);
-            lblEnemyStats.Text = CombatInfo.EnemyStatLine(enemy) + "   (hover for details)";
+            if (frame != _enemyFrame) _enemyFrame = frame;
+            pnlEnemy.SetIdentity(enemy.Name, Color.FromArgb(255, 110, 90), enemy.Class, enemy.Level, $"Lv {enemy.Level}",
+                LevelColor(enemy.Level - player.Level), EnemyStage.TypeIcon(enemy), frame.TierLabel, frame.TierColor);
+            pnlEnemy.SetBars(_engine.EnemyCurrentHP, _engine.EnemyMaxHP, _engine.EnemyCurrentResource, 100, "Energy", COL_ENERGY_YEL);
+            pnlEnemy.SetFooter(CombatInfo.EnemyStatLine(enemy) + "  (hover for details)");
+            _stage.SetEnemy(enemy, frame);
             string enemyInfo = string.Join("\n", CombatInfo.DescribeEnemy(enemy, _engine.EnemyCurrentHP, _engine.EnemyMaxHP, player.Level));
-            foreach (Control c in new Control[] { pnlEnemy, lblEnemyName, lblEnemyClass, lblEnemyStats, flpEnemyEffects })
+            foreach (Control c in new Control[] { pnlEnemy, _stage, flpEnemyEffects })
                 _infoTooltip.SetToolTip(c, enemyInfo);
-            UpdateBar(pnlEnemyHPFill, pnlEnemyHPBar, _engine.EnemyCurrentHP, _engine.EnemyMaxHP);
-            lblEnemyHP.Text = $"{_engine.EnemyCurrentHP} / {_engine.EnemyMaxHP}";
-            UpdateBar(pnlEnemyResFill, pnlEnemyResBar, _engine.EnemyCurrentResource, 100);
-            lblEnemyResource.Text = $"{_engine.EnemyCurrentResource} / 100";
             UpdateEffectBadges(flpEnemyEffects, _engine.EnemyEffects);
 
             UpdateTurnIndicator();
 
-            // Stats strip
+            // Stats line on the player frame, and a gold edge while it's your move
             double hit = CombatStatScaler.Default.GetHitChance(player.Level, player.HitRating, enemy.Level);
-            lblStats.Text = $"SPD: {player.EffectiveSpeed:F0}  |  HIT: {hit * 100:F0}%  |  CRIT: {(int)(player.CritChance * 100)}%  |  ARMOR: {player.Armor}  |  Enemy SPD: {enemy.Spd}";
-
-            // Player panel border glow
-            pnlPlayer.BackColor = _playerInputEnabled && _engine.CombatActive
-                ? Color.FromArgb(48, 37, 24)
-                : COL_BLUE_PANEL;
+            pnlPlayer.SetFooter($"SPD {player.EffectiveSpeed:F0}  ·  HIT {hit * 100:F0}%  ·  CRIT {(int)(player.CritChance * 100)}%  ·  ARMOR {player.Armor}  ·  Enemy SPD {enemy.Spd}");
+            pnlPlayer.Active = _playerInputEnabled && _engine.CombatActive;
 
             // Sync spell cooldown visuals
             UpdateSpellCooldowns();
@@ -1128,21 +963,6 @@ namespace AdventureRogueLikeForm
                     _prevConditionalReady[i] = hasConditions && conditionsMet;
                 }
             }
-        }
-
-        private void UpdateBar(Panel fill, Panel track, int current, int max)
-        {
-            DebugLogger.Log();
-            if (max <= 0) return;
-            float pct = Math.Clamp((float)current / max, 0f, 1f);
-            CombatFx.SlideWidth(fill, (int)(track.Width * pct)); // slide, don't jump
-        }
-
-        private void SetBarColor(Panel fill, int current, int max)
-        {
-            DebugLogger.Log();
-            float pct = max > 0 ? (float)current / max : 0;
-            fill.BackColor = pct > 0.5f ? COL_HP_GREEN : pct > 0.25f ? COL_HP_ORANGE : COL_HP_RED_BAR;
         }
 
         private void UpdateEffectBadges(FlowLayoutPanel container, List<ActiveEffect> effects)
@@ -1230,6 +1050,11 @@ namespace AdventureRogueLikeForm
         {
             foreach (var entry in entries)
             {
+                if (entry.Level == LogLevel.Header && entry.Text.Contains("Round"))
+                {
+                    LogRoundHeader(entry.Text);
+                    continue;
+                }
                 var (color, emphasis) = LogStyle(entry);
                 LogMessage(entry.Text, color, emphasis);
 
@@ -1253,6 +1078,32 @@ namespace AdventureRogueLikeForm
                         break;
                 }
             }
+        }
+
+        /// <summary>
+        /// Each round starts with a gold band across the log ("◆ Round 3"), with a gap above it,
+        /// so it's easy to see where one round ends and the next begins.
+        /// </summary>
+        private void LogRoundHeader(string text)
+        {
+            string title = text.Replace("═", "").Trim();
+            LogMessage("", COL_TEXT);   // the gap above the band (this also makes the bold font)
+            // Pad with spaces so the band reaches across the log.
+            string band = "  ◆  " + title;
+            int spaceW = Math.Max(1, TextRenderer.MeasureText("x x", _logBoldFont).Width - TextRenderer.MeasureText("xx", _logBoldFont).Width);
+            int room = rtbLog.ClientSize.Width - TextRenderer.MeasureText(band, _logBoldFont).Width - UiFit.S(30);
+            band += new string(' ', Math.Max(0, room / spaceW));
+
+            rtbLog.SelectionStart = rtbLog.TextLength;
+            rtbLog.SelectionLength = 0;
+            rtbLog.SelectionBackColor = Color.FromArgb(78, 58, 24);
+            rtbLog.SelectionColor = UiArt.WowYellow;
+            rtbLog.SelectionFont = _logBoldFont;
+            rtbLog.AppendText(band + "\n");
+            rtbLog.SelectionBackColor = rtbLog.BackColor;
+            rtbLog.SelectionColor = rtbLog.ForeColor;
+            rtbLog.SelectionFont = rtbLog.Font;
+            rtbLog.ScrollToCaret();
         }
 
         /// <summary>Shows a brief floating notification label over the battlefield for important combat events.</summary>
@@ -1307,90 +1158,6 @@ namespace AdventureRogueLikeForm
         // ══════════════════════════════════════════════════════════
         //  UI FACTORY HELPERS
         // ══════════════════════════════════════════════════════════
-        private Panel MakeCombatantPanel(int x, int y, int w, int h, bool isEnemy)
-        {
-            DebugLogger.Log();
-            var p = new Panel
-            {
-                Location = new Point(x, y),
-                Size = new Size(w, h),
-                BackColor = isEnemy ? COL_RED_PANEL : COL_BLUE_PANEL,
-                Padding = new Padding(12),
-            };
-            p.Paint += (s, e) =>
-            {
-                // The enemy card gets border art for its family and tier (Phase 7D-2).
-                if (isEnemy && _enemyFrame != null)
-                {
-                    EnemyFrameArt.Draw(e.Graphics, p.Size, _enemyFrame);
-                    return;
-                }
-                var pen = new Pen(isEnemy ? COL_RED : COL_BORDER, 1);
-                e.Graphics.DrawRectangle(pen, 0, 0, p.Width - 1, p.Height - 1);
-                pen.Dispose();
-            };
-            return p;
-        }
-
-        private void DrawBorder(Panel p)
-        {
-            DebugLogger.Log();
-            p.Paint += (s, e) =>
-            {
-                using var pen = new Pen(COL_BORDER, 1);
-                e.Graphics.DrawRectangle(pen, 0, 0, p.Width - 1, p.Height - 1);
-            };
-        }
-
-        private void MakeBarRow(Panel parent, string labelText, int x, int y, int w,
-            out Panel track, out Panel fill, out Label valueLabel, Color fillColor)
-        {
-            DebugLogger.Log();
-            var lbl = new Label
-            {
-                Text = labelText,
-                Location = new Point(x, y-10),
-                Size = new Size(110, 40),
-                Font = new Font("Segoe UI", 12f, FontStyle.Bold),
-                
-
-                ForeColor = COL_TEXT_DIM,
-                BackColor = Color.Transparent,
-            }; 
-            parent.Controls.Add(lbl);
-            
-            int barX = x + lbl.Width;
-            int barW = w - lbl.Width - 70;
-
-            track = new Panel
-            {
-                Location = new Point(barX, y + 1),
-                Size = new Size(barW, 15),
-            };
-            MmoSkin.StyleTrack(track);
-            parent.Controls.Add(track);
-
-            fill = new Panel
-            {
-                Location = new Point(0, 0),
-                Size = new Size(barW, 12),
-                BackColor = fillColor,
-            };
-            MmoSkin.AddGloss(fill);
-            track.Controls.Add(fill);
-
-            valueLabel = new Label
-            {
-                Location = new Point(barX + barW + 6, y-25),
-                Size = new Size(125, 60),
-                Font = new Font("Segoe UI", 10f),
-                ForeColor = COL_TEXT,
-                BackColor = Color.Transparent,
-                TextAlign = ContentAlignment.MiddleLeft,
-            };
-            parent.Controls.Add(valueLabel);
-        }
-
         private Label MakeLabel(string text, int x, int y, int w, int h,
             Font font, Color color, ContentAlignment align)
         {
@@ -1419,7 +1186,7 @@ namespace AdventureRogueLikeForm
                 ForeColor = COL_TEXT,
                 Font = new Font("Segoe UI", 12f),
                 TextAlign = ContentAlignment.MiddleLeft,
-                Padding = new Padding(22, 0, 0, 0),
+                Padding = new Padding(30, 0, 0, 0),
                 Tag = index,
                 Text = $"— Slot {index + 1} —",
                 KeyNumber = index + 1,
@@ -1433,18 +1200,17 @@ namespace AdventureRogueLikeForm
 
         }
 
-        private Button MakeActionButton(string text, int x, int y, int w, int h,
-            Color borderColor, Color backColor)
+        private Button MakeActionButton(string text, string icon, MmoButtonStyle style, int x, int y, int w, int h)
         {
             DebugLogger.Log();
             return new MmoButton
             {
                 Text = text,
+                IconName = icon,
+                Style = style,
                 Location = new Point(x, y),
                 Size = new Size(w, h),
-                BackColor = backColor,
-                ForeColor = borderColor,
-                Font = new Font("Segoe UI", 11f, FontStyle.Bold),
+                Font = UiFonts.Ui(16f),
             };
         }
 

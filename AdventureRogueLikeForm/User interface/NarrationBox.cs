@@ -9,17 +9,15 @@ using AdventureRogueLikeForm.Logic;
 namespace AdventureRogueLikeForm
 {
     /// <summary>
-    /// Pokémon-style message box for fights (Work Notes 4). It types one line at a time
+    /// Pokémon-style message box for fights (Work Notes 4), in the Ironforge look: a dark stone
+    /// panel with a metal edge, like WoW's quest text. It types one line at a time
     /// ("You cast Frostbolt!", "41 damage dealt to Goblin."), keeping the line before it
     /// above so you can follow along. Click it to finish the line straight away.
     /// </summary>
     internal sealed class NarrationBox : Control
     {
-        private static readonly Color Paper  = Color.FromArgb(248, 244, 232);
-        private static readonly Color Ink    = Color.FromArgb(40, 40, 52);
-        private static readonly Color Faded  = Color.FromArgb(130, 128, 140);
-        private static readonly Color Frame  = Color.FromArgb(60, 70, 100);
-        private static readonly Color Accent = Color.FromArgb(200, 70, 60);
+        private static readonly Color Text   = Color.FromArgb(244, 234, 208);
+        private static readonly Color Faded  = Color.FromArgb(150, 140, 120);
 
         private string _previous = "", _current = "";
         private bool _skip, _waiting;
@@ -72,65 +70,55 @@ namespace AdventureRogueLikeForm
         }
 
         // Fonts by pixel size, made once and shared (sized from the box height so they scale with it).
-        private static readonly Dictionary<int, Font> Fonts = new();
+        private static readonly Dictionary<int, Font> Fonts = new(), SmallFonts = new();
         private static Font FontPx(int px)
         {
             if (!Fonts.TryGetValue(px, out var f))
-                Fonts[px] = f = new Font("Segoe UI", Math.Max(8, px), FontStyle.Bold, GraphicsUnit.Pixel);
+                Fonts[px] = f = UiFonts.Ui(Math.Max(8, px), FontStyle.Regular, GraphicsUnit.Pixel);
+            return f;
+        }
+        private static Font SmallPx(int px)
+        {
+            if (!SmallFonts.TryGetValue(px, out var f))
+                SmallFonts[px] = f = new Font("Segoe UI", Math.Max(8, px), FontStyle.Regular, GraphicsUnit.Pixel);
             return f;
         }
 
         protected override void OnPaint(PaintEventArgs e)
         {
             var g = e.Graphics;
-            g.SmoothingMode = SmoothingMode.AntiAlias;
-            g.Clear(Parent?.BackColor ?? Color.Black);
+            var all = ClientRectangle;
+            UiArt.FillStone(g, all);
+            using (var shade = new SolidBrush(Color.FromArgb(150, 0, 0, 0))) g.FillRectangle(shade, all);
+            MmoSkin.DrawFrame(g, all, MmoSkin.Gold, Math.Max(2, UiFit.S(3)));
 
-            // Rounded paper box with a double frame, like the classic games.
-            var outer = new Rectangle(2, 2, Width - 5, Height - 5);
-            using (var path = Rounded(outer, 14))
-            {
-                using (var paper = new SolidBrush(Paper)) g.FillPath(paper, path);
-                using (var pen = new Pen(Frame, 4)) g.DrawPath(pen, path);
-            }
-            var inner = Rectangle.Inflate(outer, -7, -7);
-            using (var path = Rounded(inner, 9))
-            using (var pen = new Pen(Accent, 2)) g.DrawPath(pen, path);
+            int pad = Math.Max(12, Height / 7);
+            var textArea = Rectangle.Inflate(all, -pad - 8, -pad + 4);
+            var flags = TextFormatFlags.WordBreak | TextFormatFlags.NoPrefix | TextFormatFlags.Left | TextFormatFlags.NoPadding;
+            var small = SmallPx(Height / 8);
+            var font = FontPx(Height / 5);
 
-            int pad = Math.Max(12, Height / 9);
-            var font = FontPx(Height / 7);
-            var textArea = Rectangle.Inflate(inner, -pad + 6, -pad + 6);
-            var flags = TextFormatFlags.WordBreak | TextFormatFlags.NoPrefix | TextFormatFlags.Left;
-
-            int lineH = TextRenderer.MeasureText(g, "Ag", font, textArea.Size, flags).Height;
+            // The line before stays above, smaller and faded, so you can follow along.
             if (_previous.Length > 0)
             {
-                var prevSize = TextRenderer.MeasureText(g, _previous, font, textArea.Size, flags);
-                TextRenderer.DrawText(g, _previous, font, new Rectangle(textArea.X, textArea.Y, textArea.Width, prevSize.Height), Faded, flags);
-                textArea = new Rectangle(textArea.X, textArea.Y + prevSize.Height + lineH / 4, textArea.Width, textArea.Height - prevSize.Height - lineH / 4);
+                var prevSize = TextRenderer.MeasureText(g, _previous, small, textArea.Size, flags);
+                TextRenderer.DrawText(g, _previous, small, new Rectangle(textArea.X, textArea.Y, textArea.Width, prevSize.Height), Faded, flags);
+                textArea = new Rectangle(textArea.X, textArea.Y + prevSize.Height + 6, textArea.Width, textArea.Height - prevSize.Height - 6);
             }
-            TextRenderer.DrawText(g, _current, font, textArea, Ink, flags);
+            var shadow = textArea; shadow.Offset(1, 1);
+            TextRenderer.DrawText(g, _current, font, shadow, Color.Black, flags);
+            TextRenderer.DrawText(g, _current, font, textArea, Text, flags);
 
-            // The little arrow that says "your move".
+            // The little gold arrow that says "your move".
             if (_waiting)
             {
-                int s = Math.Max(8, Height / 12);
-                int x = inner.Right - s * 2, y = inner.Bottom - s * 2;
-                using var brush = new SolidBrush(Accent);
+                g.SmoothingMode = SmoothingMode.AntiAlias;
+                int s = Math.Max(8, Height / 9);
+                int x = all.Right - pad - s, y = all.Bottom - pad - s / 2;
+                using var brush = new SolidBrush(UiArt.WowYellow);
                 g.FillPolygon(brush, new[] { new Point(x, y), new Point(x + s, y), new Point(x + s / 2, y + s * 2 / 3) });
+                g.SmoothingMode = SmoothingMode.None;
             }
-        }
-
-        private static GraphicsPath Rounded(Rectangle r, int radius)
-        {
-            int d = radius * 2;
-            var p = new GraphicsPath();
-            p.AddArc(r.X, r.Y, d, d, 180, 90);
-            p.AddArc(r.Right - d, r.Y, d, d, 270, 90);
-            p.AddArc(r.Right - d, r.Bottom - d, d, d, 0, 90);
-            p.AddArc(r.X, r.Bottom - d, d, d, 90, 90);
-            p.CloseFigure();
-            return p;
         }
     }
 }
