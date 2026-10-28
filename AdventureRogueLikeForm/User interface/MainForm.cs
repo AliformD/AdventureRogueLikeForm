@@ -158,6 +158,7 @@ namespace AdventureRogueLikeForm
             target.Visible = true;
             target.BringToFront();
             PlaceHeroCard(target);
+            LayoutAudit.CheckSoon(target, target.GetType().Name + " " + (target.Name ?? ""));
         }
 
         /// <summary>Moves the hero card onto the screen being shown, if it is one of the run screens.</summary>
@@ -435,6 +436,24 @@ namespace AdventureRogueLikeForm
             }
         }
 
+        /// <summary>
+        /// Writes the fight window's size and settings to crash_log.txt when it opens, and again when it
+        /// has been shown and painted once. If a fight window ever comes up blank, these lines say how far it got.
+        /// </summary>
+        private static void LogFightWindow(Form fight)
+        {
+            string Describe() =>
+                $"client {fight.ClientSize.Width}x{fight.ClientSize.Height}, {fight.WindowState}, " +
+                $"scroll bars {(fight.AutoScroll ? "on" : "off")}, layout scale {UiFit.Scale:0.00}, window DPI {fight.DeviceDpi}, " +
+                $"screen {Screen.PrimaryScreen?.Bounds.Width}x{Screen.PrimaryScreen?.Bounds.Height}, " +
+                $"usable {Screen.PrimaryScreen?.WorkingArea.Width}x{Screen.PrimaryScreen?.WorkingArea.Height}";
+            CrashLogger.LogHandles("Fight window made: " + Describe());
+            fight.Shown += (s, e) => CrashLogger.LogHandles("Fight window shown: " + Describe());
+            PaintEventHandler? first = null;
+            first = (s, e) => { fight.Paint -= first!; CrashLogger.LogHandles("Fight window painted for the first time"); };
+            fight.Paint += first;
+        }
+
         private void StartCombat(Enemy enemy, bool isElite)
         {
             DebugLogger.Log();
@@ -447,6 +466,7 @@ namespace AdventureRogueLikeForm
             combatForm.DevMode = _debugModeEnabled;
             combatForm.LoadSpellsForCombat(_allSpells);
             combatForm.BeginCombat(_run.Player, enemy);
+            LogFightWindow(combatForm);
             combatForm.ShowDialog(this);
 
             var res = combatForm.LastCombatResult;
