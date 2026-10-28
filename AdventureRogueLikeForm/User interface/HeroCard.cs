@@ -16,7 +16,8 @@ namespace AdventureRogueLikeForm
         private static readonly Font NameFont  = UiFonts.Ui(30f, FontStyle.Regular, GraphicsUnit.Pixel);
         private static readonly Font SubFont   = new("Segoe UI", 16f, FontStyle.Regular, GraphicsUnit.Pixel);
         private static readonly Font BarFont   = new("Segoe UI", 13f, FontStyle.Bold, GraphicsUnit.Pixel);
-        private static readonly Font GoldFont  = UiFonts.Ui(24f, FontStyle.Regular, GraphicsUnit.Pixel);
+        // Plain digits: in Marcellus a 0 looks like the letter O.
+        private static readonly Font GoldFont  = new("Segoe UI", 21f, FontStyle.Bold, GraphicsUnit.Pixel);
 
         private GameRun? _run;
 
