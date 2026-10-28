@@ -262,7 +262,8 @@ namespace AdventureRogueLikeForm
                 var key = (name, (float)Math.Round(designPx * Scale, 2), style);
                 if (!PixelFonts.TryGetValue(key, out var pixel))
                 {
-                    pixel = new Font(key.name, Math.Max(1f, key.Item2), key.style, GraphicsUnit.Pixel);
+                    // UiFonts.ByName also finds the fonts that ship with the game (they aren't installed in Windows).
+                    pixel = UiFonts.ByName(key.name, Math.Max(1f, key.Item2), key.style, GraphicsUnit.Pixel);
                     PixelFonts[key] = pixel;
                     MadeHere.Add(pixel);
                 }

@@ -10,10 +10,10 @@ namespace AdventureRogueLikeForm.Logic
     public static class UITheme
     {
         // ── Colour Palette ─────────────────────────────────────────────────
-        // Classic MMO look (Work Notes 3): dark carved wood, bronze trim, gold and parchment text.
-        public static readonly Color COL_BG          = Color.FromArgb(24, 18, 13);
-        public static readonly Color COL_PANEL       = Color.FromArgb(42, 32, 22);
-        public static readonly Color COL_PANEL2      = Color.FromArgb(52, 40, 27);
+        // Ironforge look (reskin, Oct 2026): dark stone, steel edges, gold trim and WoW-yellow text.
+        public static readonly Color COL_BG          = Color.FromArgb(16, 13, 11);
+        public static readonly Color COL_PANEL       = Color.FromArgb(28, 23, 19);
+        public static readonly Color COL_PANEL2      = Color.FromArgb(46, 38, 30);
         public static readonly Color COL_BORDER      = Color.FromArgb(138, 106, 50);
         public static readonly Color COL_GOLD        = Color.FromArgb(214, 170, 80);
         public static readonly Color COL_GOLD_LIGHT  = Color.FromArgb(255, 215, 122);
@@ -71,7 +71,7 @@ namespace AdventureRogueLikeForm.Logic
             Color borderColor, Color backColor)
         {
             DebugLogger.Log();
-            // MmoButton draws the wood-and-gold look, glows on hover and plays the hover/click sounds.
+            // MmoButton draws the red WoW button, glows on hover and plays the hover/click sounds.
             return new MmoButton
             {
                 Text      = text,
@@ -79,7 +79,7 @@ namespace AdventureRogueLikeForm.Logic
                 Size      = new Size(w, h),
                 BackColor = backColor,
                 ForeColor = borderColor,
-                Font      = new Font("Segoe UI", 12f, FontStyle.Bold),
+                Font      = UiFonts.Ui(12f),
             };
         }
 

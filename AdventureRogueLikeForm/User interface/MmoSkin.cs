@@ -7,24 +7,28 @@ using AdventureRogueLikeForm.Logic;
 namespace AdventureRogueLikeForm
 {
     /// <summary>
-    /// The "Classic MMO" look Angel picked (Work Notes 3): carved wood, bronze and gold trim,
-    /// warm parchment text. Shared drawing helpers used by every screen.
+    /// The "Ironforge" look Angel picked (reskin, Oct 2026): WoW-style windows with a layered metal
+    /// edge and dark stone inside, red-and-gold buttons, beveled icon slots and glossy bars.
+    /// Shared drawing helpers used by every screen.
     /// </summary>
     internal static class MmoSkin
     {
         public static readonly Color Bronze   = Color.FromArgb(138, 106, 50);
-        public static readonly Color Gold     = Color.FromArgb(255, 215, 122);
-        public static readonly Color Ink      = Color.FromArgb(8, 5, 3);
+        public static readonly Color Gold     = Color.FromArgb(226, 174, 60);
+        public static readonly Color GoldHi   = Color.FromArgb(255, 241, 184);
+        public static readonly Color GoldLo   = Color.FromArgb(122, 79, 16);
+        public static readonly Color Ink      = Color.FromArgb(5, 4, 3);
 
-        /// <summary>Serif font for big titles (Palatino ships with Windows; falls back if missing).</summary>
-        public static Font TitleFont(float points)
-            => new Font(HasFont("Palatino Linotype") ? "Palatino Linotype" : "Georgia", points, FontStyle.Bold);
+        // The metal edge of windows: light at the top-left, dark in the middle, light again at the bottom.
+        public static readonly Color SteelHi  = Color.FromArgb(201, 194, 180);
+        public static readonly Color Steel    = Color.FromArgb(110, 104, 95);
+        public static readonly Color SteelLo  = Color.FromArgb(43, 39, 35);
+        // The thin rim around buttons and slots.
+        public static readonly Color Rim      = Color.FromArgb(138, 122, 90);
+        public static readonly Color RimLit   = Color.FromArgb(226, 194, 122);
 
-        private static bool HasFont(string name)
-        {
-            using var f = new Font(name, 10f);
-            return string.Equals(f.Name, name, StringComparison.OrdinalIgnoreCase);
-        }
+        /// <summary>Big title font (Cinzel Bold, shipped with the game).</summary>
+        public static Font TitleFont(float points) => UiFonts.Title(points);
 
         public static Color Lighten(Color c, float amount)
             => Color.FromArgb(c.A, Mix(c.R, 255, amount), Mix(c.G, 255, amount), Mix(c.B, 255, amount));
@@ -38,83 +42,213 @@ namespace AdventureRogueLikeForm
 
         private static int Mix(int from, int to, float t) => (int)Math.Round(from + (to - from) * Math.Clamp(t, 0f, 1f));
 
+        /// <summary>A rectangle with rounded corners (radius in pixels).</summary>
+        public static GraphicsPath Rounded(RectangleF r, float radius)
+        {
+            var path = new GraphicsPath();
+            float d = Math.Min(radius * 2, Math.Min(r.Width, r.Height));
+            if (d < 1) { path.AddRectangle(r); return path; }
+            path.AddArc(r.X, r.Y, d, d, 180, 90);
+            path.AddArc(r.Right - d, r.Y, d, d, 270, 90);
+            path.AddArc(r.Right - d, r.Bottom - d, d, d, 0, 90);
+            path.AddArc(r.X, r.Bottom - d, d, d, 90, 90);
+            path.CloseFigure();
+            return path;
+        }
+
+        private static void Fill(Graphics g, RectangleF r, float radius, Brush brush)
+        {
+            using var p = Rounded(r, radius);
+            g.FillPath(brush, p);
+        }
+
+        private static void Fill(Graphics g, RectangleF r, float radius, Color color)
+        {
+            using var b = new SolidBrush(color);
+            Fill(g, r, radius, b);
+        }
+
+        private static LinearGradientBrush Gradient(RectangleF r, Color[] colors, float[] stops, float angle = 90f)
+        {
+            var area = new RectangleF(r.X, r.Y - 1, Math.Max(1, r.Width), Math.Max(1, r.Height) + 2); // avoids a seam on the last row
+            return new LinearGradientBrush(area, colors[0], colors[^1], angle)
+            {
+                InterpolationColors = new ColorBlend { Colors = colors, Positions = stops },
+            };
+        }
+
         /// <summary>
-        /// The carved frame used on cards and panels: a dark outline, a bronze band,
-        /// a thin gold highlight on top and small gold studs in the corners.
+        /// The window edge used on panels and cards: a black outline, a band of brushed metal,
+        /// another black line, and a faint line of <paramref name="band"/> (gold by default) inside it.
         /// </summary>
         public static void DrawFrame(Graphics g, Rectangle r, Color band, int thickness = 3)
         {
             if (r.Width < 8 || r.Height < 8) return;
-            using (var ink = new Pen(Ink, 1)) g.DrawRectangle(ink, r.X, r.Y, r.Width - 1, r.Height - 1);
-            using (var pen = new Pen(band, thickness) { Alignment = PenAlignment.Inset })
-                g.DrawRectangle(pen, r.X + 1, r.Y + 1, r.Width - 2, r.Height - 2);
-            using (var hi = new Pen(Color.FromArgb(70, Gold), 1))
-                g.DrawLine(hi, r.X + thickness + 1, r.Y + thickness + 1, r.Right - thickness - 2, r.Y + thickness + 1);
-            using (var ink = new Pen(Color.FromArgb(160, Ink), 1))
-                g.DrawRectangle(ink, r.X + thickness + 1, r.Y + thickness + 1, r.Width - thickness * 2 - 3, r.Height - thickness * 2 - 3);
+            var oldSmooth = g.SmoothingMode;
+            g.SmoothingMode = SmoothingMode.AntiAlias;
+            float metal = Math.Max(3, thickness + 2), radius = 6;
+            var outer = new RectangleF(r.X + .5f, r.Y + .5f, r.Width - 1, r.Height - 1);
 
-            int s = thickness + 3;
-            using var stud = new SolidBrush(Lighten(band, 0.35f));
-            foreach (var p in new[] { new Point(r.X, r.Y), new Point(r.Right - s, r.Y), new Point(r.X, r.Bottom - s), new Point(r.Right - s, r.Bottom - s) })
-                g.FillRectangle(stud, p.X, p.Y, s, s);
+            using (var path = new GraphicsPath { FillMode = FillMode.Alternate })
+            using (var outerPath = Rounded(outer, radius))
+            using (var innerPath = Rounded(RectangleF.Inflate(outer, -metal, -metal), Math.Max(1, radius - metal / 2)))
+            {
+                path.AddPath(outerPath, false);
+                path.AddPath(innerPath, false);
+                using var steel = Gradient(outer, new[] { SteelHi, Steel, SteelLo, Steel, Color.FromArgb(154, 147, 132) }, new[] { 0f, .22f, .5f, .78f, 1f }, 80f);
+                g.FillPath(steel, path);
+            }
+            using (var ink = new Pen(Ink, 1.2f))
+            {
+                using var o = Rounded(outer, radius);
+                g.DrawPath(ink, o);
+                using var i = Rounded(RectangleF.Inflate(outer, -metal, -metal), Math.Max(1, radius - metal / 2));
+                g.DrawPath(ink, i);
+            }
+            using (var hi = new Pen(Color.FromArgb(40, 255, 255, 255), 1f))
+            {
+                using var o = Rounded(RectangleF.Inflate(outer, -1.2f, -1.2f), radius - 1);
+                g.DrawPath(hi, o);
+            }
+            using (var accent = new Pen(Color.FromArgb(70, band), 1f))
+            {
+                using var a = Rounded(RectangleF.Inflate(outer, -metal - 2.5f, -metal - 2.5f), Math.Max(1, radius - metal / 2 - 1));
+                g.DrawPath(accent, a);
+            }
+            g.SmoothingMode = oldSmooth;
         }
 
-        /// <summary>Hooks a panel so it draws the carved frame around its edge.</summary>
+        /// <summary>
+        /// Hooks a panel so it has the stone fill and the metal window edge.
+        /// Labels inside it should have a transparent back colour so the stone shows through.
+        /// </summary>
         public static void AddFrame(Control c, Color? band = null, int thickness = 3)
-            => c.Paint += (s, e) => DrawFrame(e.Graphics, c.ClientRectangle, band ?? Bronze, thickness);
+        {
+            if (c is Panel p && p.BackgroundImage == null && UiArt.Stone is Image stone)
+            {
+                p.BackgroundImage = stone;
+                p.BackgroundImageLayout = ImageLayout.Tile;
+            }
+            c.Paint += (s, e) => DrawFrame(e.Graphics, c.ClientRectangle, band ?? Gold, thickness);
+        }
 
-        /// <summary>Makes a bar fill look glossy (lighter top half), like WoW unit frames.</summary>
+        /// <summary>Makes a bar fill look glossy like WoW unit frames: a bright top edge, a shaded bottom and a dark end cap.</summary>
         public static void AddGloss(Control fill)
             => fill.Paint += (s, e) =>
             {
-                if (fill.Height < 2) return;
-                using var gloss = new SolidBrush(Color.FromArgb(55, 255, 255, 255));
-                e.Graphics.FillRectangle(gloss, 0, 0, fill.Width, fill.Height * 2 / 5);
-                using var shade = new SolidBrush(Color.FromArgb(60, 0, 0, 0));
-                e.Graphics.FillRectangle(shade, 0, fill.Height * 3 / 4, fill.Width, fill.Height - fill.Height * 3 / 4);
+                int w = fill.Width, h = fill.Height;
+                if (h < 2 || w < 1) return;
+                var g = e.Graphics;
+                using (var gloss = new LinearGradientBrush(new Rectangle(0, 0, w, h / 2 + 1), Color.FromArgb(95, 255, 255, 255), Color.FromArgb(10, 255, 255, 255), 90f))
+                    g.FillRectangle(gloss, 0, 0, w, h / 2);
+                using (var shade = new LinearGradientBrush(new Rectangle(0, h / 2, w, h - h / 2 + 1), Color.FromArgb(0, 0, 0, 0), Color.FromArgb(110, 0, 0, 0), 90f))
+                    g.FillRectangle(shade, 0, h / 2, w, h - h / 2);
+                using (var top = new Pen(Color.FromArgb(120, 255, 255, 255))) g.DrawLine(top, 0, 0, w, 0);
+                using (var cap = new Pen(Color.FromArgb(200, Ink))) g.DrawLine(cap, w - 1, 0, w - 1, h);
             };
 
-        /// <summary>Gives a bar's track a dark inset with a black edge.</summary>
+        /// <summary>
+        /// Draws a whole bar in one go (for custom-drawn controls): black outline, bronze rim,
+        /// a dark inset track and a glossy fill, with optional centred text.
+        /// </summary>
+        public static void DrawBar(Graphics g, Rectangle r, float fraction, Color color, string? text = null, Font? font = null)
+        {
+            if (r.Width < 6 || r.Height < 4) return;
+            var oldSmooth = g.SmoothingMode;
+            g.SmoothingMode = SmoothingMode.AntiAlias;
+            var o = new RectangleF(r.X, r.Y, r.Width - 1, r.Height - 1);
+            float radius = Math.Min(3, r.Height / 3f);
+            Fill(g, RectangleF.Inflate(o, 2, 2), radius + 2, Ink);
+            Fill(g, RectangleF.Inflate(o, 1, 1), radius + 1, Color.FromArgb(107, 92, 64));
+            using (var track = new LinearGradientBrush(new RectangleF(o.X, o.Y - 1, o.Width, o.Height + 2), Color.FromArgb(4, 2, 1), Color.FromArgb(28, 18, 12), 90f))
+                Fill(g, o, radius, track);
+
+            float pct = Math.Clamp(fraction, 0f, 1f);
+            if (pct > 0)
+            {
+                var f = new RectangleF(o.X + 1, o.Y + 1, Math.Max(2, (o.Width - 2) * pct), o.Height - 2);
+                using (var fill = new LinearGradientBrush(new RectangleF(f.X, f.Y - 1, f.Width, f.Height + 2), Lighten(color, .35f), Scale(color, .62f), 90f)
+                { InterpolationColors = new ColorBlend { Colors = new[] { Lighten(color, .35f), color, Scale(color, .75f), Scale(color, .55f) }, Positions = new[] { 0f, .45f, .55f, 1f } } })
+                    Fill(g, f, Math.Max(1, radius - 1), fill);
+                using var shine = new Pen(Color.FromArgb(110, 255, 255, 255), 1);
+                g.DrawLine(shine, f.X + 1, f.Y + .8f, f.Right - 1, f.Y + .8f);
+            }
+            g.SmoothingMode = oldSmooth;
+            if (text != null && font != null)
+            {
+                var flags = TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding | TextFormatFlags.SingleLine;
+                var sr = r; sr.Offset(1, 1);
+                TextRenderer.DrawText(g, text, font, sr, Color.Black, flags);
+                TextRenderer.DrawText(g, text, font, r, Color.White, flags);
+            }
+        }
+
+        /// <summary>Gives a bar's track a dark inset with a black edge and a bronze rim.</summary>
         public static void StyleTrack(Panel track)
         {
-            track.BackColor = Color.FromArgb(26, 15, 11);
+            track.BackColor = Color.FromArgb(12, 8, 6);
             track.Paint += (s, e) =>
             {
-                using var pen = new Pen(Ink, 1);
-                e.Graphics.DrawRectangle(pen, 0, 0, track.Width - 1, track.Height - 1);
+                var g = e.Graphics;
+                using (var inset = new LinearGradientBrush(new Rectangle(0, 0, Math.Max(1, track.Width), Math.Max(1, track.Height)), Color.FromArgb(4, 2, 1), Color.FromArgb(28, 18, 12), 90f))
+                    g.FillRectangle(inset, 0, 0, track.Width, track.Height);
+                using var rim = new Pen(Color.FromArgb(107, 92, 64), 1);
+                g.DrawRectangle(rim, 0, 0, track.Width - 1, track.Height - 1);
             };
+            track.Padding = new Padding(0);
         }
     }
 
+    /// <summary>How an <see cref="MmoButton"/> looks.</summary>
+    internal enum MmoButtonStyle
+    {
+        /// <summary>The classic WoW red button with yellow text. The default.</summary>
+        Red,
+        /// <summary>A dark stone button for less important actions (Back, Wait).</summary>
+        Slate,
+        /// <summary>A big card with the stone fill and metal edge (main menu choices, class picks). Text uses ForeColor.</summary>
+        Card,
+        /// <summary>An action-bar slot: a beveled square tinted by BackColor, with the key number in the corner.</summary>
+        Slot,
+    }
+
     /// <summary>
-    /// A button in the Classic MMO look: a wooden (or coloured) gradient, a bronze frame that
-    /// glows gold when you hover, and a press-down effect. It plays the hover and click sounds
-    /// itself, so every button in the game gets them.
+    /// A button in the Ironforge look. It glows on hover, presses down when clicked and plays
+    /// the hover and click sounds itself, so every button in the game gets them.
     ///
-    /// <see cref="Control.BackColor"/> is the base colour and <see cref="Control.ForeColor"/> the text,
-    /// so code that changes them (cooldowns, disabled spells) still works.
+    /// For Card and Slot buttons <see cref="Control.BackColor"/> tints the face and <see cref="Control.ForeColor"/>
+    /// is the text, so code that changes them (cooldowns, disabled spells) still works.
     /// </summary>
     internal class MmoButton : Button
     {
-        /// <summary>The frame colour when not hovered.</summary>
+        /// <summary>The faint inner line colour on Card buttons.</summary>
         [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
-        public Color FrameColor { get; set; } = MmoSkin.Bronze;
+        public Color FrameColor { get; set; } = MmoSkin.Gold;
 
         /// <summary>Small number badge in the top-left corner, like an action bar key (0 = none).</summary>
         [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
         public int KeyNumber { get; set; }
 
+        /// <summary>The look. If nobody sets it, buttons with a key number are action-bar slots and the rest are red.</summary>
+        [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
+        public MmoButtonStyle Style
+        {
+            get => _style ?? (KeyNumber > 0 ? MmoButtonStyle.Slot : MmoButtonStyle.Red);
+            set { _style = value; Invalidate(); }
+        }
+
+        private MmoButtonStyle? _style;
         private bool _hover, _down;
 
         public MmoButton()
         {
             SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer |
-                     ControlStyles.UserPaint | ControlStyles.ResizeRedraw, true);
+                     ControlStyles.UserPaint | ControlStyles.ResizeRedraw | ControlStyles.SupportsTransparentBackColor, true);
             FlatStyle = FlatStyle.Flat;
             FlatAppearance.BorderSize = 0;
             Cursor = Cursors.Hand;
             BackColor = Color.FromArgb(58, 45, 31);
-            ForeColor = MmoSkin.Gold;
+            ForeColor = UiArt.WowYellow;
         }
 
         protected override void OnMouseEnter(EventArgs e)
@@ -142,26 +276,31 @@ namespace AdventureRogueLikeForm
             var r = ClientRectangle;
             if (r.Width < 4 || r.Height < 4) return;
 
+            // The corners are rounded, so let whatever is behind the button show through them.
+            ButtonRenderer.DrawParentBackground(g, r, this);
+            g.SmoothingMode = SmoothingMode.AntiAlias;
             bool lit = _hover && Enabled;
-            var baseColor = BackColor.A == 0 ? Color.FromArgb(58, 45, 31) : BackColor;
-            // Keep the colour's warmth: scale it brighter/darker instead of mixing in white.
-            var top = MmoSkin.Scale(baseColor, lit ? 1.75f : 1.35f);
-            var bottom = MmoSkin.Scale(baseColor, _down ? 0.45f : 0.6f);
-            if (_down) (top, bottom) = (bottom, top);
-            using (var brush = new LinearGradientBrush(r, top, bottom, 90f))
-                g.FillRectangle(brush, r);
 
-            // Gold glow inside the frame on hover.
-            if (lit)
-                using (var glow = new Pen(Color.FromArgb(70, MmoSkin.Gold), 6) { Alignment = PenAlignment.Inset })
-                    g.DrawRectangle(glow, 2, 2, Width - 4, Height - 4);
+            Color text = Style switch
+            {
+                MmoButtonStyle.Red => UiArt.WowYellow,
+                MmoButtonStyle.Slate => Color.FromArgb(232, 220, 192),
+                _ => ForeColor,
+            };
+            if (lit) text = MmoSkin.Lighten(text, .3f);
+            if (!Enabled) text = Color.FromArgb(130, 120, 104);
 
-            MmoSkin.DrawFrame(g, r, lit ? MmoSkin.Gold : FrameColor, Height >= 60 ? 3 : 2);
+            switch (Style)
+            {
+                case MmoButtonStyle.Card: PaintCard(g, r, lit); break;
+                case MmoButtonStyle.Slot: PaintSlot(g, r, lit); break;
+                default: PaintPlate(g, r, lit, Style == MmoButtonStyle.Red && Enabled); break;
+            }
 
+            g.SmoothingMode = SmoothingMode.None;
             var textRect = new Rectangle(r.X + Padding.Left + 8, r.Y + Padding.Top + 3,
                                          r.Width - Padding.Horizontal - 16, r.Height - Padding.Vertical - 6);
             if (_down) textRect.Offset(1, 1);
-            var color = Enabled ? (lit ? MmoSkin.Lighten(ForeColor, 0.25f) : ForeColor) : Color.FromArgb(120, 110, 95);
             // Windows only centres single lines up and down, so centre wrapped text by hand.
             var flags = Flags(TextAlign);
             if ((flags & TextFormatFlags.VerticalCenter) != 0)
@@ -170,22 +309,112 @@ namespace AdventureRogueLikeForm
                 int h = TextRenderer.MeasureText(g, Text, Font, new Size(textRect.Width, int.MaxValue), flags).Height;
                 textRect = new Rectangle(textRect.X, textRect.Y + Math.Max(0, (textRect.Height - h) / 2), textRect.Width, Math.Min(h, textRect.Height));
             }
-            TextRenderer.DrawText(g, Text, Font, textRect, color, flags);
+            // A one-pixel black shadow under the text, like WoW.
+            var shadow = textRect; shadow.Offset(1, 1);
+            TextRenderer.DrawText(g, Text, Font, shadow, Color.FromArgb(Enabled ? 200 : 90, 0, 0, 0), flags);
+            TextRenderer.DrawText(g, Text, Font, textRect, text, flags);
 
             if (KeyNumber > 0)
             {
-                var keyFont = new Font(Font.FontFamily, Math.Max(7f, Font.Size * 0.7f), FontStyle.Bold, Font.Unit);
-                var size = TextRenderer.MeasureText(g, KeyNumber.ToString(), keyFont);
-                var badge = new Rectangle(4, 4, size.Width + 2, size.Height);
-                using (var b = new SolidBrush(Color.FromArgb(200, MmoSkin.Ink))) g.FillRectangle(b, badge);
-                TextRenderer.DrawText(g, KeyNumber.ToString(), keyFont, badge, MmoSkin.Gold,
-                    TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding);
-                keyFont.Dispose();
+                using var keyFont = new Font("Segoe UI", Math.Max(7f, Font.Size * 0.72f), FontStyle.Bold, Font.Unit);
+                var spot = new Rectangle(6, 4, 30, 20);
+                var kf = TextFormatFlags.Left | TextFormatFlags.Top | TextFormatFlags.NoPadding;
+                TextRenderer.DrawText(g, KeyNumber.ToString(), keyFont, new Rectangle(spot.X + 1, spot.Y + 1, spot.Width, spot.Height), Color.Black, kf);
+                TextRenderer.DrawText(g, KeyNumber.ToString(), keyFont, spot, Color.White, kf);
             }
+        }
 
-            // Greyed out while it can't be used (cooldown, not enough resource).
+        /// <summary>Red or slate plate: black outline, thin bronze rim, black line, glossy face.</summary>
+        private void PaintPlate(Graphics g, Rectangle r, bool lit, bool red)
+        {
+            float radius = Math.Min(6, r.Height / 5f);
+            var o = new RectangleF(r.X, r.Y, r.Width - 1, r.Height - 1);
+            using (var ink = new SolidBrush(MmoSkin.Ink)) { using var p = MmoSkin.Rounded(o, radius); g.FillPath(ink, p); }
+            using (var rim = new SolidBrush(lit ? MmoSkin.RimLit : MmoSkin.Rim)) { using var p = MmoSkin.Rounded(RectangleF.Inflate(o, -1, -1), radius - .5f); g.FillPath(rim, p); }
+            using (var ink = new SolidBrush(MmoSkin.Ink)) { using var p = MmoSkin.Rounded(RectangleF.Inflate(o, -2.2f, -2.2f), radius - 1); g.FillPath(ink, p); }
+
+            var face = RectangleF.Inflate(o, -3.2f, -3.2f);
+            Color[] colors = red
+                ? new[] { Color.FromArgb(226, 58, 38), Color.FromArgb(156, 20, 12), Color.FromArgb(122, 14, 8), Color.FromArgb(90, 8, 5) }
+                : new[] { Color.FromArgb(88, 82, 74), Color.FromArgb(58, 53, 48), Color.FromArgb(42, 38, 34), Color.FromArgb(26, 23, 20) };
+            if (!Enabled) colors = new[] { Color.FromArgb(70, 66, 60), Color.FromArgb(48, 45, 41), Color.FromArgb(38, 35, 32), Color.FromArgb(24, 22, 20) };
+            float boost = _down ? .8f : lit ? 1.18f : 1f;
+            for (int i = 0; i < colors.Length; i++) colors[i] = MmoSkin.Scale(colors[i], boost);
+            using (var body = new LinearGradientBrush(new RectangleF(face.X, face.Y - 1, face.Width, face.Height + 2), colors[0], colors[3], 90f)
+            { InterpolationColors = new ColorBlend { Colors = colors, Positions = new[] { 0f, .46f, .54f, 1f } } })
+            using (var p = MmoSkin.Rounded(face, radius - 1.5f))
+                g.FillPath(body, p);
+
+            // Gloss across the top half, and a soft highlight line along the top edge.
+            var glossRect = new RectangleF(face.X + 3, face.Y + 1.5f, face.Width - 6, face.Height * .42f);
+            if (glossRect.Height > 1 && !_down)
+                using (var gloss = new LinearGradientBrush(new RectangleF(glossRect.X, glossRect.Y - 1, glossRect.Width, glossRect.Height + 2), Color.FromArgb(red ? 70 : 40, 255, 255, 255), Color.FromArgb(0, 255, 255, 255), 90f))
+                using (var p = MmoSkin.Rounded(glossRect, radius - 2))
+                    g.FillPath(gloss, p);
+            using (var line = new Pen(Color.FromArgb(red ? 110 : 50, 255, 170, 140), 1))
+                g.DrawLine(line, face.X + radius, face.Y + .8f, face.Right - radius, face.Y + .8f);
+        }
+
+        /// <summary>A big menu card: stone face, metal edge, and a warm glow inside when hovered.</summary>
+        private void PaintCard(Graphics g, Rectangle r, bool lit)
+        {
+            using (var p = MmoSkin.Rounded(new RectangleF(r.X, r.Y, r.Width - 1, r.Height - 1), 6))
+            {
+                var clip = g.Clip;
+                g.SetClip(p);
+                UiArt.FillStone(g, r);
+                // BackColor tints the face, darker at the bottom.
+                var tint = BackColor.A == 0 ? Color.FromArgb(52, 40, 27) : BackColor;
+                using (var shade = new LinearGradientBrush(r, Color.FromArgb(lit ? 150 : 110, MmoSkin.Scale(tint, lit ? 1.5f : 1.2f)), Color.FromArgb(170, MmoSkin.Scale(tint, .35f)), 90f))
+                    g.FillRectangle(shade, r);
+                if (lit)
+                    using (var glow = new PathGradientBrush(p) { CenterColor = Color.FromArgb(0, 255, 200, 90), SurroundColors = new[] { Color.FromArgb(60, 255, 190, 70) }, FocusScales = new PointF(.75f, .55f) })
+                        g.FillRectangle(glow, r);
+                if (!Enabled)
+                    using (var veil = new SolidBrush(Color.FromArgb(120, 0, 0, 0))) g.FillRectangle(veil, r);
+                g.Clip = clip;
+            }
+            MmoSkin.DrawFrame(g, r, lit ? MmoSkin.GoldHi : FrameColor, Height >= 60 ? 3 : 2);
+        }
+
+        /// <summary>An action-bar slot: dark face tinted by BackColor, a beveled rim that turns gold on hover.</summary>
+        private void PaintSlot(Graphics g, Rectangle r, bool lit)
+        {
+            float radius = 5;
+            var o = new RectangleF(r.X, r.Y, r.Width - 1, r.Height - 1);
+            using (var ink = new SolidBrush(MmoSkin.Ink)) { using var p = MmoSkin.Rounded(o, radius); g.FillPath(ink, p); }
+            using (var rim = new LinearGradientBrush(new RectangleF(o.X, o.Y - 1, o.Width, o.Height + 2), lit ? MmoSkin.GoldHi : Color.FromArgb(232, 216, 168), lit ? MmoSkin.Gold : Color.FromArgb(58, 46, 24), 90f))
+            using (var p = MmoSkin.Rounded(RectangleF.Inflate(o, -1, -1), radius - .5f)) g.FillPath(rim, p);
+            using (var ink = new SolidBrush(MmoSkin.Ink)) { using var p = MmoSkin.Rounded(RectangleF.Inflate(o, -3, -3), radius - 1.5f); g.FillPath(ink, p); }
+
+            var face = RectangleF.Inflate(o, -4, -4);
+            var tint = BackColor.A == 0 ? Color.FromArgb(52, 40, 27) : BackColor;
+            float glow = lit ? 2.1f : _down ? 1.1f : 1.6f;
+            using (var p = MmoSkin.Rounded(face, radius - 2))
+            {
+                // Square slots glow from the middle; wide ones (spell names) fade top to bottom instead,
+                // because a round glow would stretch into a streak.
+                if (face.Width <= face.Height * 1.6f)
+                {
+                    using var body = new PathGradientBrush(p)
+                    {
+                        CenterPoint = new PointF(face.X + face.Width / 2, face.Y + face.Height * .3f),
+                        CenterColor = MmoSkin.Scale(tint, glow),
+                        SurroundColors = new[] { MmoSkin.Scale(tint, .3f) },
+                        FocusScales = new PointF(.3f, .2f),
+                    };
+                    g.FillPath(body, p);
+                }
+                else
+                {
+                    using var body = new LinearGradientBrush(new RectangleF(face.X, face.Y - 1, face.Width, face.Height + 2), MmoSkin.Scale(tint, glow), MmoSkin.Scale(tint, .3f), 90f);
+                    g.FillPath(body, p);
+                }
+            }
+            using (var line = new Pen(Color.FromArgb(50, 255, 255, 255), 1))
+                g.DrawLine(line, face.X + radius, face.Y + .8f, face.Right - radius, face.Y + .8f);
             if (!Enabled)
-                using (var veil = new SolidBrush(Color.FromArgb(90, 0, 0, 0))) g.FillRectangle(veil, r);
+                using (var veil = new SolidBrush(Color.FromArgb(110, 0, 0, 0))) { using var p = MmoSkin.Rounded(face, radius - 2); g.FillPath(veil, p); }
         }
 
         private static TextFormatFlags Flags(ContentAlignment a)

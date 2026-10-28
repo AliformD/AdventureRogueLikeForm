@@ -58,8 +58,9 @@ namespace AdventureRogueLikeForm
                 FlatStyle = FlatStyle.Flat,
                 BackColor = backColor,
                 ForeColor = accentColor,
-                Font = new Font("Segoe UI", 16f, FontStyle.Bold),
+                Font = UiFonts.Ui(16f),
                 Text = title + "\n" + sub,
+                Style = MmoButtonStyle.Card,
                 TextAlign = ContentAlignment.MiddleCenter,
                 Cursor = Cursors.Hand,
             };
@@ -78,8 +79,9 @@ namespace AdventureRogueLikeForm
                 FlatStyle = FlatStyle.Flat,
                 BackColor = UITheme.COL_PANEL2,
                 ForeColor = UITheme.COL_TEXT,
-                Font = new Font("Segoe UI", 24f, FontStyle.Bold),
+                Font = UiFonts.Ui(22f),
                 Text = name + "\n\n" + desc,
+                Style = MmoButtonStyle.Card,
                 TextAlign = ContentAlignment.MiddleCenter,
                 Cursor = Cursors.Hand,
             };
