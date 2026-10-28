@@ -89,7 +89,7 @@ namespace AdventureRogueLikeForm.Screens
             };
             parent.Controls.Add(cmb);
             parent.Controls.Add(UITheme.MakeLabel("How fast fight messages appear.\nClick the message box to skip ahead.",
-                x - 220, y + 48, 460, 50, new Font("Segoe UI", 11f), UITheme.COL_TEXT_DIM, ContentAlignment.TopLeft));
+                x, y + 48, 460, 50, new Font("Segoe UI", 11f), UITheme.COL_TEXT_DIM, ContentAlignment.TopLeft));
         }
 
         // Display options. They are saved straight away but only used the next time the

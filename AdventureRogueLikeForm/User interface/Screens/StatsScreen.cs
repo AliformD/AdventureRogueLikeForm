@@ -27,7 +27,7 @@ namespace AdventureRogueLikeForm.Screens
             _pnlStatsList = new Panel
             {
                 Location = new Point(60, 130),
-                Size = new Size(1300, 800),
+                Size = new Size(1300, 1080 - 130 - 80),  // stops above the Done button's footer
                 BackColor = Color.Transparent,
                 AutoScroll = true,
             };
@@ -44,7 +44,7 @@ namespace AdventureRogueLikeForm.Screens
             pnl.Resize += (s, e) =>
             {
                 _pnlStatsList.Width = pnl.Width - UiFit.S(120);
-                _pnlStatsList.Height = pnl.Height - UiFit.S(180);
+                _pnlStatsList.Height = pnl.Height - UiFit.S(130 + 80);  // ends above the 70px footer with Done
                 _sepStats.Width = pnl.Width;
             };
 
