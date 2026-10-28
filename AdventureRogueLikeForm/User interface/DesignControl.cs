@@ -40,11 +40,12 @@ namespace AdventureRogueLikeForm
 
         /// <summary>
         /// Draws the part of this control that is behind <paramref name="child"/>, so a button with
-        /// rounded corners shows the right thing through them. False = use the normal Windows way.
+        /// rounded corners shows the right thing through them (the normal Windows way leaves specks
+        /// on these controls). False = use the normal Windows way.
         /// </summary>
         internal bool PaintChildBackground(Graphics g, Control child)
         {
-            if (UiFit.Scale == 1f || Picture() is not Bitmap picture) return false;
+            if (Picture() is not Bitmap picture) return false;
             g.DrawImageUnscaled(picture, -child.Left, -child.Top);
             return true;
         }
