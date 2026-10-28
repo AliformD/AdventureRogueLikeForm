@@ -205,8 +205,6 @@ namespace AdventureRogueLikeForm.Screens
                     BorderStyle = BorderStyle.FixedSingle,
                     Visible     = false,
                 };
-                try { rtbCombatLog.Rtf = combatLogRtf; }
-                catch { rtbCombatLog.Text = "(Combat log unavailable)"; }
 
                 var btnToggleLog = new MmoButton
                 {
@@ -227,6 +225,11 @@ namespace AdventureRogueLikeForm.Screens
 
                 _pnlContent.Controls.Add(btnToggleLog);
                 _pnlContent.Controls.Add(rtbCombatLog);
+
+                // Fill it in AFTER it is added. Adding it runs the font fixer; changing the font of a
+                // RichTextBox that already holds text crashed Windows with an access violation.
+                try { rtbCombatLog.Rtf = combatLogRtf; }
+                catch { rtbCombatLog.Text = "(Combat log unavailable)"; }
             }
         }
     }
