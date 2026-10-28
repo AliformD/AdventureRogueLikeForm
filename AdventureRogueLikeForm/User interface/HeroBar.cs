@@ -14,7 +14,7 @@ namespace AdventureRogueLikeForm
     ///   • Compact: a small card in the top-left corner of the other run screens
     ///     (inventory, shop, camp, spells, talents, crafting, stats), so you never lose track.
     /// </summary>
-    internal sealed class HeroBar : Control
+    internal sealed class HeroBar : DesignControl
     {
         public const int CompactWidth = 380, CompactHeight = 96;
         public const int WideHeight = 96;
@@ -23,7 +23,7 @@ namespace AdventureRogueLikeForm
         private static readonly Font TextFont  = new("Segoe UI", 15f, FontStyle.Regular, GraphicsUnit.Pixel);
         private static readonly Font SmallFont = new("Segoe UI", 13f, FontStyle.Regular, GraphicsUnit.Pixel);
         private static readonly Font BarFont   = new("Segoe UI", 12f, FontStyle.Bold, GraphicsUnit.Pixel);
-        private static readonly Color XpPurple = Color.FromArgb(150, 90, 220);
+        internal static readonly Color XpPurple = Color.FromArgb(150, 90, 220);
 
         private GameRun? _run;
 
@@ -32,9 +32,6 @@ namespace AdventureRogueLikeForm
         public HeroBar(bool compact)
         {
             Compact = compact;
-            DoubleBuffered = true;
-            SetStyle(ControlStyles.ResizeRedraw | ControlStyles.SupportsTransparentBackColor, true);
-            BackColor = UITheme.COL_PANEL;
             Size = compact ? new Size(CompactWidth, CompactHeight) : new Size(1840, WideHeight);
 
             // Gold, HP and potions change while a screen is open (shop, inventory), so redraw now and then.
@@ -61,19 +58,7 @@ namespace AdventureRogueLikeForm
             _                          => UITheme.COL_MANA_BLUE,
         };
 
-        protected override void OnPaint(PaintEventArgs e)
-        {
-            if (UiFit.Scale == 1f) { PaintDesign(e.Graphics, Width, Height); return; }
-            int w = Math.Max(1, UiFit.D(Width)), h = Math.Max(1, UiFit.D(Height));
-            using var picture = new Bitmap(w, h);
-            using (var pg = Graphics.FromImage(picture)) PaintDesign(pg, w, h);
-            e.Graphics.InterpolationMode = System.Drawing.Drawing2D.InterpolationMode.HighQualityBicubic;
-            e.Graphics.DrawImage(picture, new Rectangle(0, 0, Width, Height));
-        }
-
-        // Draws the bar at its design size (1920x1080 layout). When the game is scaled,
-        // OnPaint draws this onto a picture and stretches it to the real size.
-        private void PaintDesign(Graphics g, int width, int height)
+        protected override void PaintDesign(Graphics g, int width, int height)
         {
             var all = new Rectangle(0, 0, width, height);
             g.Clear(UITheme.COL_BG);
@@ -118,9 +103,7 @@ namespace AdventureRogueLikeForm
             DrawLabel(g, $"{p.GoldCoins}", NameFont, UiArt.WowYellow, width - 170, 42, 150);
         }
 
-        private static float Fraction(int value, int max) => max > 0 ? (float)value / max : 0f;
-
-        private static Color HpColor(int hp, int max)
+        internal static Color HpColor(int hp, int max)
         {
             float pct = max > 0 ? (float)hp / max : 0;
             return pct > 0.5f ? UITheme.COL_HP_GREEN : pct > 0.25f ? UITheme.COL_HP_ORANGE : UITheme.COL_HP_RED_BAR;
