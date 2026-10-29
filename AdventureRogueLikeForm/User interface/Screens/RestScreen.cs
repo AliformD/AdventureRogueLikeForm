@@ -6,7 +6,7 @@ using AdventureRogueLikeForm.Logic;
 namespace AdventureRogueLikeForm.Screens
 {
     /// <summary>
-    /// The camp screen, in the Ironforge window style: Spells, Talents, Shop and Craft, and Leave Camp.
+    /// The camp screen, in the Ironforge window style: Spells, Talents, Inventory, Shop and Craft, and Leave Camp.
     /// Camp is always open. Leaving heals you (40% health and resource) when the screen was told it may
     /// (a campfire on the map, a new map, or 3 wins since your last rest); the heal itself is done by
     /// RunFlowController when OnLeave fires.
@@ -18,6 +18,9 @@ namespace AdventureRogueLikeForm.Screens
 
         /// <summary>Fired when the player opens the talent tree from camp.</summary>
         public event Action? OnOpenTalents;
+
+        /// <summary>Fired when the player opens the inventory (bags and gear) from camp.</summary>
+        public event Action? OnOpenInventory;
 
         /// <summary>Fired when the player opens crafting from camp.</summary>
         public event Action? OnOpenCraft;
@@ -40,7 +43,7 @@ namespace AdventureRogueLikeForm.Screens
             var win = new MmoWindow("Camp") { Location = new Point(360, 170), Size = new Size(1200, 760), Band = Color.FromArgb(90, 170, 90) };
             pnl.Controls.Add(win);
 
-            var intro = UITheme.MakeLabel("Rest by the fire. Change your spells, spend talent points, trade and craft.",
+            var intro = UITheme.MakeLabel("Rest by the fire. Change your spells and gear, spend talent points, trade and craft.",
                 40, win.ContentTop + 20, 1120, 40, new Font("Segoe UI", 14f, FontStyle.Italic), UITheme.COL_TEXT_DIM, ContentAlignment.MiddleCenter);
             win.Controls.Add(intro);
 
@@ -48,20 +51,26 @@ namespace AdventureRogueLikeForm.Screens
             {
                 ("Spells", "bolt", () => OnOpenSpells?.Invoke()),
                 ("Talents", "chart", () => OnOpenTalents?.Invoke()),
-                ("Shop", "bag", () => OnOpenShop?.Invoke()),
+                ("Inventory", "bag", () => OnOpenInventory?.Invoke()),
+                ("Shop", "potion", () => OnOpenShop?.Invoke()),
                 ("Craft", "gear", () => OnOpenCraft?.Invoke()),
             };
-            int bw = 460, bh = 96, gap = 40, bx = (1200 - 2 * bw - gap) / 2, by = win.ContentTop + 100;
+            // Three across; the last row is centered.
+            const int perRow = 3;
+            int bw = 340, bh = 96, gap = 30, by = win.ContentTop + 100;
             for (int i = 0; i < buttons.Length; i++)
             {
                 var (text, icon, click) = buttons[i];
+                int row = i / perRow, col = i % perRow;
+                int inRow = Math.Min(perRow, buttons.Length - row * perRow);
+                int bx = (1200 - inRow * bw - (inRow - 1) * gap) / 2;
                 var btn = new MmoButton
                 {
                     Text = text,
                     IconName = icon,
                     Style = MmoButtonStyle.Red,
                     Font = UiFonts.Ui(20f),
-                    Location = new Point(bx + (i % 2) * (bw + gap), by + (i / 2) * (bh + 30)),
+                    Location = new Point(bx + col * (bw + gap), by + row * (bh + 30)),
                     Size = new Size(bw, bh),
                 };
                 btn.Click += (s, e) => click();

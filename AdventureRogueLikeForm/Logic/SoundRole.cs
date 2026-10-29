@@ -54,6 +54,7 @@ namespace AdventureRogueLikeForm.Logic
         ButtonHover,
         EquipGear,
         PurchaseItem,
+        SellItem,       // coin "cha-ching" when you sell something at the shop
     }
 
     /// <summary>Volume channel categories — each has an independent volume slider.</summary>

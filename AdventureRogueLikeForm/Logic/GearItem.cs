@@ -95,12 +95,19 @@ namespace AdventureRogueLikeForm.Logic
             { "Cloth", "Leather", "Chainmail", "Plate" };
 
         // ── Equip / Unequip ────────────────────────────────────────────────
-        public bool CanEquip(Character player)
+        public bool CanEquip(Character player) => CannotEquipReason(player) == null;
+
+        /// <summary>
+        /// Why this player can't equip the item, in short plain words ("Can't wear Plate",
+        /// "Needs level 5"), or null when they can. The class / armor type reason comes first,
+        /// because leveling up won't fix it.
+        /// </summary>
+        public string? CannotEquipReason(Character player)
         {
             DebugLogger.Log();
-            if (LevelRequired > player.Level) return false;
-            if (IsWeapon && AllowedClasses != null && AllowedClasses.Count > 0)
-                return AllowedClasses.Contains(player.ClassType);
+            if (IsWeapon && AllowedClasses != null && AllowedClasses.Count > 0
+                && !AllowedClasses.Contains(player.ClassType))
+                return $"{player.ClassType ?? "Your class"} can't use this";
 
             // Material-tier restriction for non-weapon, non-ring armor pieces.
             // Rings and weapons bypass this check; all other slots are subject to it.
@@ -110,10 +117,11 @@ namespace AdventureRogueLikeForm.Logic
                 && ClassMaxMaterialTier.TryGetValue(player.ClassType ?? "", out int maxTier))
             {
                 int itemTier = Array.IndexOf(MaterialTierOrder, Material);
-                if (itemTier > maxTier) return false;
+                if (itemTier > maxTier) return $"Can't wear {Material}";
             }
 
-            return true;
+            if (LevelRequired > player.Level) return $"Needs level {LevelRequired}";
+            return null;
         }
 
         public void Equip(Character player)

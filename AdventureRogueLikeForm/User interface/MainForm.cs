@@ -259,6 +259,7 @@ namespace AdventureRogueLikeForm
             };
             _mainMenuScreen.OnStats += () =>
             {
+                _inventoryReturnScreen = _pnlMainMenu;
                 _statsScreen.Show(_run);
                 ShowScreen(_pnlStats);
             };
@@ -300,6 +301,12 @@ namespace AdventureRogueLikeForm
             {
                 _talentScreen.Show(_run);
                 ShowScreen(_pnlTalents);
+            };
+            _restScreen.OnOpenInventory += () =>
+            {
+                _inventoryReturnScreen = _pnlRest;
+                _inventoryScreen.Show(_run);
+                ShowScreen(_pnlInventory);
             };
             _restScreen.OnOpenCraft += () =>
             {
@@ -353,10 +360,16 @@ namespace AdventureRogueLikeForm
             // ── Stats ─────────────────────────────────────────────────────
             _statsScreen = new StatsScreen();
             _pnlStats = _statsScreen.Build();
-            _statsScreen.OnBack += () => ShowScreen(_pnlMainMenu);
+            // Character and Inventory are two tabs of one sheet: closing either goes back
+            // to wherever the sheet was opened from (the hub or camp).
+            _statsScreen.OnBack += () =>
+            {
+                var target = _inventoryReturnScreen ?? _pnlMainMenu;
+                if (target == _pnlMainMenu) _mainMenuScreen.Refresh(_run, _debugModeEnabled);
+                ShowScreen(target);
+            };
             _statsScreen.OnInventory += () =>
             {
-                _inventoryReturnScreen = _pnlMainMenu;
                 _inventoryScreen.Show(_run);
                 ShowScreen(_pnlInventory);
             };

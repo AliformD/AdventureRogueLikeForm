@@ -287,8 +287,9 @@ namespace AdventureRogueLikeForm
             // Name, plus an UPGRADE / can't-use tag on the right.
             var worn = GearCompare.EquippedInSlot(p, item);
             var changes = GearCompare.Changes(item, worn);
-            bool canUse = item.CanEquip(p);
-            string? tag = !canUse ? (item.LevelRequired > p.Level ? $"NEEDS LEVEL {item.LevelRequired}" : "YOU CAN'T USE THIS")
+            string? why = item.CannotEquipReason(p);
+            bool canUse = why == null;
+            string? tag = !canUse ? why!.ToUpperInvariant()
                         : changes.Sum(c => c.Change) > 0 ? "UPGRADE" : null;
             int tagW = 0;
             if (tag != null)

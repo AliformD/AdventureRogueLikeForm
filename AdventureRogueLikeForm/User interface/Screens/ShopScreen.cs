@@ -248,6 +248,7 @@ namespace AdventureRogueLikeForm.Screens
                 btnSell.Click += (s, e) =>
                 {
                     var result = _shopController.SellGear(run, gear);
+                    if (result.Success) PlaySellSound();
                     _lblGold.Text = $"Gold: {result.NewGoldBalance}";
                     _sellMode = true;
                     Refresh(run);
@@ -270,12 +271,19 @@ namespace AdventureRogueLikeForm.Screens
             btnSell.Click += (s, e) =>
             {
                 var result = _shopController.SellConsumable(run, item);
+                if (result.Success) PlaySellSound();
                 _lblGold.Text = $"Gold: {result.NewGoldBalance}";
                 _sellMode = true;
                 Refresh(run);
             };
             row.Controls.Add(btnSell);
             ListRows.Finish(parent, row, ref y);
+        }
+
+        private static void PlaySellSound()
+        {
+            if (AudioManager.IsInitialized)
+                AudioManager.Instance.PlaySound(SoundRole.SellItem);
         }
 
         private void ShowConsumableDetail(ConsumableItem item)

@@ -45,5 +45,6 @@
   "TooltipHover": "Audio/UI/ToolTipSound.mp3",
   "ButtonHover": "Audio/UI/MouseHoversOverButton.mp3",
   "EquipGear": "Audio/UI/ItemEquip.mp3",
-  "PurchaseItem": "Audio/UI/MakePurchase.mp3"
+  "PurchaseItem": "Audio/UI/MakePurchase.mp3",
+  "SellItem": "Audio/UI/SellItem.wav"
 }
