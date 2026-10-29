@@ -46,18 +46,19 @@ namespace AdventureRogueLikeForm.Logic.Controllers
         /// <summary>
         /// Creates a new <see cref="GameRun"/> for the chosen class, assigns starting
         /// spells and a standard potion kit, resets spell ownership, and returns the
-        /// populated run.  Saving to disk and showing a screen are the caller's
+        /// populated run. An empty <paramref name="seed"/> gives a random run; a typed one
+        /// replays that run.  Saving to disk and showing a screen are the caller's
         /// responsibility.
         /// </summary>
         public GameRun StartNewRun(
-            string className, List<Spell> allSpells, ProfileStateDto profile)
+            string className, List<Spell> allSpells, ProfileStateDto profile, string? seed = null)
         {
             ArgumentNullException.ThrowIfNull(className);
             ArgumentNullException.ThrowIfNull(allSpells);
             ArgumentNullException.ThrowIfNull(profile);
 
             SaveSystem.ResetSpellOwnership(profile, allSpells);
-            var run = GameRun.StartNewRun(className);
+            var run = GameRun.StartNewRun(className, seed);
 
             run.Player.EquippedSpells = StarterSpells(className, allSpells);
 

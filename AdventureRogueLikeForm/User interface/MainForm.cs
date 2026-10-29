@@ -424,7 +424,7 @@ namespace AdventureRogueLikeForm
         {
             DebugLogger.Log();
             _lastUnlockedClass = null;
-            _run = _runFlowController.StartNewRun(className, _allSpells, _profile);
+            _run = _runFlowController.StartNewRun(className, _allSpells, _profile, _classSelectScreen.Seed);
             _run.Player.Name = _classSelectScreen.HeroName;
             _shopController.GenerateInventory(_run, _rng);
             if (_activeSaveSlot >= 1 && _activeSaveSlot <= 3)
