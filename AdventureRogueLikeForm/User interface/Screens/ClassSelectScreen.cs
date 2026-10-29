@@ -8,7 +8,7 @@ namespace AdventureRogueLikeForm.Screens
     /// <summary>
     /// The Create Your Hero screen shown at the start of each new run.
     /// Two randomly chosen classes are shown as cards. The player picks one, types a name
-    /// (or rolls a random one with the dice), and presses Begin Adventure.
+    /// (or rolls a random one with the dice), can type a seed to replay a run, and presses Begin Adventure.
     /// </summary>
     internal class ClassSelectScreen
     {
@@ -19,6 +19,7 @@ namespace AdventureRogueLikeForm.Screens
         public event Action? OnBack;
 
         private const int MaxNameLength = 18;
+        private const int MaxSeedLength = 24;
 
         // Random hero names for the dice button.
         private static readonly string[] RandomNames =
@@ -31,6 +32,7 @@ namespace AdventureRogueLikeForm.Screens
         private readonly Random _rng;
         private ClassCard _cardA = null!, _cardB = null!;
         private TextBox _txtName = null!;
+        private TextBox _txtSeed = null!;
 
         public ClassSelectScreen(Random rng)
         {
@@ -47,6 +49,16 @@ namespace AdventureRogueLikeForm.Screens
             }
         }
 
+        /// <summary>The seed the player typed, or null for a random run.</summary>
+        public string? Seed
+        {
+            get
+            {
+                var seed = _txtSeed.Text.Trim();
+                return seed.Length > 0 ? seed : null;
+            }
+        }
+
         public Panel Build()
         {
             DebugLogger.Log();
@@ -60,12 +72,23 @@ namespace AdventureRogueLikeForm.Screens
             win.Controls.Add(lblSub);
 
             int cardW = (win.Width - 80 - 40) / 2;
-            _cardA = new ClassCard { Location = new Point(40, 140), Size = new Size(cardW, 660) };
-            _cardB = new ClassCard { Location = new Point(40 + cardW + 40, 140), Size = new Size(cardW, 660) };
+            _cardA = new ClassCard { Location = new Point(40, 140), Size = new Size(cardW, 620) };
+            _cardB = new ClassCard { Location = new Point(40 + cardW + 40, 140), Size = new Size(cardW, 620) };
             _cardA.Click += (s, e) => Choose(_cardA);
             _cardB.Click += (s, e) => Choose(_cardB);
             win.Controls.Add(_cardA);
             win.Controls.Add(_cardB);
+
+            // ── Seed row: type a seed to replay a run, or leave it empty for a random one ──
+            int seedY = 774, seedH = 56;
+            var lblSeed = UITheme.MakeLabel("Seed", 320, seedY, 110, seedH, UiFonts.Ui(18f), UiArt.WowYellow, ContentAlignment.MiddleRight);
+            win.Controls.Add(lblSeed);
+            var (seedWell, seedBox) = MakeTextWell(new Point(450, seedY), new Size(560, seedH), UiFonts.Ui(17f), MaxSeedLength);
+            _txtSeed = seedBox;
+            win.Controls.Add(seedWell);
+            var lblSeedHint = UITheme.MakeLabel("Optional. Leave it empty for a random run, or type a seed to play the same run again.",
+                1026, seedY, win.Width - 40 - 1026, seedH, new Font("Segoe UI", 12f, FontStyle.Italic), UITheme.COL_TEXT_DIM, ContentAlignment.MiddleLeft);
+            win.Controls.Add(lblSeedHint);
 
             // ── Bottom row: Back, the name box with its dice, Begin Adventure ──
             int rowY = 846, rowH = 76;
@@ -80,26 +103,8 @@ namespace AdventureRogueLikeForm.Screens
             var lblName = UITheme.MakeLabel("Name", 320, rowY, 110, rowH, UiFonts.Ui(22f), UiArt.WowYellow, ContentAlignment.MiddleRight);
             win.Controls.Add(lblName);
 
-            // The text box sits in a dark, framed well so it looks like part of the window.
-            var well = new Panel { Location = new Point(450, rowY), Size = new Size(560, rowH), BackColor = Color.FromArgb(12, 10, 8) };
-            well.Paint += (s, e) => MmoSkin.DrawFrame(e.Graphics, well.ClientRectangle, MmoSkin.Gold, Math.Max(2, UiFit.S(2)));
-            _txtName = new TextBox
-            {
-                Location = new Point(20, 18),
-                Size = new Size(520, 40),
-                BorderStyle = BorderStyle.None,
-                BackColor = Color.FromArgb(12, 10, 8),
-                ForeColor = Color.FromArgb(245, 236, 210),
-                Font = UiFonts.Ui(22f),
-                MaxLength = MaxNameLength,
-            };
-            _txtName.KeyDown += (s, e) =>
-            {
-                if (e.KeyCode != Keys.Enter) return;
-                e.SuppressKeyPress = true;
-                Begin();
-            };
-            well.Controls.Add(_txtName);
+            var (well, nameBox) = MakeTextWell(new Point(450, rowY), new Size(560, rowH), UiFonts.Ui(22f), MaxNameLength);
+            _txtName = nameBox;
             win.Controls.Add(well);
 
             var btnDice = new MmoButton
@@ -121,6 +126,31 @@ namespace AdventureRogueLikeForm.Screens
             win.Controls.Add(btnBegin);
 
             return pnl;
+        }
+
+        /// <summary>A text box in a dark, framed well so it looks like part of the window. Enter starts the run.</summary>
+        private (Panel well, TextBox box) MakeTextWell(Point location, Size size, Font font, int maxLength)
+        {
+            var well = new Panel { Location = location, Size = size, BackColor = Color.FromArgb(12, 10, 8) };
+            well.Paint += (s, e) => MmoSkin.DrawFrame(e.Graphics, well.ClientRectangle, MmoSkin.Gold, Math.Max(2, UiFit.S(2)));
+            var box = new TextBox
+            {
+                Location = new Point(20, (size.Height - 40) / 2),
+                Size = new Size(size.Width - 40, 40),
+                BorderStyle = BorderStyle.None,
+                BackColor = Color.FromArgb(12, 10, 8),
+                ForeColor = Color.FromArgb(245, 236, 210),
+                Font = font,
+                MaxLength = maxLength,
+            };
+            box.KeyDown += (s, e) =>
+            {
+                if (e.KeyCode != Keys.Enter) return;
+                e.SuppressKeyPress = true;
+                Begin();
+            };
+            well.Controls.Add(box);
+            return (well, box);
         }
 
         private void Choose(ClassCard card)
@@ -146,6 +176,7 @@ namespace AdventureRogueLikeForm.Screens
             _cardB.SetClass(choices.Count > 1 ? choices[1] : "Warrior");
             Choose(_cardA);
             _txtName.Text = RandomName();
+            _txtSeed.Text = "";
         }
     }
 }
