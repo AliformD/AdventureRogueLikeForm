@@ -33,8 +33,10 @@ namespace AdventureRogueLikeForm.Logic
     /// </summary>
     public static class CrowdControl
     {
-        /// <summary>Rounds after a CC ends before its family's DR resets to full.</summary>
-        public const int DrResetRounds = 3;
+        /// <summary>Rounds after a CC ends before its family's DR resets to full.
+        /// Long enough that you can't wait out the DR and chain the same CC again
+        /// in a normal fight.</summary>
+        public const int DrResetRounds = 6;
 
         // Effect name → family. Add new CC names here.
         private static readonly Dictionary<string, CcFamily> FamilyByName =
@@ -158,8 +160,9 @@ namespace AdventureRogueLikeForm.Logic
         };
 
         /// <summary>
-        /// WoW-style diminishing returns: 1st CC full length, 2nd half, 3rd quarter,
-        /// 4th immune. Rounds down, so a short CC can reach immune sooner.
+        /// Diminishing returns for the same type of CC: 1st full length, 2nd half
+        /// (rounded down, at least 1 round), 3rd immune. A 3-round stun goes 3, then 1,
+        /// then doesn't work. Different types (stun, fear, blind...) don't share DR.
         /// Returns 0 when the target is immune.
         /// </summary>
         public static int GetDiminishedDuration(int baseDuration, int timesAlreadyApplied)
@@ -168,8 +171,7 @@ namespace AdventureRogueLikeForm.Logic
             return timesAlreadyApplied switch
             {
                 0 => baseDuration,
-                1 => baseDuration / 2,
-                2 => baseDuration / 4,
+                1 => Math.Max(1, baseDuration / 2),
                 _ => 0
             };
         }

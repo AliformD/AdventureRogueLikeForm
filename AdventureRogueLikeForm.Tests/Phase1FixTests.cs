@@ -103,31 +103,31 @@ public class Phase1FixTests
     }
 
     [Fact]
-    public void DiminishingReturns_SameFamily_HalvesThenQuartersThenImmune()
+    public void DiminishingReturns_SameFamily_HalvesThenImmune()
     {
         var engine = StartFight(MakePlayer(), MakeEnemy());
         var log = new List<LogEntry>();
 
         // Polymorph, Hex and Sleep share the Incapacitate family, so they share DR.
-        var first = engine.ApplyOrRefreshEffect(engine.EnemyEffects, new ActiveEffect("Polymorph", "cc", 0, 4, false), log);
-        Assert.Equal(4, first.TurnsLeft);
+        var first = engine.ApplyOrRefreshEffect(engine.EnemyEffects, new ActiveEffect("Polymorph", "cc", 0, 3, false), log);
+        Assert.Equal(3, first.TurnsLeft);
         engine.EnemyEffects.Clear();
 
-        var second = engine.ApplyOrRefreshEffect(engine.EnemyEffects, new ActiveEffect("Hex", "cc", 0, 4, false), log);
-        Assert.Equal(2, second.TurnsLeft);
+        var second = engine.ApplyOrRefreshEffect(engine.EnemyEffects, new ActiveEffect("Hex", "cc", 0, 3, false), log);
+        Assert.Equal(1, second.TurnsLeft);
         engine.EnemyEffects.Clear();
 
-        var third = engine.ApplyOrRefreshEffect(engine.EnemyEffects, new ActiveEffect("Sleep", "cc", 0, 4, false), log);
-        Assert.Equal(1, third.TurnsLeft);
-        engine.EnemyEffects.Clear();
-
-        var fourth = engine.ApplyOrRefreshEffect(engine.EnemyEffects, new ActiveEffect("Polymorph", "cc", 0, 4, false), log);
-        Assert.Equal(0, fourth.TurnsLeft);
+        var third = engine.ApplyOrRefreshEffect(engine.EnemyEffects, new ActiveEffect("Sleep", "cc", 0, 3, false), log);
+        Assert.Equal(0, third.TurnsLeft);
         Assert.Empty(engine.EnemyEffects);
+        Assert.Contains(log, l => l.Text.Contains("diminishing returns"));
 
-        // A different family (Stun) is not affected.
-        var stun = engine.ApplyOrRefreshEffect(engine.EnemyEffects, new ActiveEffect("Stun", "cc", 0, 2, false), log);
-        Assert.Equal(2, stun.TurnsLeft);
+        // Different families (Stun, Fear, Blind, Root) are not affected.
+        foreach (var name in new[] { "Stun", "Fear", "Blind", "Root" })
+        {
+            var other = engine.ApplyOrRefreshEffect(engine.EnemyEffects, new ActiveEffect(name, "cc", 0, 2, false), log);
+            Assert.Equal(2, other.TurnsLeft);
+        }
     }
 
     [Fact]
@@ -138,7 +138,10 @@ public class Phase1FixTests
         Assert.Equal(4, dr.Apply(CcFamily.Fear, 4, currentTurn: 0));
         Assert.Equal(2, dr.Apply(CcFamily.Fear, 4, currentTurn: 1));
 
-        // Last Fear lasted 2 turns from turn 1, plus the reset window.
+        // Too soon: still immune.
+        Assert.Equal(0, dr.Apply(CcFamily.Fear, 4, currentTurn: 4));
+
+        // Last Fear lasted 2 rounds from round 1, plus the reset window.
         int resetTurn = 1 + 2 + CrowdControl.DrResetRounds;
         Assert.Equal(4, dr.Apply(CcFamily.Fear, 4, currentTurn: resetTurn));
     }
