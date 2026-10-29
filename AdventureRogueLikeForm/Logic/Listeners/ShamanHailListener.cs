@@ -25,7 +25,7 @@ namespace AdventureRogueLikeForm.Logic.Listeners
             {
                 frozen.TurnsLeft = Math.Max(frozen.TurnsLeft, 3);
                 ctx.Log.Add(new LogEntry(
-                    $"     → Hail refreshes Frozen! ({frozen.TurnsLeft}t remaining)", LogLevel.CC));
+                    $"     → Hail refreshes Frozen! ({frozen.TurnsLeft} rounds remaining)", LogLevel.CC));
             }
         }
     }

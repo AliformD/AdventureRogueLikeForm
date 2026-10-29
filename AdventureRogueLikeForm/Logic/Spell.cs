@@ -326,7 +326,7 @@ namespace AdventureRogueLikeForm.Logic
                                $"Type: {SpellType}\n" +
                                $"Range: {SpellRange}\n" +
                                $"Description: {Description}\n" +
-                               $"Cooldown: {Cooldown} turns\n" +
+                               $"Cooldown: {Cooldown} rounds\n" +
                                $"Blockable: {IsBlockable}\n" +
                                $"Dodgeable: {IsDodgeable}\n" +
                                $"Pierces Armor: {PiercesArmor}";
@@ -334,25 +334,25 @@ namespace AdventureRogueLikeForm.Logic
             if (Damage.HasValue && Damage.Value > 0)
             {
                 spellInfo += IsDamageOverTime && DotDamageDuration.HasValue
-                    ? $"\nDamage: {Damage.Value} over {DotDamageDuration.Value} turns"
+                    ? $"\nDamage: {Damage.Value} over {DotDamageDuration.Value} rounds"
                     : $"\nDamage: {Damage.Value}";
             }
 
             if (HealAmount.HasValue && HealAmount.Value > 0)
                 {
                 spellInfo += IsHealOverTime && HotHealDuration.HasValue
-                    ? $"\nHeals: {HealAmount.Value} over {HotHealDuration.Value} turns"
+                    ? $"\nHeals: {HealAmount.Value} over {HotHealDuration.Value} rounds"
                     : $"\nHeals: {HealAmount.Value} HP";
             }
 
             if (!string.IsNullOrEmpty(CrowdControlEffect) && CrowdControlDuration.HasValue)
             {
-                spellInfo += $"\nCrowd Control: {CrowdControlEffect} for {CrowdControlDuration.Value} turns";
+                spellInfo += $"\nCrowd Control: {CrowdControlEffect} for {CrowdControlDuration.Value} rounds";
             }
 
             if (SpellIsBuff)
             {
-                spellInfo += $"\nBuff Duration: {BuffDuration} turns\n" +
+                spellInfo += $"\nBuff Duration: {BuffDuration} rounds\n" +
                              $"Buff Damage Percent: {BuffDamPercent}%\n" +
                              $"Buff Haste Percent: {BuffPercentHaste}%\n" +
                              $"Buff Health Percent: {BuffPercentHealth}%\n" +

@@ -57,7 +57,7 @@ namespace AdventureRogueLikeForm.Logic.Listeners
                 var applied = ctx.Engine.ApplyOrRefreshEffect(ctx.Engine.EnemyEffects, frozen, ctx.Log);
                 if (applied.TurnsLeft > 0)
                     ctx.Log.Add(new LogEntry(
-                        $"     → {ctx.Target.Name} is Frozen for {applied.TurnsLeft} turns!", LogLevel.CC));
+                        $"     → {ctx.Target.Name} is Frozen for {applied.TurnsLeft} rounds!", LogLevel.CC));
             }
         }
     }

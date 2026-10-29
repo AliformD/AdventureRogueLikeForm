@@ -302,8 +302,13 @@ namespace AdventureRogueLikeForm.Logic
         public CombatMemory PlayerMemory { get; private set; } = new();
         public CombatMemory EnemyMemory { get; private set; } = new();
 
-        /// <summary>Per-slot cooldown remaining (0 = ready, >0 = turns left).</summary>
+        /// <summary>Per-slot cooldown remaining (0 = ready, >0 = rounds left before you can cast it).</summary>
         public int[] SpellCooldowns { get; private set; } = new int[6];
+
+        // Cooldowns started this round. The end-of-round countdown skips them, so a
+        // 3-round cooldown really blocks the spell for the next 3 rounds (not 2).
+        private readonly bool[] _cooldownStartedThisRound = new bool[6];
+        private readonly HashSet<string> _enemyCooldownStartedThisRound = new(StringComparer.OrdinalIgnoreCase);
 
         public List<ActiveEffect> PlayerEffects { get; private set; } = new();
         public List<ActiveEffect> EnemyEffects { get; private set; } = new();
@@ -374,7 +379,7 @@ namespace AdventureRogueLikeForm.Logic
                 // Lose 50% resource
                 int loss = Player.Mana / 2;
                 Player.Mana -= loss;
-                string stunText = appliedStun.TurnsLeft > 0 ? $" Stunned {appliedStun.TurnsLeft} turns." : "";
+                string stunText = appliedStun.TurnsLeft > 0 ? $" Stunned {appliedStun.TurnsLeft} rounds." : "";
                 log.Add(new LogEntry($"  Channel interrupted!{stunText} Lost {loss} {Player.ResourceName.ToLower()}!", LogLevel.CC));
                 return spell;
             }
@@ -395,7 +400,7 @@ namespace AdventureRogueLikeForm.Logic
                 // Lose 50% resource
                 int loss = EnemyCurrentResource / 2;
                 EnemyCurrentResource -= loss;
-                string stunText = appliedStun.TurnsLeft > 0 ? $" Stunned {appliedStun.TurnsLeft} turns." : "";
+                string stunText = appliedStun.TurnsLeft > 0 ? $" Stunned {appliedStun.TurnsLeft} rounds." : "";
                 log.Add(new LogEntry($"  {Enemy.Name}'s channel interrupted!{stunText} Lost {loss} {Enemy.ResourceName.ToLower()}!", LogLevel.CC));
                 return spell;
             }
@@ -451,6 +456,8 @@ namespace AdventureRogueLikeForm.Logic
             CombatActive = true;
             TurnCount = 0;
             SpellCooldowns = new int[6];
+            Array.Clear(_cooldownStartedThisRound);
+            _enemyCooldownStartedThisRound.Clear();
             PlayerEffects = new List<ActiveEffect>();
             EnemyEffects = new List<ActiveEffect>();
             PlayerMemory = new CombatMemory();
@@ -618,7 +625,7 @@ namespace AdventureRogueLikeForm.Logic
                     var spell = PlayerLoadout[slot];
                     if (slot < SpellCooldowns.Length && SpellCooldowns[slot] > 0)
                     {
-                        log.Add(new LogEntry($"  ✗ {spell.SpellName} is on cooldown ({SpellCooldowns[slot]}t).", LogLevel.System));
+                        log.Add(new LogEntry($"  ✗ {spell.SpellName} is on cooldown ({SpellCooldowns[slot]} rounds).", LogLevel.System));
                         return false;
                     }
                     if (!AreConditionsMet(spell, true))
@@ -1106,7 +1113,7 @@ namespace AdventureRogueLikeForm.Logic
                 {
                     foreach (var dot in EnemyEffects.Where(e => e.Type == "dot" && e.TurnsLeft > 0 && e.BurstDamage <= 0))
                         dot.TurnsLeft += spell.ExtendsDotsByTurns.Value;
-                    result.Log.Add(new LogEntry($"     → Your damage over time effects last {spell.ExtendsDotsByTurns} turn(s) longer.", LogLevel.DoT));
+                    result.Log.Add(new LogEntry($"     → Your damage over time effects last {spell.ExtendsDotsByTurns} round(s) longer.", LogLevel.DoT));
                 }
 
                 if (spell.DrainsEnemyResource.HasValue && spell.DrainsEnemyResource > 0)
@@ -1144,7 +1151,7 @@ namespace AdventureRogueLikeForm.Logic
                     if (activeHot == effect)
                     {
                         result.Log.Add(new LogEntry(
-                            $"     → Healing over time: +{hotHeal}/turn × {spell.HotHealDuration}t",
+                            $"     → Healing over time: +{hotHeal}/round × {spell.HotHealDuration} rounds",
                             LogLevel.Heal));
                     }
                     EmitCombatEvent(result, new CombatEvent { Type = CombatEventType.StatusApplied, ActorIsPlayer = true, TargetIsPlayer = true, Spell = spell, Status = activeHot, Context = ctx });
@@ -1171,7 +1178,7 @@ namespace AdventureRogueLikeForm.Logic
                         if (activeCC == effect)
                         {
                             result.Log.Add(new LogEntry(
-                                $"     → {Enemy.Name} is {CrowdControl.Describe(ccFamily)} ({spell.CrowdControlEffect}) for {activeCC.TurnsLeft}t!",
+                                $"     → {Enemy.Name} is {CrowdControl.Describe(ccFamily)} ({spell.CrowdControlEffect}) for {activeCC.TurnsLeft} rounds!",
                                 LogLevel.CC));
                         }
                         EmitCombatEvent(result, new CombatEvent { Type = CombatEventType.StatusApplied, ActorIsPlayer = true, TargetIsPlayer = false, Spell = spell, Status = activeCC, Context = ctx });
@@ -1183,7 +1190,10 @@ namespace AdventureRogueLikeForm.Logic
             }
 
             if (spell.Cooldown > 0)
+            {
                 SpellCooldowns[slotIndex] = spell.Cooldown;
+                _cooldownStartedThisRound[slotIndex] = true;
+            }
         }
 
         private void PerformPlayerWait(CombatActionResult result)
@@ -1550,6 +1560,7 @@ namespace AdventureRogueLikeForm.Logic
         {
             EnemyCurrentResource -= spell.ResourceCost;
             _enemySpellCooldowns[spell.SpellName] = spell.Cooldown;
+            if (spell.Cooldown > 0) _enemyCooldownStartedThisRound.Add(spell.SpellName);
             result.Log.Add(new LogEntry($"  ✦ {Enemy.Name} casts {spell.SpellName}!", LogLevel.EnemyAttack));
 
             // Heal itself.
@@ -1612,7 +1623,7 @@ namespace AdventureRogueLikeForm.Logic
                 var active = ApplyOrRefreshEffect(PlayerEffects, dot, result.Log);
                 if (active == dot)
                     result.Log.Add(new LogEntry(
-                        $"     → You are afflicted with {spell.SpellName}! ({perTurn}/turn × {dot.TurnsLeft}t)", LogLevel.DoT));
+                        $"     → You are afflicted with {spell.SpellName}! ({perTurn}/round × {dot.TurnsLeft} rounds)", LogLevel.DoT));
             }
 
             // Crowd control on the player (may have a chance to land).
@@ -1628,7 +1639,7 @@ namespace AdventureRogueLikeForm.Logic
                 {
                     string state = CrowdControl.Describe(CrowdControl.GetFamily(fx.Name));
                     result.Log.Add(new LogEntry(
-                        $"     → You are {state} ({fx.Name}) for {active.TurnsLeft}t!", LogLevel.CC));
+                        $"     → You are {state} ({fx.Name}) for {active.TurnsLeft} rounds!", LogLevel.CC));
                 }
             }
         }
@@ -1677,7 +1688,7 @@ namespace AdventureRogueLikeForm.Logic
                 var active = ApplyOrRefreshEffect(PlayerEffects, dot, log);
                 if (active == dot)
                     log.Add(new LogEntry(
-                        $"  ☠ {Enemy.Name}'s hit gives you {onHit.Name}! ({perTurn}/turn × {onHit.Turns}t)", LogLevel.DoT));
+                        $"  ☠ {Enemy.Name}'s hit gives you {onHit.Name}! ({perTurn}/round × {onHit.Turns} rounds)", LogLevel.DoT));
             }
         }
 
@@ -1800,7 +1811,7 @@ namespace AdventureRogueLikeForm.Logic
             };
             var active = ApplyOrRefreshEffect(EnemyEffects, lockout, result.Log);
             result.Log.Add(new LogEntry(
-                $"     → {Enemy.Name} is interrupted and locked out of {Enemy.AttackSchool} spells for {active.TurnsLeft}t!",
+                $"     → {Enemy.Name} is interrupted and locked out of {Enemy.AttackSchool} spells for {active.TurnsLeft} rounds!",
                 LogLevel.CC));
             EmitCombatEvent(result, new CombatEvent { Type = CombatEventType.StatusApplied, ActorIsPlayer = true, TargetIsPlayer = false, Spell = spell, Status = active, Context = ctx });
         }
@@ -1883,16 +1894,21 @@ namespace AdventureRogueLikeForm.Logic
             PlayerMemory.StartTurn();
             EnemyMemory.StartTurn();
 
+            // Cooldowns count down once per full round (your turn + the enemy's turn).
+            // One started this round doesn't count down yet: casting a 3-round cooldown
+            // spell in round 1 blocks it in rounds 2, 3 and 4, and it is ready in round 5.
             for (int i = 0; i < SpellCooldowns.Length; i++)
             {
-                if (SpellCooldowns[i] > 0)
+                if (SpellCooldowns[i] > 0 && !_cooldownStartedThisRound[i])
                     SpellCooldowns[i]--;
             }
+            Array.Clear(_cooldownStartedThisRound);
             foreach (var name in _enemySpellCooldowns.Keys.ToList())
             {
-                if (_enemySpellCooldowns[name] > 0)
+                if (_enemySpellCooldowns[name] > 0 && !_enemyCooldownStartedThisRound.Contains(name))
                     _enemySpellCooldowns[name]--;
             }
+            _enemyCooldownStartedThisRound.Clear();
 
             // Enemy regeneration (e.g. Trolls, "Healing" prefix).
             if (Enemy.RegenPercent > 0 && EnemyCurrentHP > 0 && EnemyCurrentHP < EnemyMaxHP)
@@ -1990,7 +2006,7 @@ namespace AdventureRogueLikeForm.Logic
                             int turnsLeft = fx.TurnsLeft - (fx.SkipNextTick ? 0 : 1);
                             string target = affectsPlayer ? "you" : Enemy.Name;
                             log.Add(new LogEntry(
-                                $"  ⏳ {fx.Name}: strikes {target} in {turnsLeft} turn{(turnsLeft == 1 ? "" : "s")}…",
+                                $"  ⏳ {fx.Name}: strikes {target} in {turnsLeft} round{(turnsLeft == 1 ? "" : "s")}…",
                                 LogLevel.DoT));
                             dot = 0;
                         }
@@ -2281,7 +2297,7 @@ namespace AdventureRogueLikeForm.Logic
                     if (turns < baseTurns)
                     {
                         log.Add(new LogEntry(
-                            $"  ↓ Diminishing returns: {newEffect.Name} lasts {turns}t instead of {baseTurns}t.",
+                            $"  ↓ Diminishing returns: {newEffect.Name} lasts {turns} rounds instead of {baseTurns} rounds.",
                             LogLevel.CC));
                     }
                     newEffect.TurnsLeft = turns;
@@ -2313,7 +2329,7 @@ namespace AdventureRogueLikeForm.Logic
                 if (existing.RampsEachTick)
                 {
                     log.Add(new LogEntry(
-                        $"  ↻ {existing.Name} duration refreshed to {existing.TurnsLeft}t ({existing.StackCount} stacks kept).",
+                        $"  ↻ {existing.Name} duration refreshed to {existing.TurnsLeft} rounds ({existing.StackCount} stacks kept).",
                         LogLevel.System));
                 }
                 else if (existing.MaxStacks > 1 && existing.StackCount < existing.MaxStacks)
@@ -2326,7 +2342,7 @@ namespace AdventureRogueLikeForm.Logic
                 else
                 {
                     log.Add(new LogEntry(
-                        $"  ↻ {existing.Name} duration refreshed to {existing.TurnsLeft}t.",
+                        $"  ↻ {existing.Name} duration refreshed to {existing.TurnsLeft} rounds.",
                         LogLevel.System));
                 }
                 return existing;

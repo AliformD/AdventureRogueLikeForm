@@ -39,7 +39,7 @@ namespace AdventureRogueLikeForm.Logic.Listeners
                 else
                 {
                     log.Add(new LogEntry(
-                        $"  ↻ Chi duration refreshed to {chi.TurnsLeft}t. ({chi.StackCount}/{MaxStacks})",
+                        $"  ↻ Chi duration refreshed to {chi.TurnsLeft} rounds. ({chi.StackCount}/{MaxStacks})",
                         LogLevel.System));
                 }
                 return chi;

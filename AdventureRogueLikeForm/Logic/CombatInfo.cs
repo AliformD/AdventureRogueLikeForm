@@ -64,7 +64,7 @@ namespace AdventureRogueLikeForm.Logic
                 lines.Add($"Regenerates {enemy.RegenPercent}% of its max HP each round.");
 
             foreach (var hit in enemy.OnHitEffects)
-                lines.Add($"Its hits can apply {hit.Name} ({hit.Chance}% chance, {hit.Turns} turns).");
+                lines.Add($"Its hits can apply {hit.Name} ({hit.Chance}% chance, {hit.Turns} rounds).");
 
             if (enemy.Spells.Count > 0)
             {
@@ -138,7 +138,7 @@ namespace AdventureRogueLikeForm.Logic
 
             var sb = new StringBuilder();
             sb.AppendLine(fx.Name);
-            sb.AppendLine($"{TypeWord(fx)}  ·  {fx.TurnsLeft} turn{(fx.TurnsLeft == 1 ? "" : "s")} left");
+            sb.AppendLine($"{TypeWord(fx)}  ·  {fx.TurnsLeft} round{(fx.TurnsLeft == 1 ? "" : "s")} left");
             sb.AppendLine("────────────────────────────");
             if (!string.IsNullOrWhiteSpace(fx.Description))
                 sb.AppendLine(fx.Description);
@@ -187,17 +187,17 @@ namespace AdventureRogueLikeForm.Logic
 
             var numbers = new List<string>();
             if (spell.ResourceCost > 0) numbers.Add($"Cost {spell.ResourceCost} {resourceName}");
-            numbers.Add(spell.Cooldown > 0 ? $"Cooldown {spell.Cooldown} turn{(spell.Cooldown == 1 ? "" : "s")}" : "No cooldown");
+            numbers.Add(spell.Cooldown > 0 ? $"Cooldown {spell.Cooldown} round{(spell.Cooldown == 1 ? "" : "s")}" : "No cooldown");
             if (spell.StrikesFirst) numbers.Add("Priority: always goes first");
             if (!spell.CanSpellMiss) numbers.Add("Can't miss");
             sb.AppendLine(string.Join("  ·  ", numbers));
 
             if ((spell.Damage ?? 0) > 0) sb.AppendLine($"Base damage {spell.Damage}");
             if ((spell.DotDamage ?? 0) > 0 && (spell.DotDamageDuration ?? 0) > 0)
-                sb.AppendLine($"Damage over time: {spell.DotDamage} per turn for {spell.DotDamageDuration} turns");
+                sb.AppendLine($"Damage over time: {spell.DotDamage} per round for {spell.DotDamageDuration} rounds");
             if ((spell.HealAmount ?? 0) > 0) sb.AppendLine($"Heals {spell.HealAmount}");
             if (!string.IsNullOrEmpty(spell.CrowdControlEffect))
-                sb.AppendLine($"Control: {spell.CrowdControlEffect}" + (spell.CrowdControlDuration > 0 ? $" for {spell.CrowdControlDuration} turns" : ""));
+                sb.AppendLine($"Control: {spell.CrowdControlEffect}" + (spell.CrowdControlDuration > 0 ? $" for {spell.CrowdControlDuration} rounds" : ""));
 
             if (!string.IsNullOrWhiteSpace(spell.Description))
             {

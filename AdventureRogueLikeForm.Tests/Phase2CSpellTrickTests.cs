@@ -169,7 +169,7 @@ public class Phase2CSpellTrickTests
 
         var first = engine.ExecuteRound(PlayerAction.Wait());
         Assert.Equal(200, engine.EnemyCurrentHP);
-        Assert.True(LogHas(first, "strikes Test Warrior in 2 turns"));
+        Assert.True(LogHas(first, "strikes Test Warrior in 2 rounds"));
 
         engine.ExecuteRound(PlayerAction.Wait());
         Assert.Equal(200, engine.EnemyCurrentHP);

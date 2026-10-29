@@ -142,7 +142,7 @@ namespace AdventureRogueLikeForm.Logic
                     // Add more buffs as needed
                 }
 
-                Console.WriteLine($"{buff.Key} increased by {buff.Value} for {BuffDuration} turns.");
+                Console.WriteLine($"{buff.Key} increased by {buff.Value} for {BuffDuration} rounds.");
             }
         }
     }

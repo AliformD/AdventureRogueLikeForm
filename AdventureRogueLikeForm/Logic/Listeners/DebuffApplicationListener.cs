@@ -58,7 +58,7 @@ namespace AdventureRogueLikeForm.Logic.Listeners
             if (active == effect)
             {
                 ctx.Log.Add(new LogEntry(
-                    $"     → {ctx.Target.Name} is afflicted with {spell.DebuffName}! ({spell.DebuffDuration}t)",
+                    $"     → {ctx.Target.Name} is afflicted with {spell.DebuffName}! ({spell.DebuffDuration} rounds)",
                     LogLevel.CC));
             }
         }

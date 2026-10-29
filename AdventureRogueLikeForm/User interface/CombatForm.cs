@@ -399,7 +399,7 @@ namespace AdventureRogueLikeForm
             string cc = !string.IsNullOrEmpty(spell.CrowdControlEffect) ? $"  [{spell.CrowdControlEffect}]" : "";
             string resAbbr = GetResourceAbbreviation();
             string cost = spell.ResourceCost > 0 ? $"  [{spell.ResourceCost}{resAbbr}]" : "";
-            string cd = spell.Cooldown > 0 ? $"\nCD: {spell.Cooldown}t" : "";
+            string cd = spell.Cooldown > 0 ? $"\nCD: {spell.Cooldown} rounds" : "";
             // Show condition hint when the spell has reactive requirements
             string condition = (spell.Conditions != null && spell.Conditions.Count > 0 && !string.IsNullOrEmpty(spell.SpellCondition))
                 ? $"\n⚑ {spell.SpellCondition}"
@@ -919,7 +919,7 @@ namespace AdventureRogueLikeForm
                     _spellButtons[i].Enabled = false;
                     _spellButtons[i].BackColor = COL_PANEL2;
                     _spellButtons[i].ForeColor = COL_TEXT_DIM;
-                    _spellCDLabels[i].Text = cd == 1 ? "⏳ Ready next turn" : $"⏳ Ready in {cd} turns";
+                    _spellCDLabels[i].Text = cd == 1 ? "⏳ Ready next round" : $"⏳ Ready in {cd} rounds";
                     _spellCDLabels[i].Visible = true;
                 }
                 else

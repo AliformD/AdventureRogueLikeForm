@@ -82,7 +82,7 @@ namespace AdventureRogueLikeForm.Logic.Listeners
                 string summary = parts.Count > 0 ? string.Join(", ", parts) : "effect";
 
                 ctx.Log.Add(new LogEntry(
-                    $"     → {spell.SpellName} active! ({summary}) for {spell.BuffDuration}t",
+                    $"     → {spell.SpellName} active! ({summary}) for {spell.BuffDuration} rounds",
                     LogLevel.Heal));
             }
         }
