@@ -75,7 +75,12 @@ namespace AdventureRogueLikeForm
                     if (_pending == control) { _pending = null; _showTimer.Stop(); }
                     if (_showing == control) HideNow();
                 };
-                control.MouseDown += (s, e) => { if (_showing == control) HideNow(); };
+                control.MouseDown += (s, e) =>
+                {
+                    // A click hides the box, and stops one that was about to show (the click may open a window).
+                    if (_showing == control) HideNow();
+                    if (_pending == control) { _pending = null; _showTimer.Stop(); }
+                };
                 control.VisibleChanged += (s, e) => { if (!control.Visible && _showing == control) HideNow(); };
                 control.Disposed += (s, e) => { if (_showing == control) HideNow(); if (_pending == control) _pending = null; };
             }

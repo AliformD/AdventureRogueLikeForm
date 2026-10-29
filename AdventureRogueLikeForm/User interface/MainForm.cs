@@ -50,6 +50,7 @@ namespace AdventureRogueLikeForm
         private BossIntroScreen _bossIntroScreen = null!;
         private RunEndScreen _runEndScreen = null!;
         private SettingsScreen _settingsScreen = null!;
+        private MapScreen _mapScreen = null!;
 
         // ── Screen panels ──────────────────────────────────────────────────
         private Panel _pnlClassSelect = null!;
@@ -65,12 +66,17 @@ namespace AdventureRogueLikeForm
         private Panel _pnlBossIntro = null!;
         private Panel _pnlRunEnd = null!;
         private Panel _pnlSettings = null!;
+        private Panel _pnlMap = null!;
 
         // Small hero card shown in the top-left corner of the run screens (Phase 7C-5).
         private readonly HeroBar _heroCard = new HeroBar(compact: true) { Location = new System.Drawing.Point(16, 14), Visible = false };
 
         private Panel? _settingsReturnScreen;
         private Panel? _inventoryReturnScreen;
+        // Where Continue after a fight, leaving camp, or backing out of the boss screen goes (the map or the hub).
+        private Panel? _postCombatReturn;
+        private Panel? _restReturn;
+        private Panel? _bossReturn;
 
         private int ScreenWidth => ClientSize.Width > 0 ? ClientSize.Width : 1920;
         private int ScreenHeight => ClientSize.Height > 0 ? ClientSize.Height : 1080;
@@ -242,7 +248,7 @@ namespace AdventureRogueLikeForm
             _pnlMainMenu = _mainMenuScreen.Build(1920, 1080);
             _mainMenuScreen.OnAdventure += DoAdventure;
             _mainMenuScreen.OnRest += DoRest;
-            _mainMenuScreen.OnBoss += ShowBossIntro;
+            _mainMenuScreen.OnBoss += () => { _bossReturn = null; ShowBossIntro(); };
             _mainMenuScreen.OnStats += () =>
             {
                 _statsScreen.Show(_run);
@@ -272,11 +278,7 @@ namespace AdventureRogueLikeForm
             // ── Post Combat ───────────────────────────────────────────────
             _postCombatScreen = new PostCombatScreen();
             _pnlPostCombat = _postCombatScreen.Build();
-            _postCombatScreen.OnContinue += () =>
-            {
-                _mainMenuScreen.Refresh(_run, _debugModeEnabled);
-                ShowScreen(_pnlMainMenu);
-            };
+            _postCombatScreen.OnContinue += AfterPostCombat;
 
             // ── Rest ──────────────────────────────────────────────────────
             _restScreen = new RestScreen();
@@ -355,7 +357,28 @@ namespace AdventureRogueLikeForm
             _bossIntroScreen = new BossIntroScreen();
             _pnlBossIntro = _bossIntroScreen.Build();
             _bossIntroScreen.OnStartFight += StartBossFight;
-            _bossIntroScreen.OnBack += () => ShowScreen(_pnlMainMenu);
+            _bossIntroScreen.OnBack += () =>
+            {
+                if (_bossReturn == _pnlMap) ShowMap();
+                else ShowScreen(_pnlMainMenu);
+            };
+
+            // ── Adventure Map ─────────────────────────────────────────────
+            _mapScreen = new MapScreen();
+            _pnlMap = _mapScreen.Build();
+            _mapScreen.OnBack += () =>
+            {
+                _mainMenuScreen.Refresh(_run, _debugModeEnabled);
+                ShowScreen(_pnlMainMenu);
+            };
+            _mapScreen.OnNode += PlayMapNode;
+            _mapScreen.OnBoss += () =>
+            {
+                if (_run == null || !_run.EnsureMap().AtBossGate) return;
+                _bossReturn = _pnlMap;
+                ShowBossIntro();
+            };
+            _mapScreen.OnLoopBack += LoopBackToNewMap;
 
             // ── Run End ───────────────────────────────────────────────────
             _runEndScreen = new RunEndScreen();
@@ -377,7 +400,7 @@ namespace AdventureRogueLikeForm
             foreach (var p in new[] {
                 _pnlClassSelect, _pnlStartup, _pnlSaveSlots, _pnlMainMenu, _pnlPostCombat,
                 _pnlRest, _pnlInventory, _pnlSpellBook, _pnlTalents, _pnlCraft, _pnlStats, _pnlBossIntro,
-                _pnlRunEnd, _pnlShop, _pnlSettings })
+                _pnlRunEnd, _pnlShop, _pnlSettings, _pnlMap })
             {
                 p.Dock = DockStyle.Fill;
                 p.Visible = false;
@@ -407,50 +430,100 @@ namespace AdventureRogueLikeForm
             ShowScreen(_pnlMainMenu);
         }
 
+        /// <summary>The hub's Adventure button: open the zone's map.</summary>
         private void DoAdventure()
         {
             DebugLogger.Log();
             if (_run == null) return;
+            ShowMap();
+        }
 
-            var result = AdventureResolver.Resolve(_run.Player.Level, _run.CurrentBiome, _run.Player, _rng);
+        private void ShowMap(string? message = null)
+        {
+            if (_run == null) return;
+            _mapScreen.Show(_run, message);
+            ShowScreen(_pnlMap);
+        }
 
+        /// <summary>
+        /// Go to a stop on the map. Fights start straight away; the stop counts as done only if you win
+        /// (run away and you can pick again). Loot, gold and strangers are shown on the map. A campfire
+        /// opens camp, which heals you when you leave.
+        /// </summary>
+        private void PlayMapNode(MapNode node)
+        {
+            DebugLogger.Log();
+            if (_run == null) return;
+            var map = _run.EnsureMap();
+            if (!map.CanReach(node)) return;
+
+            if (node.Type == MapNodeType.Campfire)
+            {
+                map.MoveTo(node);
+                _restReturn = _pnlMap;
+                if (AudioManager.IsInitialized) AudioManager.Instance.PlaySound(SoundRole.EnterRestMenu);
+                ShowScreen(_pnlRest);
+                return;
+            }
+
+            var result = AdventureResolver.ResolveNode(node, _run.Player, _run.CurrentBiome);
             switch (result.OutcomeType)
             {
                 case AdventureOutcomeType.StandardCombat:
                 case AdventureOutcomeType.EliteCombat:
                 case AdventureOutcomeType.LegendaryCombat:
-                    if (AudioManager.IsInitialized)
-                    {
-                        if (result.OutcomeType == AdventureOutcomeType.LegendaryCombat)
-                            AudioManager.Instance.PlayMusic(SoundRole.LegendaryEnemyEnters);
-                        else if (result.OutcomeType == AdventureOutcomeType.EliteCombat)
-                            AudioManager.Instance.PlayMusic(SoundRole.EliteEnemyEnters);
-                    }
-                    StartCombat(result.Enemy, result.IsElite);
+                    if (AudioManager.IsInitialized && result.OutcomeType == AdventureOutcomeType.EliteCombat)
+                        AudioManager.Instance.PlayMusic(SoundRole.EliteEnemyEnters);
+                    _postCombatReturn = _pnlMap;
+                    bool? won = StartCombat(result.Enemy, result.IsElite);
+                    if (won == true) map.MoveTo(node);
+                    else if (won == null) ShowMap("You got away. Pick a stop when you are ready.");
                     break;
 
                 case AdventureOutcomeType.LootFind:
+                    map.MoveTo(node);
                     foreach (var item in result.FoundItems)
                         InventoryHelper.TryAddItem(_run.Player, item);
                     _run.Player.GoldCoins += result.Gold;
-                    _mainMenuScreen.ShowEventMessage($"🎒 {result.Message}\n" +
-                        (result.FoundItems.Count > 0
-                            ? "Found: " + string.Join(", ", result.FoundItems.Select(i => i.ItemName))
-                            : "Nothing of value.") +
-                        $"  +{result.Gold} gold");
-                    _mainMenuScreen.Refresh(_run, _debugModeEnabled);
+                    ShowMap($"{result.Message}  " +
+                        (result.FoundItems.Count > 0 ? "Found: " + string.Join(", ", result.FoundItems.Select(i => i.ItemName)) + ". " : "") +
+                        $"+{result.Gold} gold");
                     break;
 
                 case AdventureOutcomeType.GoldFind:
+                    map.MoveTo(node);
                     _run.Player.GoldCoins += result.Gold;
-                    _mainMenuScreen.ShowEventMessage($"💰 {result.Message}");
-                    _mainMenuScreen.Refresh(_run, _debugModeEnabled);
+                    ShowMap(result.Message);
                     break;
 
-                case AdventureOutcomeType.NPC:
-                    _mainMenuScreen.ShowEventMessage($"💬 {result.Message}");
+                default:
+                    map.MoveTo(node);
+                    ShowMap(result.Message);
                     break;
             }
+        }
+
+        /// <summary>
+        /// At the end of a path, not ready for the boss: make camp (heal when you leave), then a fresh map
+        /// of the same zone to farm.
+        /// </summary>
+        private void LoopBackToNewMap()
+        {
+            DebugLogger.Log();
+            if (_run == null || !_run.EnsureMap().AtBossGate) return;
+            _run.NewMap();
+            _restReturn = _pnlMap;
+            if (AudioManager.IsInitialized) AudioManager.Instance.PlaySound(SoundRole.EnterRestMenu);
+            ShowScreen(_pnlRest);
+        }
+
+        private void AfterPostCombat()
+        {
+            var back = _postCombatReturn;
+            _postCombatReturn = null;
+            if (back == _pnlMap && _run != null) { ShowMap(); return; }
+            _mainMenuScreen.Refresh(_run, _debugModeEnabled);
+            ShowScreen(_pnlMainMenu);
         }
 
         /// <summary>
@@ -471,7 +544,8 @@ namespace AdventureRogueLikeForm
             fight.Paint += first;
         }
 
-        private void StartCombat(Enemy enemy, bool isElite)
+        /// <summary>Plays a fight. True = won, false = died, null = ran away.</summary>
+        private bool? StartCombat(Enemy enemy, bool isElite)
         {
             DebugLogger.Log();
             // 'using' frees the fight window when we are done with it. A window shown with
@@ -487,7 +561,7 @@ namespace AdventureRogueLikeForm
             combatForm.ShowDialog(this);
 
             var res = combatForm.LastCombatResult;
-            if (res == null) return;
+            if (res == null) return null;
 
             if (res.Victory)
             {
@@ -498,19 +572,19 @@ namespace AdventureRogueLikeForm
                     _shopController.GenerateInventory(_run, _rng);
                 _postCombatScreen.Show(_run, _allSpells, enemy, outcome.Loot, outcome.LevelBefore, outcome.LevelAfter, res.CombatLogRtf);
                 ShowScreen(_pnlPostCombat);
+                return true;
             }
-            else
-            {
-                if (AudioManager.IsInitialized)
-                    AudioManager.Instance.PlayMusic(SoundRole.PlayerDeathSong);
-                ShowRunEnd(false);
-            }
+            if (AudioManager.IsInitialized)
+                AudioManager.Instance.PlayMusic(SoundRole.PlayerDeathSong);
+            ShowRunEnd(false);
+            return false;
         }
 
         private void DoRest()
         {
             DebugLogger.Log();
             if (_run == null || !_run.CanRest) return;
+            _restReturn = null;
             if (AudioManager.IsInitialized)
                 AudioManager.Instance.PlaySound(SoundRole.EnterRestMenu);
             ShowScreen(_pnlRest);
@@ -523,6 +597,9 @@ namespace AdventureRogueLikeForm
             if (AudioManager.IsInitialized)
                 AudioManager.Instance.PlaySound(SoundRole.LeaveRestMenu);
             _runFlowController.ExecuteRest(_run);
+            var back = _restReturn;
+            _restReturn = null;
+            if (back == _pnlMap) { ShowMap("You rest by the fire and feel better."); return; }
             _mainMenuScreen.Refresh(_run, _debugModeEnabled);
             ShowScreen(_pnlMainMenu);
         }
@@ -570,6 +647,8 @@ namespace AdventureRogueLikeForm
                     ? LootTable.GenerateFinalBossLoot(_run.Player.Level, _rng, _run.Player)
                     : LootTable.GenerateBossLoot(_run.Player.Level, _run.WorldBossesDefeated + 1, _rng, _run.Player);
                 var outcome = _combatOrchestrator.HandleBossVictory(_run, boss, loot, isFinal);
+                _run.Map = null;   // boss down: the next zone (or the final boss) gets a fresh map
+                _postCombatReturn = null;
                 _lastUnlockedClass = outcome.NewlyUnlockedClass;
                 if (outcome.FinalBossDefeated)
                     ShowRunEnd(true);
@@ -665,8 +744,7 @@ namespace AdventureRogueLikeForm
             if (e.KeyCode == Keys.Space && _run != null
                 && _pnlPostCombat != null && _pnlPostCombat.Visible)
             {
-                _mainMenuScreen.Refresh(_run, _debugModeEnabled);
-                ShowScreen(_pnlMainMenu);
+                AfterPostCombat();
                 e.Handled = true;
                 return;
             }
