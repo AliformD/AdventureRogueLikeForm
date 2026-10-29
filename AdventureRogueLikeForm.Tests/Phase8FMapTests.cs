@@ -211,3 +211,21 @@ public class Phase8FMapTests
         => $"{m.Steps}|{m.CurrentNodeId}|" + string.Join(";", m.Nodes.Select(n =>
             $"{n.Id}:{n.Column},{n.Lane},{n.Type},{n.Seed},{n.Cleared}>{string.Join(",", n.Next)}"));
 }
+
+/// <summary>Tests for Phase 8H: camp is always open; resting from town heals after 3 wins.</summary>
+public class Phase8HCampTests
+{
+    [Fact]
+    public void Camp_IsAlwaysOpen_AndHealsAfterThreeWins()
+    {
+        var run = GameRun.StartNewRun("Warrior", "camp-test");
+        Assert.True(run.CanRest);
+        Assert.False(run.CampHealReady);
+        run.KillCounter = GameRun.FightsPerCampHeal;
+        Assert.True(run.CampHealReady);
+
+        new AdventureRogueLikeForm.Logic.Controllers.RunFlowController().ExecuteRest(run);
+        Assert.False(run.CampHealReady);
+        Assert.True(run.CanRest);
+    }
+}

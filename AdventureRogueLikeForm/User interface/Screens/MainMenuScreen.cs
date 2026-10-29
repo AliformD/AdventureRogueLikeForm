@@ -85,13 +85,13 @@ namespace AdventureRogueLikeForm.Screens
             _rowAdventure.Button.Click += (s, e) => OnAdventure?.Invoke();
             zoneWin.Controls.Add(_rowAdventure);
 
-            _rowRest = new QuestRow("Rest at Camp", "Manage spells, inventory and gear, and learn new talents.", "fire",
+            _rowRest = new QuestRow("Rest at Camp", "Change spells, spend talent points, trade and craft. Always open.", "fire",
                 Color.FromArgb(42, 90, 42), Color.FromArgb(122, 255, 138), "Make Camp", MmoButtonStyle.Red, rowSize)
             { Location = new Point(40, rowY + rowSize.Height + rowGap) };
             _rowRest.Button.Click += (s, e) => OnRest?.Invoke();
             zoneWin.Controls.Add(_rowRest);
 
-            _rowBoss = new QuestRow("Boss Battle", "Challenge the world boss.", "skull",
+            _rowBoss = new QuestRow("Boss Battle", "Walk a whole path on the map to reach the world boss.", "skull",
                 Color.FromArgb(90, 26, 58), Color.FromArgb(255, 106, 138), "Challenge", MmoButtonStyle.Slate, rowSize)
             { Location = new Point(40, rowY + 2 * (rowSize.Height + rowGap)) };
             _rowBoss.Button.Click += (s, e) => OnBoss?.Invoke();
@@ -130,9 +130,12 @@ namespace AdventureRogueLikeForm.Screens
             _heroCard.SetRun(run);
             _zone.SetRun(run);
 
-            _rowRest.Locked = !run.CanRest;
-            _rowRest.Highlight = run.CanRest;
-            _rowRest.SetProgress(Math.Min(3, run.KillCounter) / 3f, $"{Math.Min(3, run.KillCounter)} / 3 kills to unlock");
+            // Camp is always open. The bar shows how close a rest here is to healing you.
+            int wins = Math.Min(GameRun.FightsPerCampHeal, run.KillCounter);
+            _rowRest.Locked = false;
+            _rowRest.Highlight = run.CampHealReady;
+            _rowRest.SetProgress(wins / (float)GameRun.FightsPerCampHeal,
+                run.CampHealReady ? "Resting here will heal you" : $"{wins} / {GameRun.FightsPerCampHeal} wins until resting here heals you");
 
             // Same rules as the boss screen: after three world bosses comes the final boss.
             bool final = run.WorldBossesDefeated >= 3;
@@ -140,9 +143,12 @@ namespace AdventureRogueLikeForm.Screens
             int req = final ? BossRegistry.GetLevelRequirement(BiomeType.Forest, 0)
                             : BossRegistry.GetLevelRequirement(run.CurrentBiome.Type, tier);
             _rowBoss.SetLevel(req, run.Player.Level >= req);
+            bool atGate = run.Map?.AtBossGate == true;
+            _rowBoss.Highlight = atGate;
             _rowBoss.Description = final
-                ? "Face the Void Sovereign, the final boss of this run."
-                : $"Challenge the {run.CurrentBiome.Name} world boss ({tier} of 3).";
+                ? (atGate ? "Face the Void Sovereign, the final boss of this run." : "Walk a whole path on the map to reach the Void Sovereign.")
+                : atGate ? $"Challenge the {run.CurrentBiome.Name} world boss ({tier} of 3)."
+                         : $"Walk a whole path on the map to reach the {run.CurrentBiome.Name} world boss ({tier} of 3).";
 
             _chkDevMode.Checked = debugModeEnabled;
             _lblRunInfo.Text = $"Total kills: {run.TotalKills}" + (string.IsNullOrEmpty(run.RunSeed) ? "" : $"\nRun seed: {run.RunSeed}");

@@ -1,14 +1,15 @@
 using System;
 using System.Drawing;
-using System.Linq;
 using System.Windows.Forms;
 using AdventureRogueLikeForm.Logic;
 
 namespace AdventureRogueLikeForm.Screens
 {
     /// <summary>
-    /// The rest / camp screen. The player can access the Spellbook, Shop, or leave camp.
-    /// Actual rest logic (HP/Mana recovery) is handled by RunFlowController and triggered via OnLeave.
+    /// The camp screen, in the Ironforge window style: Spells, Talents, Shop and Craft, and Leave Camp.
+    /// Camp is always open. Leaving heals you (40% health and resource) when the screen was told it may
+    /// (a campfire on the map, a new map, or 3 wins since your last rest); the heal itself is done by
+    /// RunFlowController when OnLeave fires.
     /// </summary>
     internal class RestScreen
     {
@@ -24,73 +25,97 @@ namespace AdventureRogueLikeForm.Screens
         /// <summary>Fired when the player opens the shop from camp.</summary>
         public event Action? OnOpenShop;
 
-        /// <summary>Fired when the player leaves camp (triggers rest recovery).</summary>
+        /// <summary>Fired when the player leaves camp.</summary>
         public event Action? OnLeave;
 
-        private Panel _panel = null!;
+        private Label _lblMsg = null!;
+        private Label _lblHeal = null!;
+        private MmoButton _btnLeave = null!;
 
         public Panel Build()
         {
             DebugLogger.Log();
-            _panel = ScreenHelpers.MakeScreenPanel();
-            ScreenHelpers.AddTitle(_panel, "🏕  MAKE CAMP", 20);
+            var pnl = ScreenHelpers.MakeScreenPanel();
 
-            var sep = new Panel { BackColor = UITheme.COL_BORDER, Location = new Point(0, 120), Size = new Size(1920, 4) };
-            _panel.Controls.Add(sep);
+            var win = new MmoWindow("Camp") { Location = new Point(360, 170), Size = new Size(1200, 760), Band = Color.FromArgb(90, 170, 90) };
+            pnl.Controls.Add(win);
 
-            int btnY = 300, btnW = 320, btnH = 100, gap = 20;
-            int startX = (1920 - (btnW * 4 + gap * 3)) / 2;
-            string[] labels = { "✨  Spells", "🌟  Talents", "🏪  Shop", "⚒  Craft" };
-            Action[] handlers =
+            var intro = UITheme.MakeLabel("Rest by the fire. Change your spells, spend talent points, trade and craft.",
+                40, win.ContentTop + 20, 1120, 40, new Font("Segoe UI", 14f, FontStyle.Italic), UITheme.COL_TEXT_DIM, ContentAlignment.MiddleCenter);
+            win.Controls.Add(intro);
+
+            (string text, string icon, Action click)[] buttons =
             {
-                () => OnOpenSpells?.Invoke(),
-                () => OnOpenTalents?.Invoke(),
-                () => OnOpenShop?.Invoke(),
-                () => OnOpenCraft?.Invoke(),
+                ("Spells", "bolt", () => OnOpenSpells?.Invoke()),
+                ("Talents", "chart", () => OnOpenTalents?.Invoke()),
+                ("Shop", "bag", () => OnOpenShop?.Invoke()),
+                ("Craft", "gear", () => OnOpenCraft?.Invoke()),
             };
-            Color[] colors = { UITheme.COL_GOLD, UITheme.COL_GOLD, UITheme.COL_GOLD, UITheme.COL_GOLD };
-
-            for (int i = 0; i < labels.Length; i++)
+            int bw = 460, bh = 96, gap = 40, bx = (1200 - 2 * bw - gap) / 2, by = win.ContentTop + 100;
+            for (int i = 0; i < buttons.Length; i++)
             {
-                int ii = i;
-                var btn = UITheme.MakeActionButton(labels[i],
-                    startX + i * (btnW + gap), btnY, btnW, btnH, colors[i], UITheme.COL_PANEL2);
-                btn.Click += (s, e) => handlers[ii]();
-                _panel.Controls.Add(btn);
+                var (text, icon, click) = buttons[i];
+                var btn = new MmoButton
+                {
+                    Text = text,
+                    IconName = icon,
+                    Style = MmoButtonStyle.Red,
+                    Font = UiFonts.Ui(20f),
+                    Location = new Point(bx + (i % 2) * (bw + gap), by + (i / 2) * (bh + 30)),
+                    Size = new Size(bw, bh),
+                };
+                btn.Click += (s, e) => click();
+                win.Controls.Add(btn);
             }
 
-            var lblMsg = new Label
+            int afterButtons = by + 2 * bh + 30 + 30;
+            _lblMsg = UITheme.MakeLabel("", 40, afterButtons, 1120, 36,
+                new Font("Segoe UI", 13f, FontStyle.Italic), UITheme.COL_TEXT, ContentAlignment.MiddleCenter);
+            win.Controls.Add(_lblMsg);
+
+            _lblHeal = UITheme.MakeLabel("", 40, win.Height - 64 - 50 - 56, 1120, 44,
+                new Font("Segoe UI", 14f, FontStyle.Bold), UITheme.COL_TEXT, ContentAlignment.MiddleCenter);
+            win.Controls.Add(_lblHeal);
+
+            _btnLeave = new MmoButton
             {
-                Name = "lblRestMsg",
-                Location = new Point(40, btnY + btnH + 16),
-                Size = new Size(900, 28),
-                Font = new Font("Segoe UI", 12f, FontStyle.Italic),
-                ForeColor = UITheme.COL_TEXT_DIM,
-                BackColor = Color.Transparent,
+                Text = "Leave Camp",
+                IconName = "back",
+                Style = MmoButtonStyle.Slate,
+                Font = UiFonts.Ui(17f),
+                Location = new Point((1200 - 340) / 2, win.Height - 64 - 50),
+                Size = new Size(340, 64),
             };
-            _panel.Controls.Add(lblMsg);
+            _btnLeave.Click += (s, e) => OnLeave?.Invoke();
+            win.Controls.Add(_btnLeave);
 
-            var footer = new Panel
+            return pnl;
+        }
+
+        /// <summary>
+        /// Shows camp. <paramref name="heals"/> = leaving will heal you. Otherwise <paramref name="winsToHeal"/>
+        /// says how many more wins until resting here heals.
+        /// </summary>
+        public void Show(bool heals, int winsToHeal)
+        {
+            DebugLogger.Log();
+            _lblMsg.Text = "";
+            if (heals)
             {
-                Dock = DockStyle.Bottom,
-                Height = 70,
-                BackColor = Color.Transparent,
-            };
-            _panel.Controls.Add(footer);
-
-            var btnLeave = UITheme.MakeActionButton("↩  Leave Rest", 40, 12, 200, 44,
-                UITheme.COL_GOLD, UITheme.COL_PANEL2);
-            btnLeave.Click += (s, e) => OnLeave?.Invoke();
-            footer.Controls.Add(btnLeave);
-
-            return _panel;
+                _lblHeal.Text = "Leaving camp heals 40% of your health and resource.";
+                _lblHeal.ForeColor = Color.FromArgb(122, 230, 138);
+            }
+            else
+            {
+                _lblHeal.Text = $"Win {winsToHeal} more fight{(winsToHeal == 1 ? "" : "s")} to heal here, or rest at a campfire on the map.";
+                _lblHeal.ForeColor = UITheme.COL_TEXT_DIM;
+            }
         }
 
         public void ShowMessage(string msg)
         {
             DebugLogger.Log();
-            var lbl = _panel.Controls.Find("lblRestMsg", false).FirstOrDefault() as Label;
-            if (lbl != null) lbl.Text = msg;
+            _lblMsg.Text = msg;
         }
     }
 }
