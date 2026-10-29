@@ -661,8 +661,8 @@ namespace AdventureRogueLikeForm
             if (res.Victory)
             {
                 var loot = isFinal
-                    ? LootTable.GenerateFinalBossLoot(_run.Player.Level, _rng, _run.Player)
-                    : LootTable.GenerateBossLoot(_run.Player.Level, _run.WorldBossesDefeated + 1, _rng, _run.Player);
+                    ? LootTable.GenerateFinalBossLoot(_run.Player.Level, _rng, _run.Player, boss)
+                    : LootTable.GenerateBossLoot(_run.Player.Level, _run.WorldBossesDefeated + 1, _rng, _run.Player, boss);
                 var outcome = _combatOrchestrator.HandleBossVictory(_run, boss, loot, isFinal);
                 _run.Map = null;   // boss down: the next zone (or the final boss) gets a fresh map
                 _postCombatReturn = null;

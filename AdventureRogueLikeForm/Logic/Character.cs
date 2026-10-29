@@ -166,8 +166,15 @@ namespace AdventureRogueLikeForm.Logic
             IsAlive = true;
             Buffs = new List<string>();
             Debuffs = new List<string>();
-            XPToNextLevel = (int)Math.Round(0.0725 * 1 * 1 + 0.1978 * 1 + 2.9644); // Level 1 = 3 enemies to level up
+            XPToNextLevel = XpNeededForLevel(1);
         }
+
+        /// <summary>XP numbers are 10x bigger than they used to be, so enemy level can change them in small steps.</summary>
+        public const int XpScale = 10;
+
+        /// <summary>XP needed to go from this level to the next (level 1 = 30, about 3 even-level fights).</summary>
+        public static int XpNeededForLevel(int level)
+            => XpScale * (int)Math.Round(0.0725 * level * level + 0.1978 * level + 2.9644);
 
         public void SetClassType(string classType)
         {
@@ -183,7 +190,7 @@ namespace AdventureRogueLikeForm.Logic
             // At level cap convert XP to gold instead
             if (MaxLevel > 0 && Level >= MaxLevel)
             {
-                GoldCoins += Math.Max(1, amount / 5);
+                GoldCoins += Math.Max(1, amount / (5 * XpScale));
                 return;
             }
             XP += amount;
@@ -234,7 +241,7 @@ namespace AdventureRogueLikeForm.Logic
 
             Hp = MaxHp;
             UpdateCombatStats();
-            XPToNextLevel = (int)Math.Round(0.0725 * Level * Level + 0.1978 * Level + 2.9644);
+            XPToNextLevel = XpNeededForLevel(Level);
             Console.WriteLine($"{Name} reached level {Level}! " +
                 $"[HP:{MaxHp} {ResourceName}:{MaxMana} Armor:{Armor} STR:{Strength} INT:{Intellect} DEX:{Dexterity}]");
         }

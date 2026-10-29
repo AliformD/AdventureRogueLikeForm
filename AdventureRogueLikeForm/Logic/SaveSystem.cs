@@ -455,8 +455,11 @@ namespace AdventureRogueLikeForm.Logic
                 MaxLevel = dto.MaxLevel,
                 Name = dto.Name,
                 ClassType = dto.ClassType,
-                XP = dto.XP,
-                XPToNextLevel = dto.XPToNextLevel,
+                // Old saves used XP numbers 10x smaller: scale them up once.
+                XP = dto.XPToNextLevel > 0 && dto.XPToNextLevel < Character.XpNeededForLevel(dto.Level) / 2
+                    ? dto.XP * Character.XpScale
+                    : dto.XP,
+                XPToNextLevel = Character.XpNeededForLevel(dto.Level),
                 TalenPoints = dto.TalenPoints,
                 TalentRanks = dto.TalentRanks ?? new Dictionary<string, int>(),
                 Materials = dto.Materials ?? new Dictionary<string, int>(),
