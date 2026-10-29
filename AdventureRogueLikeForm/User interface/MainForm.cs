@@ -164,7 +164,7 @@ namespace AdventureRogueLikeForm
         /// <summary>Moves the hero card onto the screen being shown, if it is one of the run screens.</summary>
         private void PlaceHeroCard(Panel target)
         {
-            bool wanted = _run != null && (target == _pnlInventory || target == _pnlShop || target == _pnlRest
+            bool wanted = _run != null && (target == _pnlShop || target == _pnlRest
                 || target == _pnlSpellBook || target == _pnlTalents || target == _pnlCraft);
             if (!wanted) { _heroCard.SetRun(null); return; }
             if (_heroCard.Parent != target) target.Controls.Add(_heroCard);
@@ -316,6 +316,11 @@ namespace AdventureRogueLikeForm
                 var target = _inventoryReturnScreen ?? _pnlRest;
                 if (target == _pnlMainMenu) _mainMenuScreen.Refresh(_run, _debugModeEnabled);
                 ShowScreen(target);
+            };
+            _inventoryScreen.OnCharacter += () =>
+            {
+                _statsScreen.Show(_run);
+                ShowScreen(_pnlStats);
             };
 
             // ── SpellBook ─────────────────────────────────────────────────
