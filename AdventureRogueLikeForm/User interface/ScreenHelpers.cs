@@ -97,6 +97,8 @@ namespace AdventureRogueLikeForm
             var sb = new StringBuilder();
             sb.AppendLine(item.ItemName);
             sb.AppendLine($"{item.Rarity}  ·  {item.Slot}  ·  Requires level {item.LevelRequired}");
+            string? why = player == null ? null : item.CannotEquipReason(player);
+            if (why != null) sb.AppendLine($"✗ {why}");
             if (item.Armor > 0) sb.AppendLine($"Armor: {item.Armor}");
             if (item.Stats?.Count > 0)
                 foreach (var s in item.Stats)

@@ -165,9 +165,9 @@ namespace AdventureRogueLikeForm
                     _btnDelete.Visible = false;   // take it off first, so nothing you wear is deleted by accident
                     break;
                 case GearItem g:
-                    bool can = g.CanEquip(p);
-                    _btnAction.Text = can ? "Equip" : $"Needs Lv {g.LevelRequired}";
-                    _btnAction.Enabled = can;
+                    string? why = g.CannotEquipReason(p);
+                    _btnAction.Text = why ?? "Equip";
+                    _btnAction.Enabled = why == null;
                     break;
                 default:
                     _btnAction.Text = "Use"; _btnAction.Enabled = true;
@@ -267,8 +267,10 @@ namespace AdventureRogueLikeForm
                 (item.ItemName, NameFont, color),
                 ($"{item.Rarity}  ·  {item.Slot}{material}", SubFont, color),
                 ($"Requires level {item.LevelRequired}", RowFont, item.LevelRequired > p.Level ? UITheme.COL_RED_LIGHT : UITheme.COL_TEXT_DIM),
-                ("─", RowFont, Cream),
             };
+            string? why = item.CannotEquipReason(p);
+            if (why != null && !why.StartsWith("Needs level")) l.Add((why, BoldFont, UITheme.COL_RED_LIGHT));
+            l.Add(("─", RowFont, Cream));
             if (item.Armor > 0) l.Add(($"{item.Armor} Armor", BoldFont, Color.White));
             foreach (var s in item.Stats ?? new List<StatEntry>())
                 if (!string.IsNullOrWhiteSpace(s.Stat)) l.Add(($"+{s.Value} {s.Stat}", BoldFont, Color.White));
