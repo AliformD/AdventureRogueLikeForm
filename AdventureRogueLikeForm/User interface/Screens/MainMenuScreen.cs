@@ -79,7 +79,7 @@ namespace AdventureRogueLikeForm.Screens
             var rowSize = new Size(zoneWin.Width - 80, 160);
             int rowY = _zone.Bottom + 36, rowGap = 24;
 
-            _rowAdventure = new QuestRow("Adventure", "Venture forth. Combat, loot or surprises await.", "swords",
+            _rowAdventure = new QuestRow("Adventure", "Open the zone map and choose your path to the world boss.", "swords",
                 Color.FromArgb(138, 42, 28), Color.FromArgb(255, 176, 74), "Venture Forth", MmoButtonStyle.Red, rowSize)
             { Location = new Point(40, rowY), Highlight = true };
             _rowAdventure.Button.Click += (s, e) => OnAdventure?.Invoke();

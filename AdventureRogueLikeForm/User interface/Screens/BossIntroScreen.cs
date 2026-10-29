@@ -6,45 +6,66 @@ using AdventureRogueLikeForm.Logic;
 namespace AdventureRogueLikeForm.Screens
 {
     /// <summary>
-    /// Displays the boss introduction / warning screen before a boss fight.
+    /// The boss warning screen before a boss fight, in the Ironforge window style:
+    /// which boss waits, the level it needs, and Fight Boss / Back.
     /// </summary>
     internal class BossIntroScreen
     {
         /// <summary>Fired when the player clicks Fight Boss.</summary>
         public event Action? OnStartFight;
 
-        /// <summary>Fired when the player clicks Done / Back.</summary>
+        /// <summary>Fired when the player clicks Back.</summary>
         public event Action? OnBack;
 
+        private Label _lblTitle = null!;
         private Label _lblBossInfo = null!;
-        private Button _btnBossFight = null!;
+        private Label _lblLevel = null!;
+        private MmoButton _btnBossFight = null!;
 
         public Panel Build()
         {
             DebugLogger.Log();
             var pnl = ScreenHelpers.MakeScreenPanel();
-            ScreenHelpers.AddTitle(pnl, "💀  BOSS BATTLE", 40);
 
-            var sep = new Panel { BackColor = UITheme.COL_BORDER, Location = new Point(0, 88), Size = new Size(1100, 1) };
-            pnl.Controls.Add(sep);
+            var win = new MmoWindow("Boss Battle") { Location = new Point(460, 200), Size = new Size(1000, 640), Band = Color.FromArgb(200, 70, 60) };
+            pnl.Controls.Add(win);
 
-            _lblBossInfo = UITheme.MakeLabel("", 0, 140, 1100, 120,
-                new Font("Segoe UI", 13f), UITheme.COL_TEXT, ContentAlignment.MiddleCenter);
-            pnl.Controls.Add(_lblBossInfo);
+            _lblTitle = UITheme.MakeLabel("", 40, win.ContentTop + 30, 920, 60,
+                UiFonts.Title(26f), Color.FromArgb(255, 106, 106), ContentAlignment.MiddleCenter);
+            win.Controls.Add(_lblTitle);
 
-            _btnBossFight = UITheme.MakeActionButton("⚔  Fight Boss", 430, 320, 240, 52,
-                UITheme.COL_RED_LIGHT, UITheme.COL_PANEL2);
-            _btnBossFight.Font = new Font("Segoe UI", 11f, FontStyle.Bold);
-            _btnBossFight.Click += (s, e) => OnStartFight?.Invoke();
-            pnl.Controls.Add(_btnBossFight);
+            _lblBossInfo = UITheme.MakeLabel("", 60, win.ContentTop + 110, 880, 90,
+                new Font("Segoe UI", 15f), UITheme.COL_TEXT, ContentAlignment.TopCenter);
+            win.Controls.Add(_lblBossInfo);
 
-            var footer = new Panel { Dock = DockStyle.Bottom, Height = 70, BackColor = Color.Transparent };
-            pnl.Controls.Add(footer);
+            _lblLevel = UITheme.MakeLabel("", 60, win.ContentTop + 220, 880, 80,
+                new Font("Segoe UI", 15f, FontStyle.Bold), UITheme.COL_TEXT, ContentAlignment.MiddleCenter);
+            win.Controls.Add(_lblLevel);
 
-            var btnDone = UITheme.MakeActionButton("← Done", 40, 12, 140, 40,
-                UITheme.COL_GOLD, UITheme.COL_PANEL2);
-            btnDone.Click += (s, e) => OnBack?.Invoke();
-            footer.Controls.Add(btnDone);
+            int by = win.Height - 64 - 50;
+            var btnBack = new MmoButton
+            {
+                Text = "Back",
+                IconName = "back",
+                Style = MmoButtonStyle.Slate,
+                Font = UiFonts.Ui(17f),
+                Location = new Point(500 - 20 - 280, by),
+                Size = new Size(280, 64),
+            };
+            btnBack.Click += (s, e) => OnBack?.Invoke();
+            win.Controls.Add(btnBack);
+
+            _btnBossFight = new MmoButton
+            {
+                Text = "Fight Boss",
+                IconName = "skull",
+                Style = MmoButtonStyle.Red,
+                Font = UiFonts.Ui(17f),
+                Location = new Point(500 + 20, by),
+                Size = new Size(280, 64),
+            };
+            _btnBossFight.Click += (s, e) => { if (_btnBossFight.Enabled) OnStartFight?.Invoke(); };
+            win.Controls.Add(_btnBossFight);
 
             return pnl;
         }
@@ -55,27 +76,28 @@ namespace AdventureRogueLikeForm.Screens
             if (run == null) return;
 
             bool isFinal = run.WorldBossesDefeated >= 3;
-
+            int req;
             if (isFinal)
             {
-                int req = BossRegistry.GetLevelRequirement(BiomeType.Forest, 0);
-                _lblBossInfo.Text = $"THE FINAL BOSS\n\n\"The Void Sovereign\"\n\nLevel Requirement: {req}   Your Level: {run.Player.Level}";
-                _btnBossFight.Enabled = run.Player.Level >= req;
-                _btnBossFight.ForeColor = run.Player.Level >= req ? UITheme.COL_RED_LIGHT : UITheme.COL_TEXT_DIM;
+                req = BossRegistry.GetLevelRequirement(BiomeType.Forest, 0);
+                _lblTitle.Text = "The Void Sovereign";
+                _lblBossInfo.Text = "The final boss of this run.\nDefeat it to win.";
             }
             else
             {
                 var biome = run.CurrentBiome;
                 int tier = run.WorldBossesDefeated + 1;
-                int req = BossRegistry.GetLevelRequirement(biome.Type, tier);
-                string bossNames = string.Join(" / ", biome.BossPool);
-
-                _lblBossInfo.Text = $"Biome: {biome.Name}  |  World Boss {tier} of 3\n\n" +
-                                    $"Boss: {bossNames}  (one chosen at random)\n\n" +
-                                    $"Level Requirement: {req}   Your Level: {run.Player.Level}";
-                _btnBossFight.Enabled = run.Player.Level >= req;
-                _btnBossFight.ForeColor = run.Player.Level >= req ? UITheme.COL_RED_LIGHT : UITheme.COL_TEXT_DIM;
+                req = BossRegistry.GetLevelRequirement(biome.Type, tier);
+                _lblTitle.Text = string.Join("  or  ", biome.BossPool);
+                _lblBossInfo.Text = $"{biome.Name}  ·  World Boss {tier} of 3\nOne of these bosses waits for you, chosen at random.";
             }
+
+            bool ready = run.Player.Level >= req;
+            _lblLevel.Text = ready
+                ? $"Needs level {req}. You are level {run.Player.Level}. You are ready."
+                : $"Needs level {req}. You are level {run.Player.Level}.\nFarm more maps to level up, then come back.";
+            _lblLevel.ForeColor = ready ? Color.FromArgb(122, 230, 138) : UITheme.COL_RED_LIGHT;
+            _btnBossFight.Enabled = ready;
         }
     }
 }
