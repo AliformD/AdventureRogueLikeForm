@@ -44,8 +44,8 @@ namespace AdventureRogueLikeForm
         public CharacterSheet()
         {
             Size = new Size(DesignW, DesignH);
-            _slots = LeftSlots.Select((s, i) => new GearSlot(s.slot, s.label, s.icon) { Location = new Point(20, SlotTop + i * SlotStep) })
-                .Concat(RightSlots.Select((s, i) => new GearSlot(s.slot, s.label, s.icon) { Location = new Point(Doll.Right + 20, SlotTop + i * SlotStep) }))
+            _slots = LeftSlots.Select((s, i) => new GearSlot(s.slot, s.label, s.icon, new Point(20, SlotTop + i * SlotStep)))
+                .Concat(RightSlots.Select((s, i) => new GearSlot(s.slot, s.label, s.icon, new Point(Doll.Right + 20, SlotTop + i * SlotStep))))
                 .ToArray();
             foreach (var s in _slots) Controls.Add(s);
         }
@@ -78,9 +78,10 @@ namespace AdventureRogueLikeForm
             DrawShadowText(g, $"Level {p.Level} {p.ClassType}  ·  {_run.CurrentBiome.Name}", SubFont, UiArt.WowYellow,
                 new Rectangle(156, 76, 620, SubFont.Height + 4), TextFormatFlags.Left | TextFormatFlags.EndEllipsis);
 
-            // Slot names under each gear slot.
+            // Slot names under each gear slot. Use the slot's design spot, not s.Left/s.Top: those are
+            // real screen pixels, so on a scaled screen (like 4K) the names landed on the stat list.
             foreach (var s in _slots)
-                TextRenderer.DrawText(g, s.Label.ToUpperInvariant(), SlotFont, new Rectangle(s.Left - 10, s.Top + SlotSize + 4, SlotSize + 20, 16),
+                TextRenderer.DrawText(g, s.Label.ToUpperInvariant(), SlotFont, new Rectangle(s.DesignSpot.X - 10, s.DesignSpot.Y + SlotSize + 4, SlotSize + 20, 16),
                     UITheme.COL_TEXT_DIM, TextFormatFlags.HorizontalCenter | TextFormatFlags.NoPadding);
 
             PaintFigure(g, p.ClassType, cc);
@@ -124,13 +125,8 @@ namespace AdventureRogueLikeForm
                 ("Experience", atCap ? "MAX (XP → Gold)" : $"{p.XP} / {p.XPToNextLevel}", ""),
                 ("Gold", p.GoldCoins.ToString(), ""),
                 ("Talent Points", p.TalenPoints.ToString(), ""),
-                ("Kills to camp", $"{Math.Min(3, _run.KillCounter)} / 3", ""),
                 ("World bosses", $"{_run.WorldBossesDefeated} / 3", ""),
             });
-
-            TextRenderer.DrawText(g, "Small green numbers are ratings: the points from gear that make up the % next to them.", BarLabel,
-                new Rectangle(col1, h - 110, col2 + colW - col1 - 260, 40), UITheme.COL_TEXT_DIM,
-                TextFormatFlags.Left | TextFormatFlags.WordBreak | TextFormatFlags.NoPadding);
         }
 
         /// <summary>The middle of the sheet: a dark alcove with the class emblem glowing over a pedestal.</summary>
@@ -209,12 +205,16 @@ namespace AdventureRogueLikeForm
             public string SlotName { get; }
             public string Label { get; }
 
+            /// <summary>Where the slot sits on the sheet in design units (Location is in real pixels once scaled).</summary>
+            public Point DesignSpot { get; }
+
             [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
             public GearItem? Item { get => _item; set { _item = value; Invalidate(); } }
 
-            public GearSlot(string slot, string label, string icon)
+            public GearSlot(string slot, string label, string icon, Point designSpot)
             {
-                SlotName = slot; Label = label; _icon = icon;
+                SlotName = slot; Label = label; _icon = icon; DesignSpot = designSpot;
+                Location = designSpot;
                 Size = new Size(SlotSize, SlotSize);
             }
 
