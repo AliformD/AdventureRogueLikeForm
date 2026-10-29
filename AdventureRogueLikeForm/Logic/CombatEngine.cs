@@ -396,7 +396,7 @@ namespace AdventureRogueLikeForm.Logic
                 int loss = EnemyCurrentResource / 2;
                 EnemyCurrentResource -= loss;
                 string stunText = appliedStun.TurnsLeft > 0 ? $" Stunned {appliedStun.TurnsLeft} turns." : "";
-                log.Add(new LogEntry($"  {Enemy.Name}'s channel interrupted!{stunText} Lost {loss} resource!", LogLevel.CC));
+                log.Add(new LogEntry($"  {Enemy.Name}'s channel interrupted!{stunText} Lost {loss} {Enemy.ResourceName.ToLower()}!", LogLevel.CC));
                 return spell;
             }
         }
@@ -1113,7 +1113,7 @@ namespace AdventureRogueLikeForm.Logic
                 {
                     int drained = Math.Min(EnemyCurrentResource, spell.DrainsEnemyResource.Value);
                     EnemyCurrentResource -= drained;
-                    result.Log.Add(new LogEntry($"     → {Enemy.Name} loses {drained} energy.", LogLevel.Resource));
+                    result.Log.Add(new LogEntry($"     → {Enemy.Name} loses {drained} {Enemy.ResourceName.ToLower()}.", LogLevel.Resource));
                 }
 
                 if (spell.DispelsEnemyBuffs.HasValue && spell.DispelsEnemyBuffs > 0)

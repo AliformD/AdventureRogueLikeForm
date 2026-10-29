@@ -767,7 +767,7 @@ namespace AdventureRogueLikeForm
             var player = _engine.Player;
             pnlPlayer.SetBars(snap.PlayerHp, snap.PlayerMaxHp, snap.PlayerResource, snap.PlayerMaxResource,
                 player?.ResourceName ?? "", GetResourceColor());
-            pnlEnemy.SetBars(snap.EnemyHp, snap.EnemyMaxHp, snap.EnemyResource, 100, "Energy", COL_ENERGY_YEL);
+            pnlEnemy.SetBars(snap.EnemyHp, snap.EnemyMaxHp, snap.EnemyResource, 100, _engine.Enemy.ResourceName, ResourceColor(_engine.Enemy.ResourceType));
         }
 
         // ══════════════════════════════════════════════════════════
@@ -869,7 +869,7 @@ namespace AdventureRogueLikeForm
             if (frame != _enemyFrame) _enemyFrame = frame;
             pnlEnemy.SetIdentity(enemy.Name, Color.FromArgb(255, 110, 90), enemy.Class, enemy.Level, $"Lv {enemy.Level}",
                 LevelColor(enemy.Level - player.Level), EnemyStage.TypeIcon(enemy), frame.TierLabel, frame.TierColor);
-            pnlEnemy.SetBars(_engine.EnemyCurrentHP, _engine.EnemyMaxHP, _engine.EnemyCurrentResource, 100, "Energy", COL_ENERGY_YEL);
+            pnlEnemy.SetBars(_engine.EnemyCurrentHP, _engine.EnemyMaxHP, _engine.EnemyCurrentResource, 100, _engine.Enemy.ResourceName, ResourceColor(_engine.Enemy.ResourceType));
             pnlEnemy.SetFooter(CombatInfo.EnemyStatLine(enemy) + "  (hover for details)");
             _stage.SetEnemy(enemy, frame);
             string enemyInfo = string.Join("\n", CombatInfo.DescribeEnemy(enemy, _engine.EnemyCurrentHP, _engine.EnemyMaxHP, player.Level));
@@ -1139,7 +1139,10 @@ namespace AdventureRogueLikeForm
             _ => COL_TEXT,
         };
 
-        private Color GetResourceColor() => _engine.Player?.ResourceType switch
+        private Color GetResourceColor() => ResourceColor(_engine.Player?.ResourceType);
+
+        /// <summary>Bar colour for a resource: red anger, yellow energy, green focus, blue mana.</summary>
+        private static Color ResourceColor(ResourceType? type) => type switch
         {
             ResourceType.Anger => COL_RAGE_RED,
             ResourceType.Energy => COL_ENERGY_YEL,
