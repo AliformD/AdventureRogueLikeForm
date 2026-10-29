@@ -69,6 +69,61 @@ namespace AdventureRogueLikeForm.Logic
             return BuildNPC(rng);
         }
 
+        // ── Adventure map stops ───────────────────────────────────────────
+
+        /// <summary>
+        /// What happens at a stop on the adventure map. Fights use the stop's own enemy (the one shown
+        /// on the map). A "?" stop rolls like the old Adventure button: 45% fight, 25% loot, 18% gold, 12% stranger.
+        /// A chest gives a piece of gear and more gold. Camps and the boss are handled by the map screen.
+        /// The stop's seed decides everything, so the same stop always gives the same result.
+        /// </summary>
+        public static AdventureResult ResolveNode(MapNode node, Character player, Biome biome)
+        {
+            DebugLogger.Log();
+            GameRandom.AdvanceStep();
+            var rng = new Random(node.Seed ^ 0x5EED);
+            switch (node.Type)
+            {
+                case MapNodeType.Fight:
+                case MapNodeType.Elite:
+                    return CombatResult(AdventureMap.EnemyAt(node, player, biome), false);
+                case MapNodeType.Treasure:
+                    return BuildTreasure(player, rng);
+                case MapNodeType.Mystery:
+                    int roll = rng.Next(100);
+                    if (roll < 45) return CombatResult(AdventureMap.EnemyAt(node, player, biome), false);
+                    if (roll < 70) return BuildLootFind(player, rng);
+                    if (roll < 88) return BuildGoldFind(player.Level, rng);
+                    return BuildNPC(rng);
+                default:
+                    throw new ArgumentException($"A {node.Type} stop has no adventure to resolve.", nameof(node));
+            }
+        }
+
+        private static AdventureResult CombatResult(Enemy enemy, bool isLegendary) => new AdventureResult
+        {
+            OutcomeType = isLegendary ? AdventureOutcomeType.LegendaryCombat
+                        : enemy.IsElite ? AdventureOutcomeType.EliteCombat
+                                        : AdventureOutcomeType.StandardCombat,
+            Enemy       = enemy,
+            IsElite     = enemy.IsElite,
+            IsLegendary = isLegendary,
+        };
+
+        private static AdventureResult BuildTreasure(Character player, Random rng)
+        {
+            DebugLogger.Log();
+            var item = new LootGenerator(rng).Generate(player);
+            int gold = rng.Next(3, 9) + player.Level / 2;
+            return new AdventureResult
+            {
+                OutcomeType = AdventureOutcomeType.LootFind,
+                FoundItems  = new List<GearItem> { item },
+                Gold        = gold,
+                Message     = $"You pry open an old chest: {item.ItemName} and {gold} gold!",
+            };
+        }
+
         // ── Builders ──────────────────────────────────────────────────────
         private static AdventureResult BuildCombat(int playerLevel, Biome biome,
             Character player, bool isElite, bool isLegendary, Random rng)

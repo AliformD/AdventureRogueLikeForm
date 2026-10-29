@@ -40,6 +40,8 @@ namespace AdventureRogueLikeForm.Logic
         /// <summary>Seed of the run, so it can be shared and replayed. Empty in older saves.</summary>
         public string RunSeed { get; set; } = string.Empty;
         public int AdventureStepIndex { get; set; }
+        /// <summary>The adventure map being walked. Null in older saves (a new one is made when needed).</summary>
+        public AdventureMap? Map { get; set; }
         public CharacterStateDto Player { get; set; } = new CharacterStateDto();
     }
 
@@ -328,6 +330,7 @@ namespace AdventureRogueLikeForm.Logic
                 FinalBossDefeated = run.FinalBossDefeated,
                 RunSeed = run.RunSeed,
                 AdventureStepIndex = run.AdventureStepIndex,
+                Map = run.Map,
                 Player = CaptureCharacter(run.Player)
             };
         }
@@ -428,7 +431,7 @@ namespace AdventureRogueLikeForm.Logic
 
             int biomeIndex = Math.Clamp(dto.CurrentBiomeIndex, 0, biomes.Length - 1);
 
-            return GameRun.HydrateFromSave(
+            var run = GameRun.HydrateFromSave(
                 player,
                 biomes,
                 biomeIndex,
@@ -439,6 +442,8 @@ namespace AdventureRogueLikeForm.Logic
                 dto.RunActive,
                 dto.RunSeed,
                 dto.AdventureStepIndex);
+            run.Map = dto.Map;
+            return run;
         }
 
         internal static Character HydrateCharacter(CharacterStateDto dto, List<Spell> allSpells)
