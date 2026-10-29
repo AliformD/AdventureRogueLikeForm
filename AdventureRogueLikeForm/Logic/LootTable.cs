@@ -14,6 +14,38 @@ namespace AdventureRogueLikeForm.Logic
         public bool HasItems => DroppedItems != null && DroppedItems.Count > 0;
     }
 
+    /// <summary>
+    /// How much XP a win is worth. Higher-level enemies give more, elites twice as much,
+    /// Legendary enemies three times, and bosses ten times (the final boss fifteen).
+    /// Fighting above your level pays extra; farming enemies below your level pays less.
+    /// </summary>
+    public static class ExperienceRewards
+    {
+        /// <summary>Each level the enemy is above you adds this much (below you takes it away).</summary>
+        public const double PerLevelDifference = 0.15;
+        public const double MinLevelFactor = 0.25;
+        public const double MaxLevelFactor = 1.75;
+
+        /// <summary>XP for a normal enemy of this level fought at the same level as you.</summary>
+        public static int BaseForLevel(int enemyLevel) => 10 + Math.Max(0, enemyLevel - 1);
+
+        /// <summary>1.0 at the same level, more for enemies above you, less for enemies below.</summary>
+        public static double LevelFactor(int enemyLevel, int playerLevel)
+            => Math.Clamp(1.0 + PerLevelDifference * (enemyLevel - playerLevel), MinLevelFactor, MaxLevelFactor);
+
+        public static int ForEnemy(Enemy enemy, int playerLevel, bool isElite)
+        {
+            double rank = enemy.Name.StartsWith("Legendary ") ? 3 : (isElite ? 2 : 1);
+            return Scale(BaseForLevel(enemy.Level) * rank, enemy.Level, playerLevel);
+        }
+
+        public static int ForBoss(int bossLevel, int playerLevel, bool isFinal)
+            => Scale(BaseForLevel(bossLevel) * (isFinal ? 15 : 10), bossLevel, playerLevel);
+
+        private static int Scale(double xp, int enemyLevel, int playerLevel)
+            => Math.Max(1, (int)Math.Round(xp * LevelFactor(enemyLevel, playerLevel)));
+    }
+
     public static class LootTable
     {
         private static Random _rng => GameRandom.Create("Loot:Table");
@@ -30,7 +62,7 @@ namespace AdventureRogueLikeForm.Logic
             DebugLogger.Log();
             rng ??= _rng;
 
-            int xp   = enemy.Name.StartsWith("Legendary ") ? 3 : (isElite ? 2 : 1);
+            int xp   = ExperienceRewards.ForEnemy(enemy, playerLevel, isElite);
             int gold = isElite ? 3 : rng.Next(1, 3);
 
             var result = new LootResult { XPGained = xp, GoldGained = gold };
@@ -54,12 +86,12 @@ namespace AdventureRogueLikeForm.Logic
         /// <summary>
         /// Generates guaranteed high-quality loot after a world boss kill.
         /// </summary>
-        public static LootResult GenerateBossLoot(int playerLevel, int bossTier, Random rng, Character player)
+        public static LootResult GenerateBossLoot(int playerLevel, int bossTier, Random rng, Character player, Enemy? boss = null)
         {
             DebugLogger.Log();
             rng ??= _rng;
 
-            int xp   = 15;
+            int xp   = ExperienceRewards.ForBoss(boss?.Level ?? playerLevel, playerLevel, isFinal: false);
             int gold = 10;
 
             var result = new LootResult { XPGained = xp, GoldGained = gold };
@@ -77,12 +109,12 @@ namespace AdventureRogueLikeForm.Logic
         /// <summary>
         /// Generates tuned endgame loot after defeating the final boss.
         /// </summary>
-        public static LootResult GenerateFinalBossLoot(int playerLevel, Random rng, Character player)
+        public static LootResult GenerateFinalBossLoot(int playerLevel, Random rng, Character player, Enemy? boss = null)
         {
             DebugLogger.Log();
             rng ??= _rng;
 
-            int xp   = 15;
+            int xp   = ExperienceRewards.ForBoss(boss?.Level ?? playerLevel, playerLevel, isFinal: true);
             int gold = 30;
 
             var result = new LootResult { XPGained = xp, GoldGained = gold };
