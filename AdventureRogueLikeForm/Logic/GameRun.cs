@@ -81,6 +81,28 @@ namespace AdventureRogueLikeForm.Logic
         /// </summary>
         public string RunSeed { get; private set; } = string.Empty;
 
+        /// <summary>The zone's adventure map you are walking. Null until you first open it. Saved with the run.</summary>
+        public AdventureMap? Map { get; set; }
+
+        /// <summary>The map for the zone you are in, made the first time you need it (or when you reach a new zone).</summary>
+        public AdventureMap EnsureMap()
+        {
+            if (Map == null || Map.BiomeIndex != CurrentBiomeIndex) NewMap();
+            return Map!;
+        }
+
+        /// <summary>
+        /// Makes a fresh map for this zone (looping back from the boss, or a new zone).
+        /// The seed comes from the run seed, so a shared seed gives the same maps.
+        /// </summary>
+        public AdventureMap NewMap()
+        {
+            int number = Map != null && Map.BiomeIndex == CurrentBiomeIndex ? Map.Number + 1 : 1;
+            int seed = MapGenerator.SeedFor(RunSeed, CurrentBiomeIndex, number);
+            Map = MapGenerator.Generate(seed, CurrentBiomeIndex, number, Player?.Level ?? 1);
+            return Map;
+        }
+
         private int _savedStepIndex;
 
         /// <summary>How many adventure steps the run has taken. Saved with the run.</summary>
