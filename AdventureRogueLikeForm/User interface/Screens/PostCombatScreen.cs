@@ -1,236 +1,97 @@
 using System;
 using System.Collections.Generic;
 using System.Drawing;
-using System.Linq;
 using System.Windows.Forms;
 using AdventureRogueLikeForm.Logic;
 
 namespace AdventureRogueLikeForm.Screens
 {
     /// <summary>
-    /// Displays the post-combat results screen: XP, gold, level-ups, and loot drops.
+    /// The Victory screen after a won fight, in the Ironforge window style. The inside is a
+    /// <see cref="VictorySheet"/>: rewards, XP bar, a before → after table on a level up, and
+    /// a card per dropped item with its gear icon and stats. Continue (or Space) goes back.
     /// </summary>
     internal class PostCombatScreen
     {
-        /// <summary>Fired when the player clicks Continue to return to the main menu.</summary>
+        /// <summary>Fired when the player clicks Continue to return to the map or the hub.</summary>
         public event Action? OnContinue;
 
-        private Panel _pnlContent = null!;
-        private readonly GameTooltip _itemTooltip = new GameTooltip(8000);
+        private VictorySheet _sheet = null!;
+        private RichTextBox _log = null!;
+        private MmoButton _btnLog = null!;
 
         public Panel Build()
         {
             DebugLogger.Log();
             var pnl = ScreenHelpers.MakeScreenPanel();
-            ScreenHelpers.AddTitle(pnl, "⚔  VICTORY!", 20);
 
-            _pnlContent = new Panel
+            var win = new MmoWindow("Victory") { Location = new Point(140, 56), Size = new Size(1640, 960) };
+            pnl.Controls.Add(win);
+
+            _sheet = new VictorySheet { Location = new Point(20, win.ContentTop - 4) };
+            win.Controls.Add(_sheet);
+
+            int buttonsY = VictorySheet.ColumnsArea.Bottom + 24;
+            var btnContinue = new MmoButton
             {
-                Location = new Point(100, 100),
-                Size = new Size(1300, 750),
-                BackColor = Color.Transparent,
-                AutoScroll = true,
+                Text = "Continue",
+                Style = MmoButtonStyle.Red,
+                Font = UiFonts.Ui(20f),
+                Location = new Point((VictorySheet.DesignW - 360) / 2, buttonsY),
+                Size = new Size(360, 72),
             };
-            pnl.Controls.Add(_pnlContent);
-
-            var btnContinue = UITheme.MakeActionButton("Continue →", 900, 540, 200, 60,
-                UITheme.COL_GOLD, UITheme.COL_PANEL2);
             btnContinue.Click += (s, e) => OnContinue?.Invoke();
-            btnContinue.Dock = DockStyle.Bottom;
-            pnl.Controls.Add(btnContinue);
+            _sheet.Controls.Add(btnContinue);
+
+            _btnLog = new MmoButton
+            {
+                Text = "Show Combat Log",
+                Style = MmoButtonStyle.Slate,
+                Font = UiFonts.Ui(15f),
+                Location = new Point(0, buttonsY + 8),
+                Size = new Size(280, 58),
+            };
+            _btnLog.Click += (s, e) => ToggleLog();
+            _sheet.Controls.Add(_btnLog);
+
+            _log = new RichTextBox
+            {
+                Location = VictorySheet.ColumnsArea.Location,
+                Size = VictorySheet.ColumnsArea.Size,
+                ReadOnly = true,
+                ScrollBars = RichTextBoxScrollBars.Vertical,
+                BackColor = Color.FromArgb(14, 11, 8),
+                ForeColor = UITheme.COL_TEXT,
+                BorderStyle = BorderStyle.FixedSingle,
+                Visible = false,
+            };
+            _sheet.Controls.Add(_log);
 
             return pnl;
+        }
+
+        private void ToggleLog()
+        {
+            _log.Visible = !_log.Visible;
+            if (_log.Visible) _log.BringToFront();
+            _btnLog.Text = _log.Visible ? "Hide Combat Log" : "Show Combat Log";
         }
 
         public void Show(GameRun run, List<Spell> allSpells, Enemy enemy, LootResult loot, int levelBefore, int levelAfter, string combatLogRtf = "")
         {
             DebugLogger.Log();
-            UiFit.ClearAndDispose(_pnlContent);
+            if (levelAfter > levelBefore && AudioManager.IsInitialized)
+                AudioManager.Instance.PlayMusic(SoundRole.PlayerLevelUpSong);
 
-            int y = 0;
-            int panelWidth = _pnlContent.Width > 0 ? UiFit.DesignWidthOf(_pnlContent) - 20 : 1920;
+            _sheet.SetResult(run.Player, enemy.Name, loot, levelBefore, levelAfter, allSpells);
 
-            ScreenHelpers.Add(_pnlContent, $"{enemy.Name} has been defeated!", 0, y, panelWidth, 40,
-                new Font("Segoe UI", 18f, FontStyle.Bold), UITheme.COL_GOLD_LIGHT);
-            y += 48;
-
-            ScreenHelpers.Add(_pnlContent, $"XP gained:  +{loot.XPGained}", 0, y, panelWidth, 40,
-                new Font("Segoe UI", 16f), UITheme.COL_HP_GREEN);
-            y += 48;
-
-            ScreenHelpers.Add(_pnlContent, $"Gold gained:  +{loot.GoldGained}", 0, y, panelWidth, 40,
-                new Font("Segoe UI", 16f), UITheme.COL_GOLD);
-            y += 48;
-
-            bool atCap = run.Player.MaxLevel > 0 && run.Player.Level >= run.Player.MaxLevel;
-            string xpStr = atCap ? "MAX LEVEL" : $"{run.Player.XP}/{run.Player.XPToNextLevel} XP";
-            ScreenHelpers.Add(_pnlContent, $"Level: {run.Player.Level}  ({xpStr})", 0, y, panelWidth, 40,
-                new Font("Segoe UI", 16f), UITheme.COL_TEXT_DIM);
-            y += 48;
-
-            // ── LEVEL UP ──────────────────────────────────────────────────
-            if (levelAfter > levelBefore)
-            {
-                if (AudioManager.IsInitialized)
-                    AudioManager.Instance.PlayMusic(SoundRole.PlayerLevelUpSong);
-                int levelsGained = levelAfter - levelBefore;
-                y += 8;
-
-                ScreenHelpers.Add(_pnlContent,
-                    levelsGained == 1
-                        ? $"🎉  LEVEL UP!  You are now Level {levelAfter}!"
-                        : $"🎉  LEVEL UP x{levelsGained}!  You are now Level {levelAfter}!",
-                    0, y, panelWidth, 48,
-                    new Font("Segoe UI", 20f, FontStyle.Bold), UITheme.COL_GOLD);
-                y += 56;
-
-                ScreenHelpers.Add(_pnlContent,
-                    levelsGained == 1 ? "+1 Talent Point" : $"+{levelsGained} Talent Points",
-                    20, y, panelWidth - 20, 32,
-                    new Font("Segoe UI", 14f, FontStyle.Bold), UITheme.COL_GOLD_LIGHT);
-                y += 36;
-
-                var gt = run.Player.GrowthTemplate;
-                if (gt != null)
-                {
-                    ScreenHelpers.Add(_pnlContent, "Stat gains per level:", 20, y, panelWidth - 20, 32,
-                        new Font("Segoe UI", 13f, FontStyle.Bold), UITheme.COL_TEXT);
-                    y += 32;
-
-                    var statGains = new List<string>();
-                    if (gt.Hp > 0)          statGains.Add($"+{gt.Hp * levelsGained} HP");
-                    if (gt.Mana > 0)        statGains.Add($"+{gt.Mana * levelsGained} {run.Player.ResourceName}");
-                    if (gt.Armor > 0)       statGains.Add($"+{gt.Armor * levelsGained} Armor");
-                    if (gt.Strength > 0)    statGains.Add($"+{gt.Strength * levelsGained} Strength");
-                    if (gt.Intellect > 0)   statGains.Add($"+{gt.Intellect * levelsGained} Intellect");
-                    if (gt.Dexterity > 0)   statGains.Add($"+{gt.Dexterity * levelsGained} Dexterity");
-                    if (gt.Block > 0)       statGains.Add($"+{gt.Block * levelsGained} Block");
-                    if (gt.Haste > 0)       statGains.Add($"+{gt.Haste * levelsGained} Haste");
-                    if (gt.Dodge > 0)       statGains.Add($"+{gt.Dodge * levelsGained} Dodge Rating");
-                    if (gt.Crit > 0)        statGains.Add($"+{gt.Crit * levelsGained} Crit Rating");
-
-                    ScreenHelpers.Add(_pnlContent, string.Join("   ", statGains), 40, y, panelWidth - 40, 32,
-                        new Font("Segoe UI", 12f), UITheme.COL_HP_GREEN);
-                    y += 36;
-                }
-
-                if (allSpells != null)
-                {
-                    var newSpells = allSpells
-                        .Where(s => s.SpellClass == run.Player.ClassType
-                                 && s.UnlockLevel > levelBefore
-                                 && s.UnlockLevel <= levelAfter)
-                        .OrderBy(s => s.UnlockLevel)
-                        .ThenBy(s => s.SpellName)
-                        .ToList();
-
-                    if (newSpells.Count > 0)
-                    {
-                        ScreenHelpers.Add(_pnlContent, "Spells now available to purchase:", 20, y, panelWidth - 20, 32,
-                            new Font("Segoe UI", 13f, FontStyle.Bold), UITheme.COL_TEXT);
-                        y += 32;
-
-                        foreach (var spell in newSpells)
-                        {
-                            int cost = SaveSystem.GetSpellPurchaseCost(spell);
-                            ScreenHelpers.Add(_pnlContent,
-                                $"📖  {spell.SpellName}  (Lv {spell.UnlockLevel}) — {cost}g  [visit Spellbook to learn]",
-                                40, y, panelWidth - 40, 32,
-                                new Font("Segoe UI", 13f, FontStyle.Bold), UITheme.COL_GOLD);
-                            y += 36;
-                        }
-                    }
-                }
-                y += 8;
-            }
-
-            // ── LOOT ──────────────────────────────────────────────────────
-            if (loot.HasItems)
-            {
-                ScreenHelpers.Add(_pnlContent, "Items dropped:", 0, y, panelWidth, 40,
-                    new Font("Segoe UI", 16f, FontStyle.Bold), UITheme.COL_TEXT);
-                y += 48;
-
-                foreach (var item in loot.DroppedItems)
-                {
-                    var lbl = new Label
-                    {
-                        Text      = $"  ·  {item.ItemName}  [{item.Rarity}]  ({item.Slot})  Lv{item.LevelRequired}",
-                        Location  = new Point(0, y),
-                        Size      = new Size(panelWidth, 40),
-                        Font      = new Font("Segoe UI", 16f),
-                        ForeColor = UITheme.RarityColor(item.Rarity),
-                        BackColor = Color.Transparent,
-                        Cursor    = Cursors.Default,
-                        AutoSize  = false,
-                        TextAlign = ContentAlignment.MiddleLeft,
-                    };
-                    string tipText = ScreenHelpers.BuildItemTooltipText(item, run.Player);
-                    lbl.MouseEnter += (s, e) => { UIAudioHelper.PlayTooltipSound(); };
-                    _itemTooltip.SetToolTip(lbl, tipText);
-                    _itemTooltip.SetTitleColor(lbl, UITheme.RarityColor(item.Rarity));
-                    _pnlContent.Controls.Add(lbl);
-                    y += 48;
-                }
-            }
-            else
-            {
-                ScreenHelpers.Add(_pnlContent, "No items dropped.", 0, y, panelWidth, 40,
-                    new Font("Segoe UI", 14f, FontStyle.Italic), UITheme.COL_TEXT_DIM);
-                y += 48;
-            }
-
-            // ── COMBAT LOG TOGGLE ──────────────────────────────────────────
-            if (!string.IsNullOrEmpty(combatLogRtf))
-            {
-                y += 24;
-
-                var sepLog = new Panel
-                {
-                    Location  = new Point(0, y),
-                    Size      = new Size(panelWidth, 1),
-                    BackColor = UITheme.COL_BORDER,
-                };
-                _pnlContent.Controls.Add(sepLog);
-                y += 12;
-
-                var rtbCombatLog = new RichTextBox
-                {
-                    Location    = new Point(0, y + 44),
-                    Size        = new Size(panelWidth, 350),
-                    ReadOnly    = true,
-                    ScrollBars  = RichTextBoxScrollBars.Vertical,
-                    BackColor   = UITheme.COL_PANEL2,
-                    ForeColor   = UITheme.COL_TEXT,
-                    BorderStyle = BorderStyle.FixedSingle,
-                    Visible     = false,
-                };
-
-                var btnToggleLog = new MmoButton
-                {
-                    Text      = "▶  Show Combat Log",
-                    Location  = new Point(0, y),
-                    Size      = new Size(280, 36),
-                    Font      = new Font("Segoe UI", 11f),
-                    ForeColor = UITheme.COL_TEXT_DIM,
-                    BackColor = UITheme.COL_PANEL2,
-                    FlatStyle = FlatStyle.Flat,
-                    Cursor    = Cursors.Hand,
-                };
-                btnToggleLog.Click += (s, e) =>
-                {
-                    rtbCombatLog.Visible = !rtbCombatLog.Visible;
-                    btnToggleLog.Text = rtbCombatLog.Visible ? "▼  Hide Combat Log" : "▶  Show Combat Log";
-                };
-
-                _pnlContent.Controls.Add(btnToggleLog);
-                _pnlContent.Controls.Add(rtbCombatLog);
-
-                // Fill it in AFTER it is added. Adding it runs the font fixer; changing the font of a
-                // RichTextBox that already holds text crashed Windows with an access violation.
-                try { rtbCombatLog.Rtf = combatLogRtf; }
-                catch { rtbCombatLog.Text = "(Combat log unavailable)"; }
-            }
+            _log.Visible = false;
+            _btnLog.Text = "Show Combat Log";
+            _btnLog.Visible = !string.IsNullOrEmpty(combatLogRtf);
+            // The log box was added when the screen was built, so its font is already fixed; setting
+            // Rtf now is safe (changing the font of a RichTextBox that holds text crashed Windows).
+            try { _log.Rtf = string.IsNullOrEmpty(combatLogRtf) ? "" : combatLogRtf; }
+            catch { _log.Text = "(Combat log unavailable)"; }
         }
     }
 }
