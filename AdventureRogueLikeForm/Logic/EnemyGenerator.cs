@@ -282,6 +282,23 @@ namespace AdventureRogueLikeForm.Logic
         /// <summary>Chance to parry your melee attacks: 5% for melee fighters, like Classic mobs.</summary>
         public double ParryChance => Style == AttackStyle.Melee ? 0.05 : 0;
 
+        /// <summary>
+        /// What the enemy's 100-point resource bar is, from its class: casters use mana,
+        /// Warriors and Berserkers anger, Rogues, Assassins and Monks energy, Hunters and Archers focus.
+        /// </summary>
+        public ResourceType ResourceType => ResourceFor(Class);
+
+        /// <summary>The resource's name for the fight screen and log, e.g. "Mana".</summary>
+        public string ResourceName => ResourceType.ToString();
+
+        public static ResourceType ResourceFor(string? enemyClass) => enemyClass switch
+        {
+            "Warrior" or "Berserker"           => ResourceType.Anger,
+            "Rogue" or "Assassin" or "Monk"    => ResourceType.Energy,
+            "Hunter" or "Archer"               => ResourceType.Focus,
+            _                                  => ResourceType.Mana,
+        };
+
         /// <summary>Chance to block with a shield: 5% for Warriors and Paladins.</summary>
         public double BlockChance => Class is "Warrior" or "Paladin" ? 0.05 : 0;
 

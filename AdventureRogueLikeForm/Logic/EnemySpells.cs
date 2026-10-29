@@ -60,14 +60,16 @@ namespace AdventureRogueLikeForm.Logic
         /// <summary>Uses already-parsed data (handy for tests).</summary>
         public static void Use(EnemySpellFile file, IEnumerable<Spell>? playerSpells = null)
         {
-            _spells = new Dictionary<string, Spell>(StringComparer.OrdinalIgnoreCase);
+            // Built aside and swapped in at the end, so nothing reading the library ever sees it half-filled.
+            var spells = new Dictionary<string, Spell>(StringComparer.OrdinalIgnoreCase);
 
             // Enemies can also borrow a player spell by name. Their own spells win.
             if (playerSpells != null)
                 foreach (var spell in playerSpells.Where(s => !string.IsNullOrWhiteSpace(s.SpellName)))
-                    _spells.TryAdd(spell.SpellName, spell);
+                    spells.TryAdd(spell.SpellName, spell);
             foreach (var spell in file.Spells.Where(s => !string.IsNullOrWhiteSpace(s.SpellName)))
-                _spells[spell.SpellName] = spell;
+                spells[spell.SpellName] = spell;
+            _spells = spells;
 
             _types = new Dictionary<string, List<string>>(file.Types, StringComparer.OrdinalIgnoreCase);
             _classes = new Dictionary<string, List<string>>(file.Classes, StringComparer.OrdinalIgnoreCase);
@@ -80,20 +82,23 @@ namespace AdventureRogueLikeForm.Logic
             => _spells.TryGetValue(name, out var spell) ? spell : null;
 
         /// <summary>
-        /// Gives the enemy its spells: prefix spells first (they are the special ones),
-        /// then creature-type spells, then class spells, with no repeats.
+        /// Gives the enemy its spells. Its first class spell always comes first, so a Shaman always
+        /// has a Shaman move and the name on the map means something. Then prefix spells (the special
+        /// ones), then creature-type spells, then the rest of its class spells, with no repeats.
         /// </summary>
         public static void Apply(Enemy enemy, string type, params string?[] modifiers)
         {
             var names = new List<string>();
+            _classes.TryGetValue(enemy.Class, out var classSpells);
+            classSpells ??= new List<string>();
 
+            names.AddRange(classSpells.Take(1));
             foreach (var mod in modifiers)
                 if (mod != null && _modifiers.TryGetValue(mod, out var modSpells))
                     names.AddRange(modSpells);
             if (_types.TryGetValue(type, out var typeSpells))
                 names.AddRange(typeSpells);
-            if (_classes.TryGetValue(enemy.Class, out var classSpells))
-                names.AddRange(classSpells);
+            names.AddRange(classSpells.Skip(1));
 
             foreach (var name in names.Distinct(StringComparer.OrdinalIgnoreCase))
             {
@@ -102,6 +107,10 @@ namespace AdventureRogueLikeForm.Logic
                 if (spell != null) enemy.Spells.Add(spell);
             }
         }
+
+        /// <summary>The spell names an enemy class always draws from (empty if none).</summary>
+        public static IReadOnlyList<string> ClassKit(string enemyClass)
+            => _classes.TryGetValue(enemyClass, out var names) ? names : new List<string>();
 
         /// <summary>
         /// Gives a boss its move script. The boss uses the moves in order, round after round,

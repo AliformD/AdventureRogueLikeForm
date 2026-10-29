@@ -1,5 +1,5 @@
 {
-  "_readme": "Enemy spells use the same format as spells.json. A spell's attackPowerModifier or spellPowerModifier is multiplied by the enemy's Atk (1.0 = about a normal hit). manaCost is paid from the enemy's 100 point resource, which refills 20 per turn. Kits give creature types, enemy classes and name prefixes their spells. An enemy keeps at most 4: prefix spells first, then type, then class. Enemies may also use a spell from spells.json by name.",
+  "_readme": "Enemy spells use the same format as spells.json. A spell's attackPowerModifier or spellPowerModifier is multiplied by the enemy's Atk (1.0 = about a normal hit). manaCost is paid from the enemy's 100 point resource (mana for casters, anger for Warriors and Berserkers, energy for Rogues, Assassins and Monks, focus for Hunters and Archers), which starts full and refills 20 per turn. Kits give creature types, enemy classes and name prefixes their spells. An enemy keeps at most 4: its first class spell always, then prefix spells, then type, then the rest of its class spells. Enemies may also use a spell from spells.json by name.",
   "spells": [
     {
       "spellName": "Frostbolt",
@@ -443,6 +443,225 @@
       "isDamageOverTime": true,
       "dotDamageDuration": 3,
       "dotDamageSPModifier": 0.3
+    },
+    {
+      "spellName": "Thunder Clap",
+      "ClassType": "Enemy",
+      "spellType": "Crowd Control",
+      "spellRange": "Melee",
+      "school": "Physical",
+      "description": "Slams the ground. The shockwave slows you.",
+      "cooldown": 4,
+      "manaCost": 20,
+      "attackPowerModifier": 0.7,
+      "crowdControlEffect": "Slow",
+      "crowdControlDuration": 2
+    },
+    {
+      "spellName": "Cleave",
+      "ClassType": "Enemy",
+      "spellType": "Damage",
+      "spellRange": "Melee",
+      "school": "Physical",
+      "description": "A wide, heavy swing.",
+      "cooldown": 2,
+      "manaCost": 15,
+      "attackPowerModifier": 1.1
+    },
+    {
+      "spellName": "Bloodthirst",
+      "ClassType": "Enemy",
+      "spellType": "Damage",
+      "spellRange": "Melee",
+      "school": "Physical",
+      "description": "A savage blow fuelled by rage.",
+      "cooldown": 3,
+      "manaCost": 25,
+      "attackPowerModifier": 1.3
+    },
+    {
+      "spellName": "Whirlwind",
+      "ClassType": "Enemy",
+      "spellType": "Damage",
+      "spellRange": "Melee",
+      "school": "Physical",
+      "description": "Spins with weapons out.",
+      "cooldown": 4,
+      "manaCost": 25,
+      "attackPowerModifier": 1.25
+    },
+    {
+      "spellName": "Earth Shock",
+      "ClassType": "Enemy",
+      "spellType": "Damage",
+      "spellRange": "Ranged",
+      "school": "Nature",
+      "description": "A jolt of earth.",
+      "cooldown": 3,
+      "manaCost": 20,
+      "spellPowerModifier": 0.9
+    },
+    {
+      "spellName": "Healing Wave",
+      "ClassType": "Enemy",
+      "spellType": "Heal",
+      "spellRange": "Ranged",
+      "school": "Nature",
+      "description": "A wave of water heals it for 20% of its health.",
+      "cooldown": 5,
+      "manaCost": 30,
+      "healPercentMaxHp": 20,
+      "isSelfCast": true
+    },
+    {
+      "spellName": "Holy Fire",
+      "ClassType": "Enemy",
+      "spellType": "Damage",
+      "spellRange": "Ranged",
+      "school": "Holy",
+      "description": "Holy flames that keep burning.",
+      "cooldown": 3,
+      "manaCost": 25,
+      "spellPowerModifier": 0.7,
+      "isDamageOverTime": true,
+      "dotDamageDuration": 3,
+      "dotDamageSPModifier": 0.3
+    },
+    {
+      "spellName": "Moonfire",
+      "ClassType": "Enemy",
+      "spellType": "Damage",
+      "spellRange": "Ranged",
+      "school": "Arcane",
+      "description": "A beam of moonlight that keeps burning.",
+      "cooldown": 3,
+      "manaCost": 15,
+      "spellPowerModifier": 0.5,
+      "isDamageOverTime": true,
+      "dotDamageDuration": 3,
+      "dotDamageSPModifier": 0.3
+    },
+    {
+      "spellName": "Wrath",
+      "ClassType": "Enemy",
+      "spellType": "Damage",
+      "spellRange": "Ranged",
+      "school": "Nature",
+      "description": "A bolt of nature's fury.",
+      "cooldown": 0,
+      "manaCost": 20,
+      "spellPowerModifier": 1.0
+    },
+    {
+      "spellName": "Multi-Shot",
+      "ClassType": "Enemy",
+      "spellType": "Damage",
+      "spellRange": "Ranged",
+      "school": "Physical",
+      "description": "Fires several arrows at once.",
+      "cooldown": 3,
+      "manaCost": 20,
+      "attackPowerModifier": 1.2
+    },
+    {
+      "spellName": "Serpent Sting",
+      "ClassType": "Enemy",
+      "spellType": "Damage",
+      "spellRange": "Ranged",
+      "school": "Nature",
+      "description": "A poisoned arrow.",
+      "cooldown": 3,
+      "manaCost": 15,
+      "attackPowerModifier": 0.4,
+      "isDamageOverTime": true,
+      "dotDamageDuration": 3,
+      "dotDamageAPModifier": 0.3
+    },
+    {
+      "spellName": "Gouge",
+      "ClassType": "Enemy",
+      "spellType": "Crowd Control",
+      "spellRange": "Melee",
+      "school": "Physical",
+      "description": "A dirty jab to the eyes. Damage wakes you.",
+      "cooldown": 8,
+      "manaCost": 30,
+      "attackPowerModifier": 0.4,
+      "crowdControlEffect": "Incapacitate",
+      "crowdControlDuration": 2
+    },
+    {
+      "spellName": "Backstab",
+      "ClassType": "Enemy",
+      "spellType": "Damage",
+      "spellRange": "Melee",
+      "school": "Physical",
+      "description": "A knife in the back.",
+      "cooldown": 3,
+      "manaCost": 30,
+      "attackPowerModifier": 1.3
+    },
+    {
+      "spellName": "Deadly Poison",
+      "ClassType": "Enemy",
+      "spellType": "Damage",
+      "spellRange": "Melee",
+      "school": "Nature",
+      "description": "A poisoned blade.",
+      "cooldown": 3,
+      "manaCost": 20,
+      "attackPowerModifier": 0.5,
+      "isDamageOverTime": true,
+      "dotDamageDuration": 3,
+      "dotDamageAPModifier": 0.3
+    },
+    {
+      "spellName": "Jab",
+      "ClassType": "Enemy",
+      "spellType": "Damage",
+      "spellRange": "Melee",
+      "school": "Physical",
+      "description": "A quick, sharp punch.",
+      "cooldown": 0,
+      "manaCost": 15,
+      "attackPowerModifier": 1.05
+    },
+    {
+      "spellName": "Flying Kick",
+      "ClassType": "Enemy",
+      "spellType": "Crowd Control",
+      "spellRange": "Melee",
+      "school": "Physical",
+      "description": "Leaps in with a kick that leaves you limping.",
+      "cooldown": 5,
+      "manaCost": 30,
+      "attackPowerModifier": 0.8,
+      "crowdControlEffect": "Slow",
+      "crowdControlDuration": 2
+    },
+    {
+      "spellName": "Holy Strike",
+      "ClassType": "Enemy",
+      "spellType": "Damage",
+      "spellRange": "Melee",
+      "school": "Holy",
+      "description": "A weapon blow charged with light.",
+      "cooldown": 0,
+      "manaCost": 15,
+      "attackPowerModifier": 1.05
+    },
+    {
+      "spellName": "Hammer Throw",
+      "ClassType": "Enemy",
+      "spellType": "Crowd Control",
+      "spellRange": "Ranged",
+      "school": "Holy",
+      "description": "Hurls a glowing hammer that stuns you.",
+      "cooldown": 8,
+      "manaCost": 25,
+      "attackPowerModifier": 0.6,
+      "crowdControlEffect": "Stun",
+      "crowdControlDuration": 1
     }
   ],
   "types": {
@@ -623,44 +842,71 @@
     ]
   },
   "classes": {
-    "Mage": [
-      "Frostbolt"
+    "Warrior": [
+      "Cleave",
+      "Thunder Clap"
+    ],
+    "Berserker": [
+      "Bloodthirst",
+      "Whirlwind",
+      "Rend"
     ],
     "Shaman": [
-      "Lightning Strike"
+      "Lightning Strike",
+      "Earth Shock",
+      "Healing Wave"
+    ],
+    "Mage": [
+      "Frostbolt",
+      "Fireball",
+      "Frost Nova"
     ],
     "Cleric": [
       "Smite",
+      "Holy Fire",
       "Self Heal"
     ],
     "Necromancer": [
       "Shadow Bolt",
+      "Death Coil",
       "Weakening Curse"
     ],
     "Druid": [
+      "Wrath",
+      "Moonfire",
       "Entangling Roots"
     ],
     "Sorcerer": [
-      "Arcane Missiles"
+      "Arcane Missiles",
+      "Void Bolt",
+      "Fireball"
     ],
     "Archer": [
+      "Multi-Shot",
       "Hidden Trap"
     ],
     "Hunter": [
-      "Poison Spit",
+      "Serpent Sting",
+      "Multi-Shot",
       "Hidden Trap"
     ],
     "Rogue": [
+      "Backstab",
+      "Gouge",
       "Cheap Shot"
     ],
     "Assassin": [
-      "Rend",
+      "Deadly Poison",
+      "Backstab",
       "Cheap Shot"
     ],
-    "Berserker": [
-      "Rend"
+    "Monk": [
+      "Jab",
+      "Flying Kick"
     ],
     "Paladin": [
+      "Holy Strike",
+      "Hammer Throw",
       "Self Heal"
     ]
   },

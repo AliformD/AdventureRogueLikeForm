@@ -7,6 +7,7 @@ namespace AdventureRogueLikeForm.Tests;
 /// Tests for Phase 3B: enemies cast spells from their kit, chosen by a simple
 /// priority list (heal, control, DoT, strongest damage).
 /// </summary>
+[Collection("Enemy spell library")]   // these tests swap the shared spell library, so never run them alongside 8D's
 public class Phase3BEnemySpellTests
 {
     /// <summary>A Random that always rolls the same value, so tests are predictable.</summary>
@@ -252,14 +253,15 @@ public class Phase3BEnemySpellTests
     };
 
     [Fact]
-    public void Kit_PutsPrefixFirst_ThenType_ThenClass_WithoutRepeats()
+    public void Kit_PutsFirstClassSpell_ThenPrefix_ThenType_ThenRestOfClass_WithoutRepeats()
     {
         EnemySpellLibrary.Use(SmallFile());
         var enemy = new Enemy("Healing Naga Mage", "Mage", "Naga", 100, 20, 10, 10, false);
 
         EnemySpellLibrary.Apply(enemy, "Naga", "Healing", null);
 
-        Assert.Equal(new[] { "A", "B", "C", "D" }, enemy.Spells.Select(s => s.SpellName).ToArray());   // capped at 4, C only once
+        // Phase 8D: the first class spell always comes first, so the enemy's class always shows.
+        Assert.Equal(new[] { "C", "A", "B", "D" }, enemy.Spells.Select(s => s.SpellName).ToArray());   // capped at 4, C only once
     }
 
     [Fact]
@@ -304,7 +306,8 @@ public class Phase3BEnemySpellTests
 
         var healer = new Enemy("Healing Wolf Warrior", "Warrior", "Wolf", 100, 20, 10, 10, false);
         EnemySpellLibrary.Apply(healer, "Wolf", "Healing", null);
-        Assert.Equal("Self Heal", healer.Spells[0].SpellName);
+        Assert.Equal("Cleave", healer.Spells[0].SpellName);      // its Warrior move first (Phase 8D)
+        Assert.Equal("Self Heal", healer.Spells[1].SpellName);   // then the Healing prefix
         Assert.Contains(healer.Spells, s => s.SpellName == "Rend");
     }
 
