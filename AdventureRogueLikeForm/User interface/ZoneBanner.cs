@@ -94,9 +94,14 @@ namespace AdventureRogueLikeForm
             DrawShadowText(g, biome.Description, DescFont, Color.FromArgb(205, 196, 172), new Rectangle(50, h - 64, w - 460, DescFont.Height + 4),
                 TextFormatFlags.Left | TextFormatFlags.EndEllipsis);
 
-            // Tracker: kills towards camp, then world bosses beaten.
+            // Tracker: how far along the map you are, then world bosses beaten.
             int right = w - 40;
-            PipRow(g, "Kills to camp", Math.Min(3, _run.KillCounter), right, h - 118, 30, null);
+            var map = _run.Map;
+            string progress = map == null || map.BiomeIndex != _run.CurrentBiomeIndex ? "Not started"
+                            : map.AtBossGate ? "At the boss"
+                            : $"Stop {map.Visited.Count} of {map.Steps}";
+            DrawShadowText(g, $"Map:  {progress}", PipFont, Cream, new Rectangle(right - 360, h - 118, 360, 30),
+                TextFormatFlags.Right | TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine);
             PipRow(g, "World bosses", Math.Min(3, _run.WorldBossesDefeated), right, h - 70, 36, "skull");
         }
 

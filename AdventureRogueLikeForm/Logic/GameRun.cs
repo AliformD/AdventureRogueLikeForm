@@ -60,13 +60,23 @@ namespace AdventureRogueLikeForm.Logic
 
         public Biome CurrentBiome => ActiveBiomes[CurrentBiomeIndex];
 
-        /// <summary>Kills since the last Rest. Rest becomes available at >= 3.</summary>
+        /// <summary>Wins since the last rest. Resting at camp from town heals you once this reaches 3.</summary>
         public int KillCounter { get; set; }
 
         /// <summary>Total combat victories across the whole run.</summary>
         public int TotalKills { get; set; }
 
-        public bool CanRest => KillCounter >= 3;
+        /// <summary>Camp is always open (spells, talents, shop, crafting).</summary>
+        public bool CanRest => true;
+
+        /// <summary>How many wins between heals when you rest at camp from town.</summary>
+        public const int FightsPerCampHeal = 3;
+
+        /// <summary>
+        /// True when leaving camp from town will heal you (3 wins since your last rest).
+        /// Campfires on the map and starting a new map always heal.
+        /// </summary>
+        public bool CampHealReady => KillCounter >= FightsPerCampHeal;
 
         /// <summary>How many world bosses have been defeated (0–3). At 3 the final boss unlocks.</summary>
         public int WorldBossesDefeated { get; set; }

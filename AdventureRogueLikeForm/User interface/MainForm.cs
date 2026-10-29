@@ -76,6 +76,7 @@ namespace AdventureRogueLikeForm
         // Where Continue after a fight, leaving camp, or backing out of the boss screen goes (the map or the hub).
         private Panel? _postCombatReturn;
         private Panel? _restReturn;
+        private bool _restHeals;
         private Panel? _bossReturn;
 
         private int ScreenWidth => ClientSize.Width > 0 ? ClientSize.Width : 1920;
@@ -248,7 +249,14 @@ namespace AdventureRogueLikeForm
             _pnlMainMenu = _mainMenuScreen.Build(1920, 1080);
             _mainMenuScreen.OnAdventure += DoAdventure;
             _mainMenuScreen.OnRest += DoRest;
-            _mainMenuScreen.OnBoss += () => { _bossReturn = null; ShowBossIntro(); };
+            _mainMenuScreen.OnBoss += () =>
+            {
+                // The boss waits at the end of the map: walk a whole path first.
+                if (_run == null) return;
+                if (!_run.EnsureMap().AtBossGate) { ShowMap("Walk a whole path to reach the boss."); return; }
+                _bossReturn = null;
+                ShowBossIntro();
+            };
             _mainMenuScreen.OnStats += () =>
             {
                 _statsScreen.Show(_run);
@@ -460,9 +468,7 @@ namespace AdventureRogueLikeForm
             if (node.Type == MapNodeType.Campfire)
             {
                 map.MoveTo(node);
-                _restReturn = _pnlMap;
-                if (AudioManager.IsInitialized) AudioManager.Instance.PlaySound(SoundRole.EnterRestMenu);
-                ShowScreen(_pnlRest);
+                OpenCamp(_pnlMap, heals: true);
                 return;
             }
 
@@ -512,9 +518,7 @@ namespace AdventureRogueLikeForm
             DebugLogger.Log();
             if (_run == null || !_run.EnsureMap().AtBossGate) return;
             _run.NewMap();
-            _restReturn = _pnlMap;
-            if (AudioManager.IsInitialized) AudioManager.Instance.PlaySound(SoundRole.EnterRestMenu);
-            ShowScreen(_pnlRest);
+            OpenCamp(_pnlMap, heals: true);
         }
 
         private void AfterPostCombat()
@@ -580,11 +584,21 @@ namespace AdventureRogueLikeForm
             return false;
         }
 
+        /// <summary>The hub's camp button. Camp is always open; it heals only after 3 wins since your last rest.</summary>
         private void DoRest()
         {
             DebugLogger.Log();
-            if (_run == null || !_run.CanRest) return;
-            _restReturn = null;
+            if (_run == null) return;
+            OpenCamp(null, heals: _run.CampHealReady);
+        }
+
+        /// <summary>Opens camp. <paramref name="returnTo"/> = where Leave Camp goes (null = the hub).</summary>
+        private void OpenCamp(Panel? returnTo, bool heals)
+        {
+            if (_run == null) return;
+            _restReturn = returnTo;
+            _restHeals = heals;
+            _restScreen.Show(heals, Math.Max(0, GameRun.FightsPerCampHeal - _run.KillCounter));
             if (AudioManager.IsInitialized)
                 AudioManager.Instance.PlaySound(SoundRole.EnterRestMenu);
             ShowScreen(_pnlRest);
@@ -596,11 +610,14 @@ namespace AdventureRogueLikeForm
             if (_run == null) return;
             if (AudioManager.IsInitialized)
                 AudioManager.Instance.PlaySound(SoundRole.LeaveRestMenu);
-            _runFlowController.ExecuteRest(_run);
+            bool healed = _restHeals;
+            if (healed) _runFlowController.ExecuteRest(_run);
+            _restHeals = false;
             var back = _restReturn;
             _restReturn = null;
-            if (back == _pnlMap) { ShowMap("You rest by the fire and feel better."); return; }
+            if (back == _pnlMap) { ShowMap(healed ? "You rest by the fire and feel better." : null); return; }
             _mainMenuScreen.Refresh(_run, _debugModeEnabled);
+            _mainMenuScreen.ShowEventMessage(healed ? "You rest at camp and feel better." : "");
             ShowScreen(_pnlMainMenu);
         }
 
@@ -759,7 +776,7 @@ namespace AdventureRogueLikeForm
                     e.Handled = true;
                     break;
                 case Keys.F2:
-                    ShowScreen(_pnlRest);
+                    OpenCamp(null, heals: true);
                     e.Handled = true;
                     break;
                 case Keys.F3:
@@ -778,9 +795,10 @@ namespace AdventureRogueLikeForm
                     e.Handled = true;
                     break;
                 case Keys.F8:
-                    _run.KillCounter = 3;
-                    _mainMenuScreen.Refresh(_run, _debugModeEnabled);
-                    ShowScreen(_pnlMainMenu);
+                    // Dev: walk the map to the boss.
+                    var devMap = _run.EnsureMap();
+                    while (!devMap.AtBossGate) devMap.MoveTo(devMap.Reachable().First());
+                    ShowMap("Dev: walked to the boss.");
                     e.Handled = true;
                     break;
             }
