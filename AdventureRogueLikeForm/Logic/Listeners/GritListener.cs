@@ -40,6 +40,7 @@ namespace AdventureRogueLikeForm.Logic.Listeners
             // Apply the absorbed damage as a DoT over DotTurns
             int dotPerTurn = System.Math.Max(1, absorbed / DotTurns);
             var dotEffect = new ActiveEffect("Grit (DoT)", "dot", dotPerTurn, DotTurns, isBuff: false);
+            dotEffect.CanCrit = false;   // it's your own delayed damage, not an attack
             engine.ApplyOrRefreshEffect(engine.PlayerEffects, dotEffect, engine.GritPendingLog);
 
             engine.GritPendingLog.Add(new LogEntry(

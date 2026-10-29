@@ -206,6 +206,9 @@ namespace AdventureRogueLikeForm.Logic
         /// </summary>
         public bool SkipNextTick;
 
+        /// <summary>False for damage over time that isn't really an attack (Grit's delayed damage), so its ticks never crit.</summary>
+        public bool CanCrit = true;
+
         /// <summary>Debuffs like Brittle: when set, this effect only raises damage of that school.</summary>
         public SpellSchool? OnlySchool;
 
@@ -2017,6 +2020,14 @@ namespace AdventureRogueLikeForm.Logic
                         }
                     }
 
+                    // DoT and bleed ticks can crit (like modern WoW): your ticks use your
+                    // crit chance and crit damage, the enemy's ticks use its own.
+                    if (dot > 0 && fx.CanCrit && RollTickCrit(affectsPlayer, out double tickCritMult))
+                    {
+                        dot = (int)(dot * tickCritMult);
+                        stackInfo += " ★ CRITICAL!";
+                    }
+
                     if (DevMode)
                         log.Add(new LogEntry(
                             $"  [DBG] DoT tick '{fx.Name}': base {fx.Magnitude} + variance({variance:+#;-#;0}) × mult({tickEvt.DamageMultiplier:F2}) = {dot}",
@@ -2098,6 +2109,26 @@ namespace AdventureRogueLikeForm.Logic
             }
 
             return log;
+        }
+
+        /// <summary>
+        /// Crit roll for one damage-over-time tick. Ticks on the enemy use your crit chance and
+        /// crit damage; ticks on you use the enemy's (Bulwark Shield still stops enemy crits).
+        /// </summary>
+        private bool RollTickCrit(bool onPlayer, out double multiplier)
+        {
+            if (onPlayer)
+            {
+                multiplier = EnemyCritMultiplier;
+                bool bulwark = PlayerEffects.Any(e =>
+                    string.Equals(e.Name, "Bulwark Shield", StringComparison.OrdinalIgnoreCase) && e.TurnsLeft > 0);
+                return !bulwark && _rng.NextDouble() < Enemy.CritChance;
+            }
+
+            multiplier = _scaler.GetCritEffectMultiplier(Player.Level, Player.CritEffectRating);
+            double chance = _scaler.GetCritChance(Player.Level, Player.CritRating)
+                            + PlayerBuffTotal(e => e.CritModPercent) / 100.0;
+            return _rng.NextDouble() < chance;
         }
 
         /// <summary>Leech healing for a given amount of damage the player dealt.</summary>
