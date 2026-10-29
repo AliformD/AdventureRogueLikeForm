@@ -54,7 +54,7 @@ public class Phase7BCombatInfoTests
     {
         var stun = new ActiveEffect("Stun", "cc", 0, 2, false);
         Assert.Contains("can't act", CombatInfo.ExplainEffect(stun));
-        Assert.Contains("2 turns left", CombatInfo.ExplainEffect(stun));
+        Assert.Contains("2 rounds left", CombatInfo.ExplainEffect(stun));
 
         var dot = new ActiveEffect("Corruption DoT", "dot", 7, 3, false) { School = SpellSchool.Shadow };
         Assert.Contains("Deals 7 Shadow damage", CombatInfo.ExplainEffect(dot));

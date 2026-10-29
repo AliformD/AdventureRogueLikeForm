@@ -43,7 +43,7 @@ namespace AdventureRogueLikeForm.Logic.Listeners
             engine.ApplyOrRefreshEffect(engine.PlayerEffects, dotEffect, engine.GritPendingLog);
 
             engine.GritPendingLog.Add(new LogEntry(
-                $"  🛡 Grit absorbs {absorbed} damage! Taking {remaining} now, {dotPerTurn}/turn × {DotTurns}t.",
+                $"  🛡 Grit absorbs {absorbed} damage! Taking {remaining} now, {dotPerTurn}/round × {DotTurns} rounds.",
                 LogLevel.System));
 
             // Consume the Grit buff immediately (one-use reactive)

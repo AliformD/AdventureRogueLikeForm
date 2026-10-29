@@ -39,7 +39,7 @@ namespace AdventureRogueLikeForm.Logic
             var totem = new Totem(name, duration, effect, DefaultTotemHp);
             ActiveTotems.Add(totem);
 
-            log.Add(new LogEntry($"     → {name} placed! (HP: {totem.Hp}, Duration: {duration}t)", LogLevel.System));
+            log.Add(new LogEntry($"     → {name} placed! (HP: {totem.Hp}, Duration: {duration} rounds)", LogLevel.System));
             return totem;
         }
 

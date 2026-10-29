@@ -34,8 +34,8 @@ public class AuraInfoTests
     public void CcBanner_NamesTheControlAndTurnsLeft()
     {
         Assert.Null(AuraInfo.CcBanner(new[] { Fx("Corruption", "dot", 3) }));
-        Assert.Equal("STUNNED  ·  2 turns", AuraInfo.CcBanner(new[] { Fx("Stun", "cc", 2) }));
-        Assert.Equal("SILENCED  ·  1 turn", AuraInfo.CcBanner(new[] { Fx("Silence", "cc", 1) }));
+        Assert.Equal("STUNNED  ·  2 rounds", AuraInfo.CcBanner(new[] { Fx("Stun", "cc", 2) }));
+        Assert.Equal("SILENCED  ·  1 round", AuraInfo.CcBanner(new[] { Fx("Silence", "cc", 1) }));
     }
 
     [Fact]

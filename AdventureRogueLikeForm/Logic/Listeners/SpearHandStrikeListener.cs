@@ -38,7 +38,7 @@ namespace AdventureRogueLikeForm.Logic.Listeners
 
                     // Lock the interrupted spell for 10 turns
                     var spellLock = new ActiveEffect($"Spell Lock: {interruptedSpell.SpellName}", "debuff", 0, 10, isBuff: false);
-                    spellLock.Description = $"{interruptedSpell.SpellName} locked for 10 turns";
+                    spellLock.Description = $"{interruptedSpell.SpellName} locked for 10 rounds";
                     ctx.Engine.ApplyOrRefreshEffect(ctx.Engine.EnemyEffects, spellLock, ctx.Log);
 
                     // Gain up to 3 Chi stacks

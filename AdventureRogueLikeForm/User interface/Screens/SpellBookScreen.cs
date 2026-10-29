@@ -213,7 +213,7 @@ namespace AdventureRogueLikeForm.Screens
 
             row.Controls.Add(new Label
             {
-                Text = (isEquipped ? "✓ " : "  ") + spell.SpellName + $" (Lv {spell.UnlockLevel})" + dmg + heal + cc + $"  CD:{spell.Cooldown}t",
+                Text = (isEquipped ? "✓ " : "  ") + spell.SpellName + $" (Lv {spell.UnlockLevel})" + dmg + heal + cc + $"  CD:{spell.Cooldown} rounds",
                 Location = new Point(4, 10),
                 Size = new Size(700, 30),
                 Font = new Font("Segoe UI", 12f),
@@ -259,7 +259,7 @@ namespace AdventureRogueLikeForm.Screens
 
             row.Controls.Add(new Label
             {
-                Text = $"  {spell.SpellName} (Lv {spell.UnlockLevel})" + dmg + heal + cc + $"  CD:{spell.Cooldown}t  — {cost}g",
+                Text = $"  {spell.SpellName} (Lv {spell.UnlockLevel})" + dmg + heal + cc + $"  CD:{spell.Cooldown} rounds  — {cost}g",
                 Location = new Point(4, 10),
                 Size = new Size(700, 30),
                 Font = new Font("Segoe UI", 12f),

@@ -46,7 +46,7 @@ namespace AdventureRogueLikeForm.Logic.Listeners
                 var applied = ctx.Engine.ApplyOrRefreshEffect(ctx.Engine.EnemyEffects, stun, ctx.Log);
                 if (applied.TurnsLeft > 0)
                     ctx.Log.Add(new LogEntry(
-                        $"     → Lightning Bolt paralyzes {ctx.Target.Name} for 1 turn!", LogLevel.CC));
+                        $"     → Lightning Bolt paralyzes {ctx.Target.Name} for 1 round!", LogLevel.CC));
             }
         }
 

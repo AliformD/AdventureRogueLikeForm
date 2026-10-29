@@ -66,8 +66,8 @@ namespace AdventureRogueLikeForm.Logic.Listeners
             if (active == effect)
             {
                 string detail = effect.BurstDamage > 0
-                    ? $"{effect.BurstDamage} damage in {spell.DotDamageDuration}t"
-                    : $"{dotDmg}/turn × {spell.DotDamageDuration}t";
+                    ? $"{effect.BurstDamage} damage in {spell.DotDamageDuration} rounds"
+                    : $"{dotDmg}/round × {spell.DotDamageDuration} rounds";
                 ctx.Log.Add(new LogEntry(
                     $"     → {ctx.Target.Name} is afflicted with {spell.SpellName}! ({detail})",
                     LogLevel.CC));

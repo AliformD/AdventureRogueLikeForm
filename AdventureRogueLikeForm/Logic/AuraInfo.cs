@@ -63,7 +63,7 @@ namespace AdventureRogueLikeForm.Logic
             if (cc.Count == 0) return null;
             var words = cc.Select(fx => CcWord(CrowdControl.GetFamily(fx.Name))).Distinct();
             int turns = cc.Max(fx => fx.TurnsLeft);
-            return $"{string.Join(" + ", words)}  ·  {turns} turn{(turns == 1 ? "" : "s")}";
+            return $"{string.Join(" + ", words)}  ·  {turns} round{(turns == 1 ? "" : "s")}";
         }
 
         /// <summary>True when the crowd control makes you lose your turn (shown in a stronger colour).</summary>
