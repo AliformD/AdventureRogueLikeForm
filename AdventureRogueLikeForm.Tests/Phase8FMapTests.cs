@@ -138,6 +138,16 @@ public class Phase8FMapTests
     }
 
     [Fact]
+    public void StartingStops_AreNeverAboveYourLevel()
+    {
+        FightSimulator.LoadGameData();
+        var player = GameRun.CreatePlayerForClass("Rogue");
+        foreach (var map in ManyMaps(100, player.Level))
+            foreach (var start in map.Starts)
+                Assert.True(AdventureMap.EnemyAt(start, player, BiomeDefinitions.All[map.BiomeIndex]).Level <= player.Level);
+    }
+
+    [Fact]
     public void TreasureAndMystery_GiveSomething()
     {
         FightSimulator.LoadGameData();

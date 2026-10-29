@@ -102,11 +102,15 @@ namespace AdventureRogueLikeForm.Logic
         /// <summary>
         /// The enemy at a fight stop, made from the stop's own seed so it is the same each time you look.
         /// It is built for your level now, so it keeps up if you level up on the way.
+        /// The starting stops are an easy start: never above your level.
         /// </summary>
         public static Enemy EnemyAt(MapNode node, Character player, Biome biome)
         {
             var tier = node.Type == MapNodeType.Elite ? EnemyTier.Elite : EnemyTier.Normal;
-            return EnemyGenerator.GenerateEnemy(player.Level, player, biome, tier, new Random(node.Seed));
+            var enemy = EnemyGenerator.GenerateEnemy(player.Level, player, biome, tier, new Random(node.Seed));
+            for (int k = 1; node.Column == 0 && enemy.Level > player.Level && k <= 30; k++)
+                enemy = EnemyGenerator.GenerateEnemy(player.Level, player, biome, tier, new Random(node.Seed + k));
+            return enemy;
         }
     }
 
@@ -134,7 +138,7 @@ namespace AdventureRogueLikeForm.Logic
         public const int MinSteps = 8, MaxSteps = 12, MinStarts = 2, MaxStarts = 4;
 
         /// <summary>The most two full paths may differ in danger (see <see cref="Danger"/>); "roughly fair".</summary>
-        public const double MaxDangerSpread = 4.0;
+        public const double MaxDangerSpread = 5.0;
 
         /// <summary>The seed for a run's Nth map in a zone: from the run seed, so a shared seed gives the same maps.</summary>
         public static int SeedFor(string runSeed, int biomeIndex, int number)
@@ -304,7 +308,7 @@ namespace AdventureRogueLikeForm.Logic
         public static double Danger(MapNodeType type) => type switch
         {
             MapNodeType.Fight => 2,
-            MapNodeType.Elite => 5,
+            MapNodeType.Elite => 4,
             MapNodeType.Mystery => 1,
             MapNodeType.Treasure => -1,
             MapNodeType.Campfire => -2,
