@@ -192,9 +192,9 @@ namespace AdventureRogueLikeForm.Logic
             if (!spell.CanSpellMiss) numbers.Add("Can't miss");
             sb.AppendLine(string.Join("  ·  ", numbers));
 
-            if ((spell.Damage ?? 0) > 0) sb.AppendLine($"Base damage {spell.Damage}");
+            if ((spell.Damage ?? 0) > 0) sb.AppendLine($"Base damage {spell.Damage}{DirectScaling(spell)}");
             if ((spell.DotDamage ?? 0) > 0 && (spell.DotDamageDuration ?? 0) > 0)
-                sb.AppendLine($"Damage over time: {spell.DotDamage} per round for {spell.DotDamageDuration} rounds");
+                sb.AppendLine($"Damage over time: {spell.DotDamage}{DotScaling(spell)} per round for {spell.DotDamageDuration} rounds");
             if ((spell.HealAmount ?? 0) > 0) sb.AppendLine($"Heals {spell.HealAmount}");
             if (!string.IsNullOrEmpty(spell.CrowdControlEffect))
                 sb.AppendLine($"Control: {spell.CrowdControlEffect}" + (spell.CrowdControlDuration > 0 ? $" for {spell.CrowdControlDuration} rounds" : ""));
@@ -205,6 +205,30 @@ namespace AdventureRogueLikeForm.Logic
                 sb.AppendLine(spell.Description);
             }
             return sb.ToString().TrimEnd();
+        }
+
+        /// <summary>
+        /// How much of your Attack Power or Spell Power a hit adds (its coefficient),
+        /// e.g. " + 90% of Spell Power". Same rules as the combat engine.
+        /// </summary>
+        public static string DirectScaling(Spell spell)
+        {
+            bool physical = spell.SpellRange == "Melee" || spell.School == SpellSchool.Physical;
+            var parts = new List<string>();
+            float ap = spell.AttackPowerModifier ?? (physical ? spell.ScalingModifier : 0f);
+            float sp = spell.SpellPowerModifier ?? (!physical ? spell.ScalingModifier : 0f);
+            if (ap > 0) parts.Add($"{ap * 100:0}% of Attack Power");
+            if (sp > 0) parts.Add($"{sp * 100:0}% of Spell Power");
+            return parts.Count == 0 ? "" : " + " + string.Join(" + ", parts);
+        }
+
+        /// <summary>The coefficient each damage-over-time tick gets, e.g. " + 10% of Spell Power".</summary>
+        public static string DotScaling(Spell spell)
+        {
+            var parts = new List<string>();
+            if ((spell.DotDamageAPModifier ?? 0) > 0) parts.Add($"{spell.DotDamageAPModifier * 100:0}% of Attack Power");
+            if ((spell.DotDamageSPModifier ?? 0) > 0) parts.Add($"{spell.DotDamageSPModifier * 100:0}% of Spell Power");
+            return parts.Count == 0 ? "" : " + " + string.Join(" + ", parts);
         }
 
         // ── Turn order ──────────────────────────────────────────────────
