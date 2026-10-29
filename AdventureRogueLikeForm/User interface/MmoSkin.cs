@@ -312,9 +312,13 @@ namespace AdventureRogueLikeForm
             }
 
             g.SmoothingMode = SmoothingMode.None;
+            // Red and slate buttons stand on a small shadow and sink into it when pressed, so the text
+            // is centred on the raised face and moves down with it.
+            bool plate = Style is MmoButtonStyle.Red or MmoButtonStyle.Slate;
+            int lift = plate ? Lift(r) : 0;
             var textRect = new Rectangle(r.X + Padding.Left + 8, r.Y + Padding.Top + 3,
-                                         r.Width - Padding.Horizontal - 16, r.Height - Padding.Vertical - 6);
-            if (_down) textRect.Offset(1, 1);
+                                         r.Width - Padding.Horizontal - 16, r.Height - lift - Padding.Vertical - 6);
+            if (_down) textRect.Offset(plate ? 0 : 1, plate ? lift : 1);
             // Windows only centres single lines up and down, so centre wrapped text by hand.
             var flags = Flags(TextAlign);
             if ((flags & TextFormatFlags.VerticalCenter) != 0)
@@ -348,35 +352,101 @@ namespace AdventureRogueLikeForm
             }
         }
 
-        /// <summary>Red or slate plate: black outline, thin bronze rim, black line, glossy face.</summary>
+        /// <summary>How far a red or slate button stands up from its shadow (and sinks when pressed), in real pixels.</summary>
+        private static int Lift(Rectangle r) => Math.Clamp((int)Math.Round(r.Height / 16f), 2, (int)Math.Ceiling(4 * UiFit.Scale));
+
+        /// <summary>
+        /// Red or slate plate, like an old WoW push button: it stands on a dark shadow, has a gold metal
+        /// border that is lit at the top and dark at the bottom, and a glossy face. When pressed it sinks
+        /// into the shadow, the border's light flips to the bottom and the top of the face falls into shade.
+        /// </summary>
         private void PaintPlate(Graphics g, Rectangle r, bool lit, bool red)
         {
-            float radius = Math.Min(6, r.Height / 5f);
-            var o = new RectangleF(r.X, r.Y, r.Width - 1, r.Height - 1);
-            using (var ink = new SolidBrush(MmoSkin.Ink)) { using var p = MmoSkin.Rounded(o, radius); g.FillPath(ink, p); }
-            using (var rim = new SolidBrush(lit ? MmoSkin.RimLit : MmoSkin.Rim)) { using var p = MmoSkin.Rounded(RectangleF.Inflate(o, -1, -1), radius - .5f); g.FillPath(rim, p); }
-            using (var ink = new SolidBrush(MmoSkin.Ink)) { using var p = MmoSkin.Rounded(RectangleF.Inflate(o, -2.2f, -2.2f), radius - 1); g.FillPath(ink, p); }
+            float s = Math.Max(1f, UiFit.Scale);
+            int lift = Lift(r);
+            float radius = Math.Min(5 * s, r.Height / 5f);
+            float bevel = Math.Clamp(r.Height / 12f, 2.5f, 5f * s);
 
-            var face = RectangleF.Inflate(o, -3.2f, -3.2f);
+            // The shadow it stands on, then the button itself (lifted, or pushed down into the shadow).
+            var shadowRect = new RectangleF(r.X + 1, r.Y + lift, r.Width - 2, r.Height - lift - 1);
+            if (!_down)
+                using (var shadow = new SolidBrush(Color.FromArgb(170, 0, 0, 0))) { using var p = MmoSkin.Rounded(shadowRect, radius); g.FillPath(shadow, p); }
+            var o = new RectangleF(r.X, r.Y + (_down ? lift : 0), r.Width - 1, r.Height - 1 - lift);
+
+            using (var ink = new SolidBrush(MmoSkin.Ink)) { using var p = MmoSkin.Rounded(o, radius); g.FillPath(ink, p); }
+
+            // Gold metal border: bright on top, dark underneath. Pressed flips it, so it looks pushed in.
+            var rimRect = RectangleF.Inflate(o, -1, -1);
+            Color rimTop = !Enabled ? Color.FromArgb(120, 112, 96) : lit ? MmoSkin.GoldHi : Color.FromArgb(236, 204, 128);
+            Color rimMid = !Enabled ? Color.FromArgb(82, 76, 66) : lit ? MmoSkin.Gold : Color.FromArgb(170, 128, 52);
+            Color rimLow = !Enabled ? Color.FromArgb(40, 37, 33) : Color.FromArgb(74, 48, 14);
+            var rimColors = _down ? new[] { rimLow, rimMid, rimTop } : new[] { rimTop, rimMid, rimLow };
+            using (var rim = new LinearGradientBrush(new RectangleF(rimRect.X, rimRect.Y - 1, rimRect.Width, rimRect.Height + 2), rimColors[0], rimColors[2], 90f)
+            { InterpolationColors = new ColorBlend { Colors = rimColors, Positions = new[] { 0f, .5f, 1f } } })
+            using (var p = MmoSkin.Rounded(rimRect, radius - .5f))
+                g.FillPath(rim, p);
+            // A bright line along the top of the border (or the bottom when pressed) catches the light.
+            using (var glint = new Pen(Color.FromArgb(Enabled ? 150 : 50, 255, 248, 214), 1))
+            {
+                float gy = _down ? rimRect.Bottom - 1.2f : rimRect.Y + .8f;
+                g.DrawLine(glint, rimRect.X + radius, gy, rimRect.Right - radius, gy);
+            }
+
+            var faceOuter = RectangleF.Inflate(rimRect, -bevel, -bevel);
+            using (var ink = new SolidBrush(MmoSkin.Ink)) { using var p = MmoSkin.Rounded(RectangleF.Inflate(faceOuter, 1, 1), Math.Max(1, radius - bevel / 2)); g.FillPath(ink, p); }
+
+            var face = faceOuter;
+            float faceRadius = Math.Max(1, radius - bevel / 2 - 1);
             Color[] colors = red
-                ? new[] { Color.FromArgb(226, 58, 38), Color.FromArgb(156, 20, 12), Color.FromArgb(122, 14, 8), Color.FromArgb(90, 8, 5) }
-                : new[] { Color.FromArgb(88, 82, 74), Color.FromArgb(58, 53, 48), Color.FromArgb(42, 38, 34), Color.FromArgb(26, 23, 20) };
+                ? new[] { Color.FromArgb(232, 66, 42), Color.FromArgb(164, 22, 13), Color.FromArgb(124, 14, 8), Color.FromArgb(84, 7, 4) }
+                : new[] { Color.FromArgb(96, 89, 80), Color.FromArgb(62, 57, 51), Color.FromArgb(44, 40, 36), Color.FromArgb(24, 21, 18) };
             if (!Enabled) colors = new[] { Color.FromArgb(70, 66, 60), Color.FromArgb(48, 45, 41), Color.FromArgb(38, 35, 32), Color.FromArgb(24, 22, 20) };
-            float boost = _down ? .8f : lit ? 1.18f : 1f;
+            float boost = _down ? .72f : lit ? 1.2f : 1f;
             for (int i = 0; i < colors.Length; i++) colors[i] = MmoSkin.Scale(colors[i], boost);
             using (var body = new LinearGradientBrush(new RectangleF(face.X, face.Y - 1, face.Width, face.Height + 2), colors[0], colors[3], 90f)
             { InterpolationColors = new ColorBlend { Colors = colors, Positions = new[] { 0f, .46f, .54f, 1f } } })
-            using (var p = MmoSkin.Rounded(face, radius - 1.5f))
+            using (var p = MmoSkin.Rounded(face, faceRadius))
                 g.FillPath(body, p);
+            if (r.Height >= 40 * s && bevel >= 3.5f) DrawStuds(g, rimRect, bevel);
 
-            // Gloss across the top half, and a soft highlight line along the top edge.
-            var glossRect = new RectangleF(face.X + 3, face.Y + 1.5f, face.Width - 6, face.Height * .42f);
-            if (glossRect.Height > 1 && !_down)
-                using (var gloss = new LinearGradientBrush(new RectangleF(glossRect.X, glossRect.Y - 1, glossRect.Width, glossRect.Height + 2), Color.FromArgb(red ? 70 : 40, 255, 255, 255), Color.FromArgb(0, 255, 255, 255), 90f))
-                using (var p = MmoSkin.Rounded(glossRect, radius - 2))
+            if (_down)
+            {
+                // Pressed: the top of the face is in the border's shadow.
+                var shade = new RectangleF(face.X, face.Y, face.Width, Math.Max(2, face.Height * .38f));
+                using var inner = new LinearGradientBrush(new RectangleF(shade.X, shade.Y - 1, shade.Width, shade.Height + 2), Color.FromArgb(150, 0, 0, 0), Color.FromArgb(0, 0, 0, 0), 90f);
+                using var p = MmoSkin.Rounded(face, faceRadius);
+                var clip = g.Clip;
+                g.SetClip(p);
+                g.FillRectangle(inner, shade);
+                g.Clip = clip;
+                return;
+            }
+
+            // Raised: gloss across the top half, a soft highlight line on top and a dark line at the bottom.
+            var glossRect = new RectangleF(face.X + 2 * s, face.Y + 1.5f, face.Width - 4 * s, face.Height * .42f);
+            if (glossRect.Height > 1 && glossRect.Width > 1)
+                using (var gloss = new LinearGradientBrush(new RectangleF(glossRect.X, glossRect.Y - 1, glossRect.Width, glossRect.Height + 2), Color.FromArgb(red ? 80 : 45, 255, 255, 255), Color.FromArgb(0, 255, 255, 255), 90f))
+                using (var p = MmoSkin.Rounded(glossRect, Math.Max(1, faceRadius - 1)))
                     g.FillPath(gloss, p);
-            using (var line = new Pen(Color.FromArgb(red ? 110 : 50, 255, 170, 140), 1))
-                g.DrawLine(line, face.X + radius, face.Y + .8f, face.Right - radius, face.Y + .8f);
+            using (var line = new Pen(Color.FromArgb(red ? 130 : 60, 255, 186, 150), 1))
+                g.DrawLine(line, face.X + faceRadius, face.Y + .8f, face.Right - faceRadius, face.Y + .8f);
+            using (var dark = new Pen(Color.FromArgb(120, 0, 0, 0), 1))
+                g.DrawLine(dark, face.X + faceRadius, face.Bottom - 1.2f, face.Right - faceRadius, face.Bottom - 1.2f);
+        }
+
+        /// <summary>Small gold studs in the corners of the border on bigger buttons, so they read less like plain boxes.</summary>
+        private void DrawStuds(Graphics g, RectangleF rim, float bevel)
+        {
+            float stud = bevel * .6f, inset = bevel / 2 + 1.5f;
+            foreach (var (cx, cy) in new[] { (rim.X + inset, rim.Y + inset), (rim.Right - inset, rim.Y + inset),
+                                             (rim.X + inset, rim.Bottom - inset), (rim.Right - inset, rim.Bottom - inset) })
+            {
+                var dot = new RectangleF(cx - stud, cy - stud, stud * 2, stud * 2);
+                using (var b = new LinearGradientBrush(RectangleF.Inflate(dot, 1, 1), Enabled ? MmoSkin.GoldHi : Color.FromArgb(150, 140, 120), Enabled ? MmoSkin.GoldLo : Color.FromArgb(50, 46, 40), 60f))
+                    g.FillEllipse(b, dot);
+                using var edge = new Pen(Color.FromArgb(200, MmoSkin.Ink), 1);
+                g.DrawEllipse(edge, dot);
+            }
         }
 
         /// <summary>A big menu card: stone face, metal edge, and a warm glow inside when hovered.</summary>
@@ -394,6 +464,9 @@ namespace AdventureRogueLikeForm
                 if (lit)
                     using (var glow = new PathGradientBrush(p) { CenterColor = Color.FromArgb(0, 255, 200, 90), SurroundColors = new[] { Color.FromArgb(60, 255, 190, 70) }, FocusScales = new PointF(.75f, .55f) })
                         g.FillRectangle(glow, r);
+                if (_down)
+                    using (var inner = new LinearGradientBrush(new Rectangle(r.X, r.Y - 1, r.Width, r.Height / 3 + 2), Color.FromArgb(140, 0, 0, 0), Color.FromArgb(0, 0, 0, 0), 90f))
+                        g.FillRectangle(inner, r.X, r.Y, r.Width, r.Height / 3);
                 if (!Enabled)
                     using (var veil = new SolidBrush(Color.FromArgb(120, 0, 0, 0))) g.FillRectangle(veil, r);
                 g.Clip = clip;
@@ -407,7 +480,9 @@ namespace AdventureRogueLikeForm
             float radius = 5;
             var o = new RectangleF(r.X, r.Y, r.Width - 1, r.Height - 1);
             using (var ink = new SolidBrush(MmoSkin.Ink)) { using var p = MmoSkin.Rounded(o, radius); g.FillPath(ink, p); }
-            using (var rim = new LinearGradientBrush(new RectangleF(o.X, o.Y - 1, o.Width, o.Height + 2), lit ? MmoSkin.GoldHi : Color.FromArgb(232, 216, 168), lit ? MmoSkin.Gold : Color.FromArgb(58, 46, 24), 90f))
+            Color slotHi = lit ? MmoSkin.GoldHi : Color.FromArgb(232, 216, 168), slotLo = lit ? MmoSkin.Gold : Color.FromArgb(58, 46, 24);
+            if (_down) (slotHi, slotLo) = (slotLo, slotHi);   // pressed: the light flips, so the slot looks pushed in
+            using (var rim = new LinearGradientBrush(new RectangleF(o.X, o.Y - 1, o.Width, o.Height + 2), slotHi, slotLo, 90f))
             using (var p = MmoSkin.Rounded(RectangleF.Inflate(o, -1, -1), radius - .5f)) g.FillPath(rim, p);
             using (var ink = new SolidBrush(MmoSkin.Ink)) { using var p = MmoSkin.Rounded(RectangleF.Inflate(o, -3, -3), radius - 1.5f); g.FillPath(ink, p); }
 
@@ -437,6 +512,15 @@ namespace AdventureRogueLikeForm
             }
             using (var line = new Pen(Color.FromArgb(50, 255, 255, 255), 1))
                 g.DrawLine(line, face.X + radius, face.Y + .8f, face.Right - radius, face.Y + .8f);
+            if (_down)
+                using (var inner = new LinearGradientBrush(new RectangleF(face.X, face.Y - 1, face.Width, face.Height * .4f + 2), Color.FromArgb(150, 0, 0, 0), Color.FromArgb(0, 0, 0, 0), 90f))
+                using (var p = MmoSkin.Rounded(face, radius - 2))
+                {
+                    var clip = g.Clip;
+                    g.SetClip(p);
+                    g.FillRectangle(inner, face.X, face.Y, face.Width, face.Height * .4f);
+                    g.Clip = clip;
+                }
             if (!Enabled)
                 using (var veil = new SolidBrush(Color.FromArgb(110, 0, 0, 0))) { using var p = MmoSkin.Rounded(face, radius - 2); g.FillPath(veil, p); }
         }
