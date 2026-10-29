@@ -39,6 +39,8 @@ namespace AdventureRogueLikeForm
 
         private readonly GearSlot[] _slots;
         private readonly GameTooltip _tooltip = new(8000);
+        private readonly GameTooltip _statTip = new(30000);
+        private readonly System.Collections.Generic.List<StatHotspot> _rows = new();
         private GameRun? _run;
 
         public CharacterSheet()
@@ -48,6 +50,15 @@ namespace AdventureRogueLikeForm
                 .Concat(RightSlots.Select((s, i) => new GearSlot(s.slot, s.label, s.icon, new Point(Doll.Right + 20, SlotTop + i * SlotStep))))
                 .ToArray();
             foreach (var s in _slots) Controls.Add(s);
+
+            // An invisible hover area over every stat row, for its hover box.
+            foreach (var panel in Panels)
+                for (int i = 0; i < panel.Rows.Length; i++)
+                {
+                    var spot = new StatHotspot(panel.Rows[i]) { Bounds = RowRect(panel.X, panel.Y, i) };
+                    _rows.Add(spot);
+                    Controls.Add(spot);
+                }
         }
 
         public void SetRun(GameRun? run)
@@ -60,7 +71,9 @@ namespace AdventureRogueLikeForm
                 _tooltip.SetToolTip(s, item == null ? $"{s.Label}\nNothing equipped." : ScreenHelpers.BuildItemTooltipText(item));
                 _tooltip.SetTitleColor(s, item == null ? UITheme.COL_TEXT_DIM : UITheme.RarityColor(item.Rarity));
             }
-            Invalidate();
+            foreach (var row in _rows)
+                _statTip.SetToolTip(row, run == null ? "" : StatExplainer.Explain(row.Stat, run.Player));
+            Invalidate(true);
         }
 
         protected override void PaintDesign(Graphics g, int w, int h)
@@ -94,40 +107,49 @@ namespace AdventureRogueLikeForm
             BarBlock(g, bx + 2 * (barW + barGap), barY, barW, "EXPERIENCE", atCap ? "MAX" : $"{p.XP} / {p.XPToNextLevel}",
                 atCap ? 1 : Fraction(p.XP, p.XPToNextLevel), HeroBar.XpPurple);
 
-            // Stat panels, two columns.
-            int col1 = 820, col2 = 1250, colW = 400;
-            int y2 = StatPanel(g, col1, 10, colW, "Attributes", new[]
-            {
-                ("Strength", p.Strength.ToString(), ""),
-                ("Intellect", p.Intellect.ToString(), ""),
-                ("Dexterity", p.Dexterity.ToString(), ""),
-                ("Attack Power", p.AttackPower.ToString(), ""),
-                ("Spell Power", p.SpellPower.ToString(), ""),
-            });
-            StatPanel(g, col2, 10, colW, "Offense", new[]
-            {
-                ("Crit Chance", $"{(int)Math.Round(p.CritChance * 100)}%", p.CritRating.ToString()),
-                ("Crit Damage", $"{p.CritMultiplier:F2}x", ""),
-                ("Haste", p.Haste.ToString(), ""),
-                ("Hit", $"{p.HitChance * 100:F1}%", p.HitRating.ToString()),
-            });
-            StatPanel(g, col1, y2 + 30, colW, "Defense", new[]
-            {
-                ("Armor", p.Armor.ToString(), ""),
-                ("Block", p.Block.ToString(), ""),
-                ("Dodge", $"{p.DodgeChance * 100:F1}%", p.DodgeRating.ToString()),
-                ("Parry", $"{p.ParryChance * 100:F1}%", p.ParryRating.ToString()),
-                ("Leech", $"{p.LeechPercent * 100:F1}%", p.Leech.ToString()),
-            });
-            StatPanel(g, col2, y2 + 30, colW, "Progress", new[]
-            {
-                ("Level", p.Level.ToString(), ""),
-                ("Experience", atCap ? "MAX (XP → Gold)" : $"{p.XP} / {p.XPToNextLevel}", ""),
-                ("Gold", p.GoldCoins.ToString(), ""),
-                ("Talent Points", p.TalenPoints.ToString(), ""),
-                ("World bosses", $"{_run.WorldBossesDefeated} / 3", ""),
-            });
+            // Stat panels, two columns. Hover a row for what the stat does (see StatExplainer).
+            foreach (var panel in Panels)
+                StatPanel(g, panel.X, panel.Y, ColW, panel.Title, panel.Rows.Select(name => RowValues(name, p, _run, atCap)).ToArray());
         }
+
+        // The four stat panels: where they sit and which stats they list (names match StatExplainer).
+        private const int Col1 = 820, Col2 = 1250, ColW = 400, PanelTop = 10, RowStep = 40, RowH = 38, HeadH = 50;
+        private const int LowerTop = PanelTop + HeadH + 5 * RowStep + 30;
+        private static readonly (string Title, int X, int Y, string[] Rows)[] Panels =
+        {
+            ("Attributes", Col1, PanelTop, new[] { "Strength", "Intellect", "Dexterity", "Attack Power", "Spell Power" }),
+            ("Offense",    Col2, PanelTop, new[] { "Crit Chance", "Crit Damage", "Haste", "Hit" }),
+            ("Defense",    Col1, LowerTop, new[] { "Armor", "Block", "Dodge", "Parry", "Leech" }),
+            ("Progress",   Col2, LowerTop, new[] { "Level", "Experience", "Gold", "Talent Points", "World bosses" }),
+        };
+
+        /// <summary>One row on a panel, in design units.</summary>
+        private static Rectangle RowRect(int panelX, int panelY, int index) => new(panelX, panelY + HeadH + index * RowStep, ColW, RowH);
+
+        /// <summary>The value (and rating, if any) shown for a stat.</summary>
+        private static (string label, string value, string rating) RowValues(string name, Character p, GameRun run, bool atCap) => name switch
+        {
+            "Strength"      => (name, p.Strength.ToString(), ""),
+            "Intellect"     => (name, p.Intellect.ToString(), ""),
+            "Dexterity"     => (name, p.Dexterity.ToString(), ""),
+            "Attack Power"  => (name, p.AttackPower.ToString(), ""),
+            "Spell Power"   => (name, p.SpellPower.ToString(), ""),
+            "Crit Chance"   => (name, $"{(int)Math.Round(p.CritChance * 100)}%", p.CritRating.ToString()),
+            "Crit Damage"   => (name, $"{p.CritMultiplier:F2}x", ""),
+            "Haste"         => (name, p.Haste.ToString(), ""),
+            "Hit"           => (name, $"{p.HitChance * 100:F1}%", p.HitRating.ToString()),
+            "Armor"         => (name, p.Armor.ToString(), ""),
+            "Block"         => (name, p.Block.ToString(), ""),
+            "Dodge"         => (name, $"{p.DodgeChance * 100:F1}%", p.DodgeRating.ToString()),
+            "Parry"         => (name, $"{p.ParryChance * 100:F1}%", p.ParryRating.ToString()),
+            "Leech"         => (name, $"{p.LeechPercent * 100:F1}%", p.Leech.ToString()),
+            "Level"         => (name, p.Level.ToString(), ""),
+            "Experience"    => (name, atCap ? "MAX (XP → Gold)" : $"{p.XP} / {p.XPToNextLevel}", ""),
+            "Gold"          => (name, p.GoldCoins.ToString(), ""),
+            "Talent Points" => (name, p.TalenPoints.ToString(), ""),
+            "World bosses"  => (name, $"{run.WorldBossesDefeated} / 3", ""),
+            _               => (name, "", ""),
+        };
 
         /// <summary>The middle of the sheet: a dark alcove with the class emblem glowing over a pedestal.</summary>
         private static void PaintFigure(Graphics g, string? className, Color cc)
@@ -193,6 +215,41 @@ namespace AdventureRogueLikeForm
                 ry += 40;
             }
             return ry;
+        }
+
+        /// <summary>
+        /// A see-through hover area over one stat row. It shows the sheet behind it (copied from the
+        /// sheet's picture) and a faint gold glow while the mouse is on it.
+        /// </summary>
+        private sealed class StatHotspot : Control
+        {
+            private bool _hover;
+            public string Stat { get; }
+
+            public StatHotspot(string stat)
+            {
+                Stat = stat;
+                Cursor = Cursors.Help;
+                SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.UserPaint, true);
+            }
+
+            protected override void OnMouseEnter(EventArgs e) { _hover = true; Invalidate(); base.OnMouseEnter(e); }
+            protected override void OnMouseLeave(EventArgs e) { _hover = false; Invalidate(); base.OnMouseLeave(e); }
+
+            protected override void OnPaintBackground(PaintEventArgs e)
+            {
+                if (Parent is DesignControl dc && dc.PaintChildBackground(e.Graphics, this)) return;
+                e.Graphics.Clear(UITheme.COL_BG);
+            }
+
+            protected override void OnPaint(PaintEventArgs e)
+            {
+                if (!_hover) return;
+                using var glow = new SolidBrush(Color.FromArgb(40, MmoSkin.GoldHi));
+                e.Graphics.FillRectangle(glow, ClientRectangle);
+                using var line = new Pen(Color.FromArgb(150, MmoSkin.Gold), 1);
+                e.Graphics.DrawRectangle(line, 0, 0, Width - 1, Height - 1);
+            }
         }
 
         /// <summary>One gear slot: a beveled square showing the item's icon in its rarity colour (or a dim outline if empty).</summary>
