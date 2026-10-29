@@ -7,7 +7,7 @@ using AdventureRogueLikeForm.Logic;
 namespace AdventureRogueLikeForm
 {
     /// <summary>
-    /// Your hero at a glance: name, class, level, HP, mana (or rage/energy), XP, gold and run progress.
+    /// Your hero at a glance: name, class, level, HP, mana (or rage/energy), XP and gold.
     ///
     /// Two looks:
     ///   • Wide: across the main menu, every detail with proper bars.
@@ -69,7 +69,6 @@ namespace AdventureRogueLikeForm
             var p = _run.Player;
             bool atCap = p.MaxLevel > 0 && p.Level >= p.MaxLevel;
             var classColor = UiArt.ClassColor(p.ClassType);
-            string camp = _run.CanRest ? "Camp ready ✓" : $"Kills to camp {_run.KillCounter}/3";
 
             if (Compact)
             {
@@ -80,8 +79,11 @@ namespace AdventureRogueLikeForm
                     TextFormatFlags.Right | TextFormatFlags.NoPadding);
                 MmoSkin.DrawBar(g, new Rectangle(x, 34, w, 14), Fraction(p.Hp, p.MaxHp), HpColor(p.Hp, p.MaxHp), $"{p.Hp} / {p.MaxHp}", BarFont);
                 MmoSkin.DrawBar(g, new Rectangle(x, 53, w, 14), Fraction(p.Mana, p.MaxMana), ResourceColor(p.ResourceName), $"{p.Mana} / {p.MaxMana} {p.ResourceName}", BarFont);
-                MmoSkin.DrawBar(g, new Rectangle(x, 73, w / 2 - 8, 6), atCap ? 1 : Fraction(p.XP, p.XPToNextLevel), XpPurple);
-                TextRenderer.DrawText(g, $"{p.GoldCoins} gold  ·  {camp}", SmallFont, new Rectangle(x + w / 2, 69, w / 2, 16), UiArt.WowYellow,
+                // XP bar on the left, gold on the right, with room between so neither covers the other.
+                string gold = $"{p.GoldCoins} gold";
+                int goldW = TextRenderer.MeasureText(g, gold, SmallFont, Size.Empty, TextFormatFlags.NoPadding).Width + 2;
+                MmoSkin.DrawBar(g, new Rectangle(x, 75, Math.Max(40, w - goldW - 14), 6), atCap ? 1 : Fraction(p.XP, p.XPToNextLevel), XpPurple);
+                TextRenderer.DrawText(g, gold, SmallFont, new Rectangle(x + w - goldW, 70, goldW, SmallFont.Height + 2), UiArt.WowYellow,
                     TextFormatFlags.Right | TextFormatFlags.NoPadding);
                 return;
             }
@@ -91,7 +93,6 @@ namespace AdventureRogueLikeForm
             int col = 108;
             DrawLabel(g, p.Name, NameFont, classColor, col, 10, 420);
             DrawLabel(g, $"Level {p.Level} {p.ClassType}  ·  {_run.CurrentBiome.Name}  ·  World Boss {_run.CurrentBiomeIndex + 1} of 3", TextFont, UITheme.COL_TEXT_DIM, col, 40, 440);
-            DrawLabel(g, camp, TextFont, _run.CanRest ? UITheme.COL_HP_GREEN : UITheme.COL_TEXT, col, 63, 440);
 
             int barW = 330, barX = 570, gap = 30;
             BarBlock(g, barX, "HEALTH", p.Hp, p.MaxHp, HpColor(p.Hp, p.MaxHp), $"{p.Hp} / {p.MaxHp}", barW);
