@@ -128,19 +128,39 @@ namespace AdventureRogueLikeForm.Logic
 
         // Phase 7E-4: a same-level normal enemy should take about 4 to 7 of your
         // filler attacks to kill and take roughly half your HP if you trade blows.
-        // (Before this, a level 1 enemy had 60 HP and died in one or two hits.)
+        //
+        // Phase 8E: Classic WoW pacing. In Classic a level 1 mob has a bit less health than you
+        // and hits softly, so the first levels are easy; by about level 10 fights reach the
+        // game's normal pace, and from there health and damage climb steadily, so you can
+        // roughly tell a mob's level from its health. Here: levels 1 to 10 climb in a straight
+        // line from an easy start (84 HP, 9 attack) up to the normal curve, which takes over at 10.
+
+        /// <summary>From this level on, enemies use the normal curve.</summary>
+        public const int RampEndLevel = 10;
 
         /// <summary>A normal enemy's max HP at this level, before type, prefix and tier changes.</summary>
-        public static int HpForLevel(int level) => HP_BASE + HP_PER_LEVEL * Math.Max(1, level);
+        public static int HpForLevel(int level) => Ramp(level, HP_START, l => HP_BASE + HP_PER_LEVEL * l);
 
         /// <summary>A normal enemy's attack at this level.</summary>
-        public static int AttackForLevel(int level) => ATK_BASE + ATK_PER_LEVEL * Math.Max(1, level);
+        public static int AttackForLevel(int level) => Ramp(level, ATK_START, l => ATK_BASE + ATK_PER_LEVEL * l);
 
         /// <summary>A normal enemy's defense at this level.</summary>
         public static int DefenseForLevel(int level) => 5 + Math.Max(1, level);
 
-        private const int HP_BASE = 120, HP_PER_LEVEL = 18;
-        private const int ATK_BASE = 11, ATK_PER_LEVEL = 2;
+        private const int HP_START = 84, HP_BASE = 120, HP_PER_LEVEL = 18;
+        private const int ATK_START = 9, ATK_BASE = 11, ATK_PER_LEVEL = 2;
+
+        /// <summary>
+        /// Below <see cref="RampEndLevel"/>: a straight line from <paramref name="start"/> at level 1 up to
+        /// the normal curve's value at the ramp end. From the ramp end on: the normal curve.
+        /// </summary>
+        private static int Ramp(int level, int start, Func<int, int> curve)
+        {
+            level = Math.Max(1, level);
+            if (level >= RampEndLevel) return curve(level);
+            int end = curve(RampEndLevel);
+            return start + (int)Math.Round((end - start) * (level - 1) / (double)(RampEndLevel - 1));
+        }
 
         /// <summary>
         /// Enemy level, near your level: -1 (25%), same (45%), +1 (20%), +2 (10%).

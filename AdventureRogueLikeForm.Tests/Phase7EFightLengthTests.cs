@@ -13,7 +13,8 @@ public class Phase7EFightLengthTests
     public void LevelOneEnemy_SurvivesSeveralFillerHits()
     {
         // A strong level 1 filler (Frostbolt with 12 Intellect) hits for about 36.
-        Assert.True(EnemyScaling.HpForLevel(1) >= 4 * 30,
+        // Phase 8E made level 1 easier (Classic pacing), but still not a one- or two-hit kill.
+        Assert.True(EnemyScaling.HpForLevel(1) >= 2 * 36 + 1,
             $"level 1 enemies have only {EnemyScaling.HpForLevel(1)} HP");
     }
 
@@ -37,7 +38,7 @@ public class Phase7EFightLengthTests
         {
             var e = EnemyGenerator.GenerateEnemy(1, player, rng: rng);
             // Prefixes, suffixes and types can move HP a bit, but never back to one-hit range.
-            Assert.True(e.HP >= 80, $"{e.Name} has only {e.HP} HP");
+            Assert.True(e.HP >= 60, $"{e.Name} has only {e.HP} HP");
         }
     }
 
