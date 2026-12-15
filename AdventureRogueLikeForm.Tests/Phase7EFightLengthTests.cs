@@ -13,9 +13,20 @@ public class Phase7EFightLengthTests
     public void LevelOneEnemy_SurvivesSeveralFillerHits()
     {
         // A strong level 1 filler (Frostbolt with 12 Intellect) hits for about 36.
-        // Phase 8E made level 1 easier (Classic pacing), but still not a one- or two-hit kill.
-        Assert.True(EnemyScaling.HpForLevel(1) >= 2 * 36 + 1,
+        // Dec 2026: levels 1 to 3 have 35% less health, so a strong filler can now kill in
+        // two hits, but never in one.
+        Assert.True(EnemyScaling.HpForLevel(1) >= 36 + 1,
             $"level 1 enemies have only {EnemyScaling.HpForLevel(1)} HP");
+    }
+
+    [Fact]
+    public void EarlyLevels_Have35PercentLessHealth()
+    {
+        // Level 4 is unchanged, and levels 1 to 3 are well below it.
+        Assert.Equal(156, EnemyScaling.HpForLevel(4));
+        Assert.Equal(55, EnemyScaling.HpForLevel(1));   // was 84
+        Assert.Equal(70, EnemyScaling.HpForLevel(2));   // was 108
+        Assert.Equal(86, EnemyScaling.HpForLevel(3));   // was 132
     }
 
     [Fact]
@@ -37,8 +48,9 @@ public class Phase7EFightLengthTests
         for (int i = 0; i < 50; i++)
         {
             var e = EnemyGenerator.GenerateEnemy(1, player, rng: rng);
-            // Prefixes, suffixes and types can move HP a bit, but never back to one-hit range.
-            Assert.True(e.HP >= 60, $"{e.Name} has only {e.HP} HP");
+            // Prefixes, suffixes and types can move HP a bit, but never into one-hit range
+            // (a strong level 1 filler hits for about 36; level 1 has 35% less health since Dec 2026).
+            Assert.True(e.HP >= 40, $"{e.Name} has only {e.HP} HP");
         }
     }
 

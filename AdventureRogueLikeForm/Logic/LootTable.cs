@@ -53,6 +53,14 @@ namespace AdventureRogueLikeForm.Logic
         /// <summary>Chance that the final boss drops one extra Legendary piece.</summary>
         public const double FinalBossLegendaryChance = 0.20;
 
+        // Dec 2026 playtest: gear felt too rare. Gear sells cheaply, so more drops are safe.
+        /// <summary>Chance a normal enemy drops a gear item (was 40%).</summary>
+        public const double NormalItemDropChance = 0.50;
+        /// <summary>Chance an elite enemy drops a gear item (was 80%).</summary>
+        public const double EliteItemDropChance = 0.90;
+        /// <summary>Chance an elite that dropped an item drops a second one (was 25%).</summary>
+        public const double EliteSecondItemChance = 0.35;
+
         /// <summary>
         /// Generates loot after defeating an enemy.
         /// XP and gold are always awarded; items drop by chance based on enemy type.
@@ -69,14 +77,14 @@ namespace AdventureRogueLikeForm.Logic
             result.Materials = CraftingLibrary.RollDrops(isElite, false, GameRandom.Create("Loot:Materials"));
 
             // Item drop chance
-            double dropChance = isElite ? 0.80 : 0.40;
+            double dropChance = isElite ? EliteItemDropChance : NormalItemDropChance;
             if (rng.NextDouble() < dropChance)
             {
                 var gen = new LootGenerator(rng);
                 result.DroppedItems.Add(gen.Generate(player));
 
-                // Elite enemies can drop a second item (25% extra chance)
-                if (isElite && rng.NextDouble() < 0.25)
+                // Elite enemies can drop a second item
+                if (isElite && rng.NextDouble() < EliteSecondItemChance)
                     result.DroppedItems.Add(gen.Generate(player));
             }
 

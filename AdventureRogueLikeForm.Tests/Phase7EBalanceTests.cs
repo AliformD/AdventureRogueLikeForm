@@ -18,7 +18,8 @@ public class Phase7EBalanceTests
         {
             var r = FightSimulator.Simulate(className, level, 80, spells, seed: 1234);
             Assert.True(r.WinRate >= 65, $"{className} L{level} wins only {r.WinRate:F0}%");
-            Assert.InRange(r.AverageRounds, 3.5, 12);
+            // Dec 2026: levels 1 to 3 have 35% less enemy health, so level 1 fights are shorter.
+            Assert.InRange(r.AverageRounds, level <= EnemyScaling.EarlyLevelEnd ? 2.5 : 3.5, 12);
         }
     }
 }
