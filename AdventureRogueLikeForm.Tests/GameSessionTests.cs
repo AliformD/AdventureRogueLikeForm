@@ -168,4 +168,28 @@ public class GameSessionTests : IDisposable
         Assert.Equal(zone + 1, session.Run.CurrentBiomeIndex);
         Assert.Null(session.Run.Map);   // fresh map for the new zone
     }
+
+    [Fact]
+    public void OldWinFormsSave_ImportsIntoASlot_AndLoads()
+    {
+        var session = NewSession();
+        session.StartNewRun(1, "Mage", "Old Hero", "imp1");
+        string oldGameSave = Path.Combine(_userDir, "old-game-saveslot1.arlsave.json");
+        File.Copy(GamePaths.SaveSlotFile(1), oldGameSave);
+
+        var fresh = NewSession();
+        Assert.Null(fresh.ImportSave(oldGameSave, 3));
+        Assert.Null(fresh.LoadSlot(3));
+        Assert.Equal("Old Hero", fresh.Run!.Player.Name);
+    }
+
+    [Fact]
+    public void BadFile_IsNotImported()
+    {
+        var session = NewSession();
+        string junk = Path.Combine(_userDir, "junk.json");
+        File.WriteAllText(junk, "not a save");
+        Assert.NotNull(session.ImportSave(junk, 2));
+        Assert.False(File.Exists(GamePaths.SaveSlotFile(2)));
+    }
 }

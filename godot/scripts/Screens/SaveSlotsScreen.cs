@@ -67,6 +67,12 @@ public partial class SaveSlotsScreen : Screen
             box.AddChild(Look.Button("Delete", () => Game.Confirm(
                 $"Delete save slot {slot}: {info.CharacterName}, level {info.Level} {info.ClassName}?\n\nThis cannot be undone.",
                 () => { Session.DeleteSlot(slot); Refresh(); }, "Delete Save"), 380, 48, 18));
+        if (!_forNewGame)
+        {
+            var import = Look.Button("Import old save...", () => PickOldSave(slot, info), 380, 44, 17);
+            import.TooltipText = "Bring a hero over from the old (WinForms) game.\nPick a file like Saves\\saveslot1.arlsave.json in the old game's folder.";
+            box.AddChild(import);
+        }
         return panel;
     }
 
@@ -77,6 +83,36 @@ public partial class SaveSlotsScreen : Screen
                 () => Game.ShowScreen(new ClassSelectScreen(slot)), "Overwrite Save?");
         else
             Game.ShowScreen(new ClassSelectScreen(slot));
+    }
+
+    /// <summary>Lets the player pick a save file from the old game and copies it into this slot.</summary>
+    private void PickOldSave(int slot, SaveSlotInfo info)
+    {
+        void Pick()
+        {
+            var dlg = new FileDialog
+            {
+                FileMode = FileDialog.FileModeEnum.OpenFile,
+                Access = FileDialog.AccessEnum.Filesystem,
+                Title = $"Pick an old save for slot {slot}",
+                Filters = new[] { "*.arlsave.json, *.json ; Adventure Rogue-Like saves" },
+                UseNativeDialog = true,
+            };
+            dlg.FileSelected += path =>
+            {
+                string? error = Session.ImportSave(path, slot);
+                if (error != null) Game.Notify(error, "Import Save");
+                else { Game.Notify($"Imported into slot {slot}. Press Load to play it.", "Import Save"); Refresh(); }
+                dlg.QueueFree();
+            };
+            dlg.Canceled += dlg.QueueFree;
+            AddChild(dlg);
+            dlg.PopupCentered(new Vector2I(1100, 700));
+        }
+
+        if (info.HasSave)
+            Game.Confirm($"Slot {slot} already has {info.CharacterName}. Replace it with the old save?", Pick, "Replace Save?");
+        else Pick();
     }
 
     private void Load(int slot)
