@@ -139,7 +139,22 @@ namespace AdventureRogueLikeForm.Logic
         public const int RampEndLevel = 10;
 
         /// <summary>A normal enemy's max HP at this level, before type, prefix and tier changes.</summary>
-        public static int HpForLevel(int level) => Ramp(level, HP_START, l => HP_BASE + HP_PER_LEVEL * l);
+        public static int HpForLevel(int level)
+        {
+            int hp = Ramp(level, HP_START, l => HP_BASE + HP_PER_LEVEL * l);
+            if (level <= EarlyLevelEnd)
+                hp = (int)Math.Round(hp * EarlyLevelHpFactor);
+            return hp;
+        }
+
+        // Dec 2026 playtest: levels 1 to 3 felt slow, because the hero has the fewest spells
+        // there. Enemies at these levels get 35% less health. From level 4 on the curve is unchanged.
+
+        /// <summary>Enemies up to and including this level get <see cref="EarlyLevelHpFactor"/>.</summary>
+        public const int EarlyLevelEnd = 3;
+
+        /// <summary>Health multiplier for enemies at levels 1 to <see cref="EarlyLevelEnd"/> (35% less).</summary>
+        public const double EarlyLevelHpFactor = 0.65;
 
         /// <summary>A normal enemy's attack at this level.</summary>
         public static int AttackForLevel(int level) => Ramp(level, ATK_START, l => ATK_BASE + ATK_PER_LEVEL * l);

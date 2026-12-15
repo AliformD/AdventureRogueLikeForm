@@ -119,9 +119,12 @@ namespace AdventureRogueLikeForm.Logic
         }
 
         /// <summary>
-        /// Rolls the materials an enemy drops. Normal: 60% for 1 Scrap.
+        /// Rolls the materials an enemy drops. Normal: 75% for 1 Scrap.
         /// Elite: 2 Scrap and a 40% chance of 1 Essence. World boss: 4 Scrap and 2 Essence.
         /// </summary>
+        /// <summary>Chance a normal enemy drops 1 Scrap (was 60%; raised Dec 2026 playtest).</summary>
+        public const double NormalScrapChance = 0.75;
+
         public static Dictionary<string, int> RollDrops(bool isElite, bool isBoss, Random rng)
         {
             var drops = new Dictionary<string, int>();
@@ -135,7 +138,7 @@ namespace AdventureRogueLikeForm.Logic
                 drops[Scrap] = 2;
                 if (rng.NextDouble() < 0.40) drops[Essence] = 1;
             }
-            else if (rng.NextDouble() < 0.60)
+            else if (rng.NextDouble() < NormalScrapChance)
             {
                 drops[Scrap] = 1;
             }
