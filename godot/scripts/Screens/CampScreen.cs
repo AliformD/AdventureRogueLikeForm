@@ -29,6 +29,7 @@ public partial class CampScreen : Screen
             22, _heals ? Look.HpGreen : Look.TextDim, align: HorizontalAlignment.Center, wrap: true));
         var tools = Look.Row(12, BoxContainer.AlignmentMode.Center);
         tools.AddChild(Look.Button("Spell Book", () => Game.ShowScreen(new SpellBookScreen(() => new CampScreen(_heals, _backToMap))), 260, 52, 20));
+        tools.AddChild(Look.Button("Inventory", () => Game.ShowScreen(new CharacterScreen(() => new CampScreen(_heals, _backToMap), bag: true)), 260, 52, 20));
         box.AddChild(tools);
         var row = Look.Row(0, BoxContainer.AlignmentMode.Center);
         row.AddChild(Look.Button("Leave Camp", Leave, 420, 64, 26));

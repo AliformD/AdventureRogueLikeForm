@@ -6,7 +6,7 @@ namespace AdventureRogueLikeGodot.Screens;
 
 /// <summary>
 /// The town hub. In this early build: Adventure (the map), Camp, the boss, Save, and back to the menu.
-/// Shop and Spells work; Talents, Craft, Character, Inventory, Stats and Settings come later in Phase 5 (shown greyed out).
+/// Talents and Craft come later in Phase 5 (shown greyed out); everything else works.
 /// </summary>
 public partial class HubScreen : Screen
 {
@@ -63,13 +63,16 @@ public partial class HubScreen : Screen
         later.AddThemeConstantOverride("v_separation", 10);
         later.AddChild(Look.Button("Shop", () => Game.ShowScreen(new ShopScreen(() => new HubScreen())), 274, 48, 19));
         later.AddChild(Look.Button("Spells", () => Game.ShowScreen(new SpellBookScreen(() => new HubScreen())), 274, 48, 19));
-        foreach (var name in new[] { "Talents", "Craft", "Character", "Inventory", "Stats" })
+        foreach (var name in new[] { "Talents", "Craft" })
         {
             var b = Look.Button(name, () => { }, 274, 48, 19);
             b.Disabled = true;
             b.TooltipText = "Coming in a later build (Phase 5 of the Godot plan). The WinForms game still has it.";
             later.AddChild(b);
         }
+        later.AddChild(Look.Button("Character", () => Game.ShowScreen(new CharacterScreen(() => new HubScreen())), 274, 48, 19));
+        later.AddChild(Look.Button("Inventory", () => Game.ShowScreen(new CharacterScreen(() => new HubScreen(), bag: true)), 274, 48, 19));
+        later.AddChild(Look.Button("Stats", () => Game.ShowScreen(new CharacterScreen(() => new HubScreen())), 274, 48, 19));
         later.AddChild(Look.Button("Settings", () => Game.ShowScreen(new SettingsScreen(() => new HubScreen())), 274, 48, 19));
         mb.AddChild(later);
         mb.AddChild(Look.Spacer(0, expand: true));
