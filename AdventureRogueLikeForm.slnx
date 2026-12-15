@@ -1,5 +1,6 @@
 <Solution>
   <Folder Name="/Solution Items/" />
+  <Project Path="AdventureRogueLike.Core/AdventureRogueLike.Core.csproj" />
   <Project Path="AdventureRogueLikeForm/AdventureRogueLikeForm.csproj" />
   <Project Path="AdventureRogueLikeForm.Tests/AdventureRogueLikeForm.Tests.csproj" />
 </Solution>

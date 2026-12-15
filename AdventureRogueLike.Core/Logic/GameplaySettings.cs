@@ -15,8 +15,7 @@ namespace AdventureRogueLikeForm.Logic
     /// <summary>Loads and saves <see cref="GameplaySettingsDto"/>. A global preference, not part of a save slot.</summary>
     public static class GameplaySettingsStore
     {
-        private static readonly string _path =
-            Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "gameplay_settings.json");
+        private static string _path => GamePaths.UserFile("gameplay_settings.json");   // read each time, so a front-end can change GamePaths.UserDir first
 
         private static GameplaySettingsDto? _current;
 

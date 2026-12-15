@@ -1,5 +1,5 @@
-# Makes the hit sounds in AdventureRogueLikeForm/Data/Audio/Combat/Hits (Work Notes 6).
-# Usage: python3 tools/make_hit_sounds.py AdventureRogueLikeForm/Data/Audio/Combat/Hits
+# Makes the hit sounds in AdventureRogueLike.Core/Data/Audio/Combat/Hits (Work Notes 6).
+# Usage: python3 tools/make_hit_sounds.py AdventureRogueLike.Core/Data/Audio/Combat/Hits
 # Needs numpy. Swap any .wav for a better sound later; keep the same file name.
 # Synthesises short hit sounds for each school / weapon (Work Notes 6).
 import numpy as np, wave, sys, os

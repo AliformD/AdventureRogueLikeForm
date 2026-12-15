@@ -83,9 +83,9 @@ namespace AdventureRogueLikeForm
         private int ScreenHeight => ClientSize.Height > 0 ? ClientSize.Height : 1080;
 
         private string LegacySaveFilePath =>
-            Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Saves", "savegame.arlsave.json");
+            GamePaths.LegacySaveFile;
         private string GetSaveFilePath(int slot) =>
-            Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Saves", $"saveslot{slot}.arlsave.json");
+            GamePaths.SaveSlotFile(slot);
 
         // ──────────────────────────────────────────────────────────────────
         public MainForm()
@@ -123,30 +123,12 @@ namespace AdventureRogueLikeForm
         private void LoadGameData()
         {
             DebugLogger.Log();
-            try
-            {
-                string classPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Data", "ClassDefinitions.json");
-                ClassDefinitionLoader.LoadFromJson(classPath);
-            }
-            catch { /* hardcoded fallback will apply */ }
-
-            EnemyAttributes.Load(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Data", "enemy_attributes.json"));
-
-            try
-            {
-                string spellPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Data", "spells.json");
-                _allSpells = SpellLoader.LoadSpellsFromJsonFile(spellPath);
-            }
-            catch { _allSpells = new List<Spell>(); }
-
-            CraftingLibrary.Load(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Data", "recipes.json"));
-            TalentLibrary.Load(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Data", "talents.json"));
-            EnemySpellLibrary.Load(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Data", "enemy_spells.json"), _allSpells);
+            _allSpells = GameData.LoadAll();   // reads every file in Data/ (shared with the Godot game)
         }
 
         private void InitializeAudio()
         {
-            string configPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Data", "audio_config.json");
+            string configPath = GamePaths.DataFile("audio_config.json");
             var audioConfig = AudioConfigLoader.Load(configPath);
             var audioSettings = AudioSettingsStore.Load();
             AudioManager.Initialize(audioConfig, audioSettings);

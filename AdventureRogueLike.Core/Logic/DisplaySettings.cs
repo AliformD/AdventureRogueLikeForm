@@ -33,8 +33,7 @@ namespace AdventureRogueLikeForm
     /// </summary>
     public static class DisplaySettingsStore
     {
-        private static readonly string _path =
-            Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "display_settings.json");
+        private static string _path => Logic.GamePaths.UserFile("display_settings.json");   // read each time, so a front-end can change GamePaths.UserDir first
 
         private static DisplaySettingsDto? _current;
 

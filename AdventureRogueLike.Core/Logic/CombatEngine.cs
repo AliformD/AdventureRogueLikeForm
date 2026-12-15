@@ -1959,8 +1959,13 @@ namespace AdventureRogueLikeForm.Logic
             var log = new List<LogEntry>();
             var toRemove = new List<ActiveEffect>();
 
-            foreach (var fx in effects)
+            // Loop over a copy: a spell listener can add or remove effects while a tick is running
+            // (that used to crash with "Collection was modified"). New effects wait for next round.
+            foreach (var fx in effects.ToList())
             {
+                if (!effects.Contains(fx))
+                    continue;   // removed by an earlier tick this round
+
                 // Death is checked after every tick: once someone is down, stop ticking.
                 if (Player.Hp <= 0 || EnemyCurrentHP <= 0)
                     break;

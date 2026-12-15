@@ -1,5 +1,5 @@
 # Makes the coin "cha-ching" played when you sell an item at the shop.
-# Usage: python3 tools/make_sell_sound.py AdventureRogueLikeForm/Data/Audio/UI
+# Usage: python3 tools/make_sell_sound.py AdventureRogueLike.Core/Data/Audio/UI
 # Needs numpy. Swap the .wav for a better sound later; keep the same file name.
 import numpy as np, wave, sys, os
 SR = 22050

@@ -54,9 +54,20 @@ public class Phase4ESimulatorTests
         var spells = FightSimulator.LoadGameData();
         var results = new List<FightSimulator.Result>();
 
-        foreach (var className in FightSimulator.Classes)
-            foreach (int level in levels)
-                results.Add(FightSimulator.Simulate(className, level, fights, spells, seed: level * 1000 + className.Length));
+        // SIM_SEED=text makes every roll repeatable, spell listeners included (they draw from the run's
+        // seeded random source). Use it to check that a code move changed no numbers: same seed, same table.
+        string? simSeed = Environment.GetEnvironmentVariable("SIM_SEED");
+        if (!string.IsNullOrEmpty(simSeed)) GameRandom.Begin(simSeed);
+        try
+        {
+            foreach (var className in FightSimulator.Classes)
+                foreach (int level in levels)
+                    results.Add(FightSimulator.Simulate(className, level, fights, spells, seed: level * 1000 + className.Length));
+        }
+        finally
+        {
+            if (!string.IsNullOrEmpty(simSeed)) GameRandom.End();
+        }
 
         string table = FightSimulator.ToMarkdown(results, fights);
         _output.WriteLine(table);

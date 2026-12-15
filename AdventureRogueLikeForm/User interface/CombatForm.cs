@@ -281,7 +281,7 @@ namespace AdventureRogueLikeForm
             DebugLogger.Log();
             try
             {
-                string spellsPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Data", "spells.json");
+                string spellsPath = GamePaths.DataFile("spells.json");
                 _allSpells = SpellLoader.LoadSpellsFromJsonFile(spellsPath);
             }
             catch (Exception ex)
@@ -868,7 +868,7 @@ namespace AdventureRogueLikeForm
             var frame = EnemyFrame.For(enemy);
             if (frame != _enemyFrame) _enemyFrame = frame;
             pnlEnemy.SetIdentity(enemy.Name, Color.FromArgb(255, 110, 90), enemy.Class, enemy.Level, $"Lv {enemy.Level}",
-                LevelColor(enemy.Level - player.Level), EnemyStage.TypeIcon(enemy), frame.TierLabel, frame.TierColor);
+                LevelColor(enemy.Level - player.Level), EnemyStage.TypeIcon(enemy), frame.TierLabel, frame.TierColor.ToColor());
             pnlEnemy.SetBars(_engine.EnemyCurrentHP, _engine.EnemyMaxHP, _engine.EnemyCurrentResource, 100, _engine.Enemy.ResourceName, ResourceColor(_engine.Enemy.ResourceType));
             pnlEnemy.SetFooter(CombatInfo.EnemyStatLine(enemy) + "  (hover for details)");
             _stage.SetEnemy(enemy, frame);

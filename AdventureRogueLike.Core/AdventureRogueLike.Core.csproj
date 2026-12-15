@@ -1,0 +1,37 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The game's rules code: combat, spells, enemies, loot, map and saves.
+    It draws nothing and uses nothing Windows-only, so both the old WinForms game
+    and the new Godot game can share it. Namespaces stay "AdventureRogueLikeForm.Logic"
+    so nothing that uses this code had to change.
+  -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RootNamespace>AdventureRogueLikeForm.Logic</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Newtonsoft.Json" Version="13.0.4" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="AdventureRogueLikeForm" />
+    <InternalsVisibleTo Include="AdventureRogueLikeForm.Tests" />
+    <InternalsVisibleTo Include="AdventureRogueLikeGodot" />
+  </ItemGroup>
+
+  <!-- Game data files. They are copied into a "Data" folder next to any program that uses Core. -->
+  <ItemGroup>
+    <None Update="Data\*.json">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
+    <!-- Music and sound files (audio_config.json points at them). -->
+    <Content Include="Data\Audio\**\*">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+  </ItemGroup>
+
+</Project>

@@ -28,8 +28,7 @@ namespace AdventureRogueLikeForm.Logic
     /// </summary>
     public static class AudioSettingsStore
     {
-        private static readonly string _path =
-            Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "audio_settings.json");
+        private static string _path => GamePaths.UserFile("audio_settings.json");   // read each time, so a front-end can change GamePaths.UserDir first
 
         public static AudioSettingsDto Load()
         {
