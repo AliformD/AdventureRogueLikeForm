@@ -1,0 +1,19 @@
+<Project Sdk="Godot.NET.Sdk/4.8.0">
+
+  <!--
+    The Godot version of Adventure Rogue-Like. Screens and animation live here;
+    every game rule comes from the shared AdventureRogueLike.Core project.
+  -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <EnableDynamicLoading>true</EnableDynamicLoading>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RootNamespace>AdventureRogueLikeGodot</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\AdventureRogueLike.Core\AdventureRogueLike.Core.csproj" />
+  </ItemGroup>
+
+</Project>

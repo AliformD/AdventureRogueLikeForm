@@ -1,0 +1,433 @@
+using System.Collections.Generic;
+using System.Linq;
+using System.Text;
+using System.Threading.Tasks;
+using AdventureRogueLikeForm.Logic;
+using AdventureRogueLikeGodot.Ui;
+using Godot;
+
+namespace AdventureRogueLikeGodot.Screens;
+
+/// <summary>
+/// A fight. Pokémon-style rounds: pick a move (keys 1-6 cast, W wait, I item, F flee), then the rules code
+/// works out the round and this screen plays it back beat by beat: the narration line, the bars sliding,
+/// floating numbers, a shake on crits. Hold Space to play a round faster.
+/// </summary>
+public partial class CombatScreen : Screen
+{
+    private readonly Enemy _enemy;
+    private readonly bool _isElite, _isBoss;
+    private CombatEngine _engine = null!;
+
+    private UnitCard _hero = null!, _foe = null!;
+    private Label _narration = null!, _turnOrder = null!;
+    private RichTextLabel _log = null!;
+    private readonly List<Button> _spellButtons = new();
+    private Button _wait = null!, _item = null!, _flee = null!;
+    private PopupMenu _itemMenu = null!;
+    private List<ConsumableItem> _itemChoices = new();
+    private bool _busy;
+    private readonly StringBuilder _plainLog = new();
+
+    public CombatScreen(Enemy enemy, bool isElite, bool isBoss)
+    {
+        _enemy = enemy;
+        _isElite = isElite;
+        _isBoss = isBoss;
+    }
+
+    public override void Build()
+    {
+        AddBackdrop();
+        _engine = Session.StartFight(_enemy);
+        var player = _engine.Player;
+
+        var root = new MarginContainer();
+        root.SetAnchorsPreset(LayoutPreset.FullRect);
+        foreach (var side in new[] { "left", "right", "top", "bottom" }) root.AddThemeConstantOverride($"margin_{side}", 28);
+        AddChild(root);
+
+        var columns = Look.Row(24);
+        root.AddChild(columns);
+
+        // ── Left: the stage (enemy top-right, hero bottom-left) and the move buttons ──
+        var stage = Look.Column(16);
+        stage.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        columns.AddChild(stage);
+
+        var foeRow = Look.Row(0, BoxContainer.AlignmentMode.End);
+        _foe = new UnitCard(enemyCard: true);
+        foeRow.AddChild(_foe);
+        stage.AddChild(foeRow);
+
+        _narration = Look.Label("", 30, Look.Text, align: HorizontalAlignment.Center, wrap: true);
+        _narration.CustomMinimumSize = new Vector2(0, 110);
+        _narration.VerticalAlignment = VerticalAlignment.Center;
+        _narration.SizeFlagsVertical = SizeFlags.ExpandFill;
+        stage.AddChild(_narration);
+
+        var heroRow = Look.Row(0);
+        _hero = new UnitCard(enemyCard: false);
+        heroRow.AddChild(_hero);
+        stage.AddChild(heroRow);
+
+        _turnOrder = Look.Label("", 19, Look.TextDim, align: HorizontalAlignment.Center, wrap: true);
+        stage.AddChild(_turnOrder);
+
+        var (movesPanel, moves) = Look.Window(10, 16);
+        var grid = new GridContainer { Columns = 3 };
+        grid.AddThemeConstantOverride("h_separation", 10);
+        grid.AddThemeConstantOverride("v_separation", 10);
+        for (int i = 0; i < 6; i++)
+        {
+            int slot = i;
+            var b = Look.Button("", () => Act(PlayerAction.Cast(slot)), 330, 74, 19);
+            b.ClipText = true;
+            _spellButtons.Add(b);
+            grid.AddChild(b);
+        }
+        moves.AddChild(grid);
+        var actions = Look.Row(10, BoxContainer.AlignmentMode.Center);
+        _wait = Look.Button("Wait (W)", () => Act(PlayerAction.Wait()), 330, 54, 19);
+        _wait.TooltipText = "Skip your move and regain some resource.";
+        _item = Look.Button("Item (I)", OpenItems, 330, 54, 19);
+        _flee = Look.Button("Flee (F)", () => Act(PlayerAction.Flee()), 330, 54, 19);
+        actions.AddChild(_wait); actions.AddChild(_item); actions.AddChild(_flee);
+        moves.AddChild(actions);
+        stage.AddChild(movesPanel);
+
+        // ── Right: the combat log ──
+        var (logPanel, logBox) = Look.Window(8, 14);
+        logPanel.CustomMinimumSize = new Vector2(560, 0);
+        logBox.AddChild(Look.Label("Combat Log", 24, Look.GoldLight, title: true));
+        _log = new RichTextLabel { BbcodeEnabled = true, ScrollFollowing = true, SizeFlagsVertical = SizeFlags.ExpandFill, SelectionEnabled = true };
+        logBox.AddChild(_log);
+        columns.AddChild(logPanel);
+
+        _itemMenu = new PopupMenu();
+        _itemMenu.IndexPressed += i => { if (i < _itemChoices.Count) Act(PlayerAction.UseItem(_itemChoices[(int)i])); };
+        AddChild(_itemMenu);
+
+        // ── Start ──
+        _hero.Show(player.Name, $"Level {player.Level} {player.ClassType}", Look.ClassIcon(player.ClassType), Look.ClassColor(player.ClassType), "", Colors.Transparent);
+        var frame = EnemyFrame.For(_enemy);
+        _foe.Show(_enemy.Name, $"Level {_enemy.Level} {_enemy.Class}  ·  {frame.Family}", CombatColors.EnemyIcon(_enemy),
+            CombatColors.FromRgb(frame.Color), frame.TierLabel, CombatColors.FromRgb(frame.TierColor));
+        var snap = _engine.TakeSnapshot();
+        SetBars(snap, animate: false);
+
+        AddLog($"[color=#{Look.Gold.ToHtml(false)}]━━━━━━━━  BATTLE START  ━━━━━━━━[/color]", "BATTLE START");
+        AddLog($"{player.Name} ({player.ClassType} Lv.{player.Level}) vs {_enemy.Name} (Lv.{_enemy.Level})", null);
+        if (_enemy.IsElite) AddLog($"[color=#{Look.GoldLight.ToHtml(false)}]ELITE ENEMY![/color]", "ELITE ENEMY!");
+        string speedLine = _engine.PlayerIsFaster ? "You are faster: you act first each round."
+            : $"{_enemy.Name} is faster: it acts first unless you use a priority move.";
+        AddLog(speedLine, null);
+        _narration.Text = $"A wild {_enemy.Name} appears!\nWhat will {player.Name} do?";
+        RefreshControls();
+    }
+
+    // ── Input ───────────────────────────────────────────────────────
+
+    public override void _UnhandledInput(InputEvent e)
+    {
+        if (e is not InputEventKey { Pressed: true, Echo: false } key || _busy) return;
+        switch (key.Keycode)
+        {
+            case >= Key.Key1 and <= Key.Key6:
+                int slot = (int)(key.Keycode - Key.Key1);
+                if (slot < _spellButtons.Count && !_spellButtons[slot].Disabled) Act(PlayerAction.Cast(slot));
+                break;
+            case Key.W: Act(PlayerAction.Wait()); break;
+            case Key.F: Act(PlayerAction.Flee()); break;
+            case Key.I: OpenItems(); break;
+            default: return;
+        }
+        GetViewport().SetInputAsHandled();
+    }
+
+    private void OpenItems()
+    {
+        if (_busy) return;
+        _itemChoices = _engine.Player.Bag.OfType<ConsumableItem>().ToList();
+        _itemMenu.Clear();
+        if (_itemChoices.Count == 0) { _narration.Text = "You have no items to use."; return; }
+        foreach (var item in _itemChoices)
+            _itemMenu.AddItem($"{item.ItemName}  x{item.StackCount}  ({item.Description})");
+        _itemMenu.Position = (Vector2I)_item.GlobalPosition + new Vector2I(0, -40 * _itemChoices.Count - 20);
+        _itemMenu.Popup();
+    }
+
+    // ── A round ─────────────────────────────────────────────────────
+
+    private async void Act(PlayerAction action)
+    {
+        if (_busy || !_engine.CombatActive) return;
+        _busy = true;
+        RefreshControls();
+
+        var before = _engine.TakeSnapshot();
+        var result = _engine.ExecuteRound(action);
+        if (result.NotEnoughResource)
+        {
+            FlushLog(result.Log);
+            _narration.Text = result.Log.LastOrDefault()?.Text.Trim().TrimStart('✗').Trim() ?? "You can't do that now.";
+            _busy = false;
+            RefreshControls();
+            return;
+        }
+
+        await PlayBeats(result, before);
+        if (!IsInstanceValid(this)) return;
+
+        _busy = false;
+        if (result.Fled) { Session.FightFled(); await Pause(0.8f); if (IsInstanceValid(this)) LeaveAfterFlee(); return; }
+        if (result.CombatEnded) { await EndFight(result.Victory); return; }
+
+        _narration.Text = $"What will {_engine.Player.Name} do?";
+        RefreshControls();
+    }
+
+    private async Task PlayBeats(CombatActionResult result, CombatSnapshot shown)
+    {
+        var speed = GameplaySettingsStore.Current.TextSpeed;
+        float hold = Narration.HoldMs(speed) / 1000f;
+        var beats = result.Beats.Count > 0 ? result.Beats
+            : new List<CombatBeat> { new() { LogStart = 0, LogCount = result.Log.Count, Snapshot = _engine.TakeSnapshot() } };
+
+        foreach (var beat in beats)
+        {
+            var entries = result.Log.GetRange(beat.LogStart, beat.LogCount);
+            FlushLog(entries);
+            var lines = Narration.LinesFor(entries);
+
+            if (lines.Count > 0)
+            {
+                _narration.Text = lines[0];
+                await Pause(hold * 0.5f);
+                if (!IsInstanceValid(this)) return;
+            }
+
+            foreach (var fx in BeatEffects.For(shown, beat.Snapshot, entries))
+                Float(fx);
+            SetBars(beat.Snapshot, animate: true);
+            shown = beat.Snapshot;
+            RefreshAuras();
+
+            if (lines.Count > 1)
+            {
+                foreach (var line in lines.Skip(1))
+                {
+                    _narration.Text = line;
+                    await Pause(hold);
+                    if (!IsInstanceValid(this)) return;
+                }
+            }
+            else
+            {
+                await Pause(lines.Count == 0 ? hold / 3 : hold);
+                if (!IsInstanceValid(this)) return;
+            }
+        }
+        RefreshAuras();
+    }
+
+    /// <summary>Waits, but goes 4x faster while Space is held.</summary>
+    private async Task Pause(float seconds)
+    {
+        float left = seconds;
+        while (left > 0 && IsInstanceValid(this))
+        {
+            float step = Mathf.Min(0.05f, left);
+            await ToSignal(GetTree().CreateTimer(step), SceneTreeTimer.SignalName.Timeout);
+            left -= Input.IsKeyPressed(Key.Space) ? step * 4 : step;
+        }
+    }
+
+    private async Task EndFight(bool victory)
+    {
+        AddLog(victory
+            ? $"[color=#{Look.Gold.ToHtml(false)}]VICTORY! {_enemy.Name} has been slain![/color]"
+            : $"[color=#{Look.RedLight.ToHtml(false)}]You have been defeated...[/color]",
+            victory ? $"VICTORY! {_enemy.Name} has been slain!" : "You have been defeated...");
+        _narration.Text = victory ? $"{_enemy.Name} was defeated! You win!" : "You have been defeated...";
+        RefreshControls();
+        await Pause(1.4f);
+        if (!IsInstanceValid(this)) return;
+
+        if (victory)
+        {
+            var reward = Session.FightWon(_enemy);
+            if (reward.RunWon) Game.ShowScreen(new RunEndScreen(victory: true, reward.NewlyUnlockedClass));
+            else Game.ShowScreen(new VictoryScreen(reward, _plainLog.ToString(), backToMap: !_isBoss));
+        }
+        else
+        {
+            Session.FightLost();
+            Game.ShowScreen(new RunEndScreen(victory: false, null));
+        }
+    }
+
+    private void LeaveAfterFlee()
+    {
+        if (_isBoss) Game.ShowScreen(new HubScreen("You got away from the boss."));
+        else Game.ShowScreen(new MapScreen("You got away. Pick a stop when you are ready."));
+    }
+
+    // ── Drawing helpers ─────────────────────────────────────────────
+
+    private void SetBars(CombatSnapshot s, bool animate)
+    {
+        var p = _engine.Player;
+        _hero.SetBars(s.PlayerHp, s.PlayerMaxHp, s.PlayerResource, s.PlayerMaxResource, p.ResourceName, CombatColors.Resource(p.ResourceType), animate);
+        _foe.SetBars(s.EnemyHp, s.EnemyMaxHp, s.EnemyResource, 100, _enemy.ResourceName, CombatColors.Resource(_enemy.ResourceType), animate);
+    }
+
+    private void RefreshAuras()
+    {
+        _hero.SetAuras(_engine.PlayerEffects);
+        _foe.SetAuras(_engine.EnemyEffects);
+    }
+
+    private void RefreshControls()
+    {
+        var p = _engine.Player;
+        bool canAct = !_busy && _engine.CombatActive;
+        for (int i = 0; i < _spellButtons.Count; i++)
+        {
+            var b = _spellButtons[i];
+            if (i >= _engine.PlayerLoadout.Count) { b.Text = $"{i + 1}  (empty)"; b.Disabled = true; b.TooltipText = ""; continue; }
+            var spell = _engine.PlayerLoadout[i];
+            int cd = i < _engine.SpellCooldowns.Length ? _engine.SpellCooldowns[i] : 0;
+            bool afford = p.Mana >= spell.ResourceCost;
+            bool conditions = _engine.AreConditionsMet(spell, true);
+            string cost = spell.ResourceCost > 0 ? $"{spell.ResourceCost} {p.ResourceName}" : "free";
+            string state = cd > 0 ? $"  ·  {cd} round{(cd == 1 ? "" : "s")}" : !afford ? "  ·  not enough" : "";
+            b.Text = $"{i + 1}  {spell.SpellName}\n{cost}{state}";
+            b.Disabled = !canAct || cd > 0 || !afford || !conditions;
+            b.TooltipText = CombatInfo.DescribeSpell(spell, p.ResourceName);
+        }
+        _wait.Disabled = _item.Disabled = _flee.Disabled = !canAct;
+        _turnOrder.Text = _engine.CombatActive ? CombatInfo.DescribeTurnOrder(_engine) : "";
+        RefreshAuras();
+    }
+
+    private void FlushLog(List<LogEntry> entries)
+    {
+        foreach (var e in entries)
+        {
+            if (e.Level == LogLevel.Debug && !Session.DevMode) continue;
+            string text = e.Text.TrimEnd();
+            if (text.Length == 0) continue;
+            var color = CombatColors.Log(e.Level).ToHtml(false);
+            AddLog($"[color=#{color}]{EscapeBb(text)}[/color]", text);
+        }
+    }
+
+    private void AddLog(string bbcode, string? plain)
+    {
+        _log.AppendText(bbcode + "\n");
+        _plainLog.AppendLine(plain ?? bbcode);
+    }
+
+    private static string EscapeBb(string s) => s.Replace("[", "[lb]");
+
+    /// <summary>A floating number over a card ("-41!", "+20", "Dodge") that rises and fades.</summary>
+    private void Float(BeatFx fx)
+    {
+        var card = fx.OnPlayer ? _hero : _foe;
+        var color = fx.Kind switch { FxKind.Heal => Look.HpGreen, FxKind.Miss => Look.TextDim.Lightened(0.3f), _ => fx.Crit ? Look.WowYellow : Colors.White };
+        var label = Look.Label(fx.Crit && fx.Kind == FxKind.Damage ? $"CRITICAL! {fx.Text}" : fx.Text, fx.Crit ? 46 : 36, color, title: true);
+        label.AddThemeColorOverride("font_outline_color", Colors.Black);
+        label.AddThemeConstantOverride("outline_size", 8);
+        label.ZIndex = 10;
+        AddChild(label);
+        label.GlobalPosition = card.GlobalPosition + new Vector2(card.Size.X * 0.42f, card.Size.Y * 0.35f);
+        var t = label.CreateTween().SetParallel();
+        t.TweenProperty(label, "position:y", label.Position.Y - 70, 0.9f).SetEase(Tween.EaseType.Out);
+        t.TweenProperty(label, "modulate:a", 0f, 0.9f).SetDelay(0.35f);
+        t.Chain().TweenCallback(Callable.From(label.QueueFree));
+        if (fx.Kind == FxKind.Damage) card.Hit(fx.Crit);
+    }
+}
+
+/// <summary>A unit frame: emblem, name, level line, tier badge, HP and resource bars, auras.</summary>
+public partial class UnitCard : PanelContainer
+{
+    private readonly bool _enemyCard;
+    private readonly TextureRect _icon = new();
+    private readonly Label _name, _line, _tier, _auras;
+    private readonly StatBar _hp, _res;
+    private Vector2 _home;
+
+    public UnitCard(bool enemyCard)
+    {
+        _enemyCard = enemyCard;
+        CustomMinimumSize = new Vector2(620, 0);
+        var row = Look.Row(16);
+        AddChild(row);
+        _icon.ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize;
+        _icon.StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered;
+        _icon.CustomMinimumSize = new Vector2(110, 110);
+        row.AddChild(_icon);
+        var col = Look.Column(6);
+        col.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        row.AddChild(col);
+        var top = Look.Row(10);
+        _name = Look.Label("", 30, Look.GoldLight, title: true);
+        _tier = Look.Label("", 20, Look.WowYellow, title: true);
+        top.AddChild(_name); top.AddChild(_tier);
+        col.AddChild(top);
+        _line = Look.Label("", 19, Look.TextDim);
+        col.AddChild(_line);
+        _hp = new StatBar(Look.HpGreen, 32, colorByHealth: true);
+        _res = new StatBar(Look.ManaBlue, 22);
+        col.AddChild(_hp); col.AddChild(_res);
+        _auras = Look.Label("", 17, Look.Text, wrap: true);
+        col.AddChild(_auras);
+    }
+
+    public void Show(string name, string line, string icon, Color color, string tier, Color tierColor)
+    {
+        _name.Text = name;
+        _line.Text = line;
+        _icon.Texture = GD.Load<Texture2D>($"res://assets/Icons/{icon}.png");
+        _icon.Modulate = color.A > 0 ? color : Look.Text;
+        _tier.Text = tier;
+        if (tierColor.A > 0) _tier.AddThemeColorOverride("font_color", tierColor);
+        var border = tierColor.A > 0 ? tierColor : color.A > 0 ? color.Darkened(0.2f) : Look.Border;
+        var style = Look.Box(Look.Panel, border, tier.Length > 0 ? 4 : 3, 10, 16);
+        style.ShadowColor = new Color(0, 0, 0, 0.6f);
+        style.ShadowSize = 10;
+        AddThemeStyleboxOverride("panel", style);
+    }
+
+    public void SetBars(int hp, int maxHp, int res, int maxRes, string resName, Color resColor, bool animate)
+    {
+        _res.SetColor(resColor);
+        if (animate) { _hp.AnimateTo(hp, maxHp); _res.AnimateTo(res, maxRes); }
+        else { _hp.Set(hp, maxHp, "HP"); _res.Set(res, maxRes, resName); }
+    }
+
+    public void SetAuras(IEnumerable<ActiveEffect> effects)
+    {
+        var shown = AuraInfo.Order(effects.Where(e => !CombatInfo.IsHidden(e) && e.TurnsLeft > 0)).ToList();
+        _auras.Text = shown.Count == 0 ? "" : string.Join("   ", shown.Select(e =>
+            $"{(e.IsBuff ? "▲" : "▼")} {e.Name}{(e.StackCount > 1 ? $" x{e.StackCount}" : "")} ({e.TurnsLeft})"));
+        _auras.TooltipText = string.Join("\n", shown.Select(CombatInfo.ExplainEffect));
+        _auras.MouseFilter = MouseFilterEnum.Pass;
+    }
+
+    /// <summary>A quick flash and shake when hit (bigger on a crit).</summary>
+    public void Hit(bool crit)
+    {
+        if (_home == Vector2.Zero) _home = Position;
+        var t = CreateTween();
+        float amp = crit ? 14 : 6;
+        Modulate = new Color(1.6f, 0.7f, 0.7f);
+        t.TweenProperty(this, "modulate", Colors.White, 0.3f);
+        var s = CreateTween();
+        for (int i = 0; i < (crit ? 6 : 3); i++)
+            s.TweenProperty(this, "position:x", _home.X + (i % 2 == 0 ? amp : -amp), 0.035f);
+        s.TweenProperty(this, "position:x", _home.X, 0.04f);
+    }
+}

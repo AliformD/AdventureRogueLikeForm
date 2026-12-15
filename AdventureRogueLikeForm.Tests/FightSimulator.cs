@@ -125,7 +125,7 @@ public static class FightSimulator
         return picked;
     }
 
-    private static PlayerAction ChooseAction(CombatEngine engine, Character player, List<Spell> loadout)
+    public static PlayerAction ChooseAction(CombatEngine engine, Character player, List<Spell> loadout)
     {
         var candidates = new List<(int slot, double score)>();
         bool lowHp = player.Hp * 100 < player.MaxHp * 35;
