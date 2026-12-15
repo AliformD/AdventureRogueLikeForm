@@ -88,6 +88,7 @@ namespace AdventureRogueLikeForm.Logic.Session
                 Run = loaded.Run;
                 Profile = loaded.Profile;
                 ActiveSlot = slot;
+                Shop.Reset();   // each save slot gets its own shop stock
                 return null;
             }
             catch (Exception ex)
@@ -127,6 +128,14 @@ namespace AdventureRogueLikeForm.Logic.Session
         // ── New run ───────────────────────────────────────────────────
 
         /// <summary>The (usually two) classes offered on the Create Hero screen.</summary>
+        /// <summary>Fills the shop if it is empty (first visit after loading a save).</summary>
+        public void EnsureShopStock()
+        {
+            if (Run == null) return;
+            if (Shop.ShopGear.Count == 0 && Shop.ShopPotions.Count == 0) Shop.GenerateInventory(Run, Rng);
+            ShopController.PriceBagGear(Run, Rng);
+        }
+
         public List<string> RollClassChoices() => GameRun.PickClassChoices(Rng);
 
         /// <summary>Starts a run in a slot. An empty seed gives a random run; a typed one replays that run.</summary>

@@ -102,10 +102,10 @@ public partial class CombatScreen : Screen
         _item = Look.Button("Item (I)", OpenItems, 205, 54, 19);
         _flee = Look.Button("Flee (F)", () => Act(PlayerAction.Flee()), 205, 54, 19);
         actions.AddChild(_wait); actions.AddChild(_item); actions.AddChild(_flee);
-        _speed = Look.Button(SpeedText(), CycleSpeed, 230, 54, 16);
+        _speed = Look.Button(SpeedText(), CycleSpeed, 230, 54, 15);
         _speed.TooltipText = "How fast rounds play back (S). Hold Space to go faster for one round; click to skip a step.";
         actions.AddChild(_speed);
-        _qteButton = Look.Button(QteText(), CycleQte, 230, 54, 16);
+        _qteButton = Look.Button(QteText(), CycleQte, 230, 54, 15);
         _qteButton.TooltipText = "Quick-time presses (Q). When a ring closes on a target, press Space or click.\n"
             + "Perfect = more damage or healing, or less damage taken. Missing never hurts.\n"
             + "Assist = wider timing, Hard = tighter timing, Off = no presses.";
