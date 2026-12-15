@@ -304,7 +304,7 @@ public partial class CombatScreen : Screen
             ReactionResult.Good => SoundRole.ButtonHover,
             _ => SoundRole.SpellButtonUnavailable,                        // thud
         });
-        await _ring.ShowResult(result);
+        await _ring.ShowResult(result, offset);
         return result;
     }
 
@@ -481,6 +481,7 @@ public partial class CombatScreen : Screen
     {
         var p = _engine.Player;
         bool canAct = !_busy && _engine.CombatActive;
+        _qteButton.Disabled = _busy;
         for (int i = 0; i < _spellButtons.Count; i++)
         {
             var b = _spellButtons[i];

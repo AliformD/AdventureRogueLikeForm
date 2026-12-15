@@ -42,6 +42,13 @@ public class QteTests
     }
 
     [Fact]
+    public void GoodPress_AlwaysChangesASmallHit()
+    {
+        Assert.Equal(2, ReactionRules.Apply(ReactionKind.Defense, ReactionResult.Good, 3));
+        Assert.Equal(4, ReactionRules.Apply(ReactionKind.Attack, ReactionResult.Good, 3));
+    }
+
+    [Fact]
     public void BigHits_GiveMoreTime()
     {
         Assert.True(QteTiming.RingSeconds(ReactionKind.Defense, true) > QteTiming.RingSeconds(ReactionKind.Defense, false));

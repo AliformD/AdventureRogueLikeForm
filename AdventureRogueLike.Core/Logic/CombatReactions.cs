@@ -89,7 +89,9 @@ namespace AdventureRogueLikeForm.Logic
                 };
             if (mult == 1.0) return amount;
             int after = (int)System.Math.Round(amount * mult);
-            return kind == ReactionKind.Defense ? System.Math.Max(0, after) : System.Math.Max(amount, after);
+            // A good press always does something, even on a tiny hit (7% of 3 would round to nothing).
+            if (kind == ReactionKind.Defense) return System.Math.Max(0, System.Math.Min(after, amount - 1));
+            return System.Math.Max(amount + 1, after);
         }
 
         /// <summary>

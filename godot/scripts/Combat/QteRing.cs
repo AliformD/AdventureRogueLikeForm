@@ -11,7 +11,7 @@ namespace AdventureRogueLikeGodot.Combat;
 /// </summary>
 public partial class QteRing : Control
 {
-    private const float StartRadius = 190f, TargetRadius = 58f;
+    private const float StartRadius = 160f, TargetRadius = 58f;
 
     private Vector2 _center;
     private double _t, _ringSeconds, _lateLimit;
@@ -50,7 +50,7 @@ public partial class QteRing : Control
         _done = new TaskCompletionSource<double?>();
         _prompt.Text = prompt;
         _prompt.AddThemeColorOverride("font_color", color);
-        _prompt.Position = center + new Vector2(-300, TargetRadius + 24);
+        _prompt.Position = OnScreen(center + new Vector2(-300, TargetRadius + 24));
         _prompt.Visible = true;
         _result.Visible = false;
         QueueRedraw();
@@ -64,21 +64,29 @@ public partial class QteRing : Control
     }
 
     /// <summary>Shows the verdict over the target for a moment.</summary>
-    public async Task ShowResult(ReactionResult result)
+    public async Task ShowResult(ReactionResult result, double? offset = null)
     {
         if (result == ReactionResult.None) return;
-        _result.Text = result switch { ReactionResult.Perfect => "PERFECT!", ReactionResult.Good => "GOOD", _ => "MISS" };
+        _result.Text = result switch { ReactionResult.Perfect => "PERFECT!", ReactionResult.Good => "GOOD", _ => offset == null ? "No press" : offset < 0 ? "Too early" : "Too late" };
         _result.AddThemeColorOverride("font_color", result switch
         {
             ReactionResult.Perfect => Look.WowYellow,
             ReactionResult.Good => Look.Rgb(130, 200, 255),
             _ => Look.TextDim,
         });
-        _result.Position = _center + new Vector2(-300, -40);
+        _result.AddThemeFontSizeOverride("font_size", result == ReactionResult.Miss ? 34 : 54);
+        _result.Position = OnScreen(_center + new Vector2(-300, -40));
         _result.Visible = true;
         _prompt.Visible = false;
         await ToSignal(GetTree().CreateTimer(result == ReactionResult.Miss ? 0.3 : 0.45), SceneTreeTimer.SignalName.Timeout);
         if (IsInstanceValid(this)) _result.Visible = false;
+    }
+
+    /// <summary>Keeps a 600-wide label fully on screen (the hero portrait is near the left edge).</summary>
+    private Vector2 OnScreen(Vector2 pos)
+    {
+        var size = GetViewportRect().Size;
+        return new Vector2(Mathf.Clamp(pos.X, 8, size.X - 608), Mathf.Clamp(pos.Y, 8, size.Y - 80));
     }
 
     private void Finish(double? offset)
