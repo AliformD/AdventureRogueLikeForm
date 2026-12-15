@@ -63,13 +63,14 @@ public partial class HubScreen : Screen
         later.AddThemeConstantOverride("v_separation", 10);
         later.AddChild(Look.Button("Shop", () => Game.ShowScreen(new ShopScreen(() => new HubScreen())), 274, 48, 19));
         later.AddChild(Look.Button("Spells", () => Game.ShowScreen(new SpellBookScreen(() => new HubScreen())), 274, 48, 19));
-        foreach (var name in new[] { "Talents", "Craft", "Character", "Inventory", "Stats", "Settings" })
+        foreach (var name in new[] { "Talents", "Craft", "Character", "Inventory", "Stats" })
         {
             var b = Look.Button(name, () => { }, 274, 48, 19);
             b.Disabled = true;
             b.TooltipText = "Coming in a later build (Phase 5 of the Godot plan). The WinForms game still has it.";
             later.AddChild(b);
         }
+        later.AddChild(Look.Button("Settings", () => Game.ShowScreen(new SettingsScreen(() => new HubScreen())), 274, 48, 19));
         mb.AddChild(later);
         mb.AddChild(Look.Spacer(0, expand: true));
         var bottom = Look.Row(12);
