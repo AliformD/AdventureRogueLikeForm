@@ -1812,6 +1812,9 @@ namespace AdventureRogueLikeForm.Logic
         /// Why a CC stops the player from casting this spell, or null if it doesn't.
         /// Root stops melee attacks, Silence stops magic, an interrupt locks one school.
         /// </summary>
+        /// <summary>Why crowd control stops the player casting this spell right now (silence, school lockout...), or null.</summary>
+        public string? PlayerCcBlockReason(Spell spell) => GetPlayerCcBlockReason(spell);
+
         private string? GetPlayerCcBlockReason(Spell spell)
         {
             if (spell.IsMeleeAttack && IsRooted(PlayerEffects))

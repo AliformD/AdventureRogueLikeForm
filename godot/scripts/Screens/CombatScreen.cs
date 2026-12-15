@@ -93,6 +93,9 @@ public partial class CombatScreen : Screen
         _item = Look.Button("Item (I)", OpenItems, 330, 54, 19);
         _flee = Look.Button("Flee (F)", () => Act(PlayerAction.Flee()), 330, 54, 19);
         actions.AddChild(_wait); actions.AddChild(_item); actions.AddChild(_flee);
+        // Keys drive the fight (1-6, W, I, F, Space to speed up), so buttons never take keyboard focus:
+        // otherwise holding Space would "press" the last clicked spell again.
+        foreach (var b in _spellButtons.Append(_wait).Append(_item).Append(_flee)) b.FocusMode = FocusModeEnum.None;
         moves.AddChild(actions);
         stage.AddChild(movesPanel);
 
@@ -122,7 +125,7 @@ public partial class CombatScreen : Screen
         string speedLine = _engine.PlayerIsFaster ? "You are faster: you act first each round."
             : $"{_enemy.Name} is faster: it acts first unless you use a priority move.";
         AddLog(speedLine, null);
-        _narration.Text = $"A wild {_enemy.Name} appears!\nWhat will {player.Name} do?";
+        _narration.Text = (_isBoss ? $"{_enemy.Name} blocks your path!" : $"A wild {_enemy.Name} appears!") + $"\nWhat will {player.Name} do?";
         RefreshControls();
     }
 
@@ -211,7 +214,6 @@ public partial class CombatScreen : Screen
                 Float(fx);
             SetBars(beat.Snapshot, animate: true);
             shown = beat.Snapshot;
-            RefreshAuras();
 
             if (lines.Count > 1)
             {
@@ -300,11 +302,12 @@ public partial class CombatScreen : Screen
             int cd = i < _engine.SpellCooldowns.Length ? _engine.SpellCooldowns[i] : 0;
             bool afford = p.Mana >= spell.ResourceCost;
             bool conditions = _engine.AreConditionsMet(spell, true);
+            string? ccBlock = _engine.CombatActive ? _engine.PlayerCcBlockReason(spell) : null;
             string cost = spell.ResourceCost > 0 ? $"{spell.ResourceCost} {p.ResourceName}" : "free";
-            string state = cd > 0 ? $"  ·  {cd} round{(cd == 1 ? "" : "s")}" : !afford ? "  ·  not enough" : "";
+            string state = cd > 0 ? $"  ·  {cd} round{(cd == 1 ? "" : "s")}" : ccBlock != null ? "  ·  blocked" : !afford ? "  ·  not enough" : "";
             b.Text = $"{i + 1}  {spell.SpellName}\n{cost}{state}";
-            b.Disabled = !canAct || cd > 0 || !afford || !conditions;
-            b.TooltipText = CombatInfo.DescribeSpell(spell, p.ResourceName);
+            b.Disabled = !canAct || cd > 0 || !afford || !conditions || ccBlock != null;
+            b.TooltipText = (ccBlock != null ? ccBlock + "\n\n" : "") + CombatInfo.DescribeSpell(spell, p.ResourceName);
         }
         _wait.Disabled = _item.Disabled = _flee.Disabled = !canAct;
         _turnOrder.Text = _engine.CombatActive ? CombatInfo.DescribeTurnOrder(_engine) : "";
@@ -410,7 +413,7 @@ public partial class UnitCard : PanelContainer
 
     public void SetAuras(IEnumerable<ActiveEffect> effects)
     {
-        var shown = AuraInfo.Order(effects.Where(e => !CombatInfo.IsHidden(e) && e.TurnsLeft > 0)).ToList();
+        var shown = AuraInfo.Order(effects.Where(e => !CombatInfo.IsHidden(e))).ToList();
         _auras.Text = shown.Count == 0 ? "" : string.Join("   ", shown.Select(e =>
             $"{(e.IsBuff ? "▲" : "▼")} {e.Name}{(e.StackCount > 1 ? $" x{e.StackCount}" : "")} ({e.TurnsLeft})"));
         _auras.TooltipText = string.Join("\n", shown.Select(CombatInfo.ExplainEffect));

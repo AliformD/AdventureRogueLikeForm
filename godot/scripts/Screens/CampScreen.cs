@@ -35,8 +35,8 @@ public partial class CampScreen : Screen
 
     private void Leave()
     {
-        var healed = Session.LeaveCamp(_heals);
-        string? msg = healed != null ? $"You rest and feel better (+{healed.HpHealed} HP)." : null;
+        int? healed = Session.LeaveCamp(_heals);
+        string? msg = healed is > 0 ? $"You rest and feel better (+{healed} HP)." : healed == 0 ? "You rest by the fire. You were already at full health." : null;
         if (_backToMap) Game.ShowScreen(new MapScreen(msg));
         else Game.ShowScreen(new HubScreen(msg));
     }

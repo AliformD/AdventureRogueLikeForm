@@ -30,7 +30,7 @@ public partial class MapScreen : Screen
 
         col.AddChild(Look.Label($"{run.CurrentBiome.Name}  ·  Map {map.Number}", 44, Look.GoldLight, title: true, align: HorizontalAlignment.Center));
 
-        var view = new MapView(Session, OnNode) { SizeFlagsVertical = SizeFlags.ExpandFill, SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        var view = new MapView(Session, OnNode, () => Game.ShowScreen(new BossIntroScreen(fromMap: true))) { SizeFlagsVertical = SizeFlags.ExpandFill, SizeFlagsHorizontal = SizeFlags.ExpandFill };
         col.AddChild(view);
 
         bool gate = map.AtBossGate;
@@ -112,13 +112,15 @@ public partial class MapView : Control
 
     private readonly GameSession _session;
     private readonly System.Action<MapNode> _onNode;
+    private readonly System.Action _onBoss;
     private readonly Dictionary<int, Enemy> _enemies = new();
     private readonly Dictionary<int, Button> _buttons = new();
 
-    public MapView(GameSession session, System.Action<MapNode> onNode)
+    public MapView(GameSession session, System.Action<MapNode> onNode, System.Action onBoss)
     {
         _session = session;
         _onNode = onNode;
+        _onBoss = onBoss;
         var run = session.Run!;
         foreach (var n in run.EnsureMap().Nodes.Where(n => n.Type is MapNodeType.Fight or MapNodeType.Elite))
             _enemies[n.Id] = AdventureMap.EnemyAt(n, run.Player, run.CurrentBiome);
@@ -131,7 +133,7 @@ public partial class MapView : Control
         var reachable = map.Reachable().Select(n => n.Id).ToHashSet();
         foreach (var n in map.Nodes)
         {
-            bool canGo = reachable.Contains(n.Id) && n.Type != MapNodeType.Boss;
+            bool canGo = n.Type == MapNodeType.Boss ? map.AtBossGate : reachable.Contains(n.Id);
             float r = n.Type == MapNodeType.Boss ? BossR : NodeR;
             var color = ColorFor(n);
             var b = new Button
@@ -153,7 +155,7 @@ public partial class MapView : Control
             b.AddThemeColorOverride("icon_disabled_color", color.Darkened(0.55f));
             b.Disabled = !canGo;
             var node = n;
-            b.Pressed += () => _onNode(node);
+            b.Pressed += () => { if (node.Type == MapNodeType.Boss) _onBoss(); else _onNode(node); };
             AddChild(b);
             _buttons[n.Id] = b;
 
@@ -240,7 +242,7 @@ public partial class MapView : Control
     {
         var run = _session.Run!;
         string footer = n.Cleared ? "You have been here."
-            : n.Type == MapNodeType.Boss ? (run.EnsureMap().AtBossGate ? "Use Fight Boss below." : "Walk a whole path to reach the boss.")
+            : n.Type == MapNodeType.Boss ? (run.EnsureMap().AtBossGate ? "Click to face the boss." : "Walk a whole path to reach the boss.")
             : canGo ? "Click to go here." : "You can't reach this yet.";
         switch (n.Type)
         {

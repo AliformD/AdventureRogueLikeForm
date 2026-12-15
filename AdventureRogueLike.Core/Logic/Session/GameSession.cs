@@ -191,13 +191,11 @@ namespace AdventureRogueLikeForm.Logic.Session
                     foreach (var item in result.FoundItems)
                         InventoryHelper.TryAddItem(Run.Player, item);
                     Run.Player.GoldCoins += result.Gold;
-                    return new MapStep
-                    {
-                        Kind = MapStepKind.Message,
-                        Message = $"{result.Message}  " +
-                            (result.FoundItems.Count > 0 ? "Found: " + string.Join(", ", result.FoundItems.Select(i => i.ItemName)) + ". " : "") +
-                            $"+{result.Gold} gold",
-                    };
+                    // The finder's message usually names the item and gold already; only add what it left out.
+                    var unnamed = result.FoundItems.Where(i => !result.Message.Contains(i.ItemName)).Select(i => i.ItemName).ToList();
+                    string extra = (unnamed.Count > 0 ? " Found: " + string.Join(", ", unnamed) + "." : "")
+                                 + (result.Gold > 0 && !result.Message.Contains($"{result.Gold} gold") ? $" +{result.Gold} gold" : "");
+                    return new MapStep { Kind = MapStepKind.Message, Message = result.Message + extra };
 
                 case AdventureOutcomeType.GoldFind:
                     map.MoveTo(node);
@@ -244,16 +242,23 @@ namespace AdventureRogueLikeForm.Logic.Session
             return engine;
         }
 
-        /// <summary>The boss for the current zone (or the final boss). Call when the map is at the boss gate.</summary>
+        private Enemy? _preparedBoss;
+
+        /// <summary>
+        /// The boss for the current zone (or the final boss). Call when the map is at the boss gate.
+        /// The same boss comes back until it is fought, so the intro screen can name it.
+        /// </summary>
         public Enemy PrepareBossFight()
         {
+            if (_preparedBoss != null && _pendingBoss) return _preparedBoss;
             var run = Run!;
             _pendingFinal = run.WorldBossesDefeated >= 3;
             _pendingBoss = true;
             _pendingNode = null;
-            return _pendingFinal
+            _preparedBoss = _pendingFinal
                 ? BossRegistry.GetFinalBoss()
                 : BossRegistry.GetBoss(run.CurrentBiome.Type, run.WorldBossesDefeated + 1);
+            return _preparedBoss;
         }
 
         /// <summary>The player ran away: the map stop stays open, pick again.</summary>
@@ -279,6 +284,7 @@ namespace AdventureRogueLikeForm.Logic.Session
                 var outcome = Orchestrator.HandleBossVictory(run, enemy, loot, isFinal);
                 run.Map = null;   // boss down: the next zone (or the final boss) gets a fresh map
                 _pendingBoss = false;
+                _preparedBoss = null;
                 return new FightReward
                 {
                     Enemy = enemy, Loot = outcome.Loot, LevelBefore = outcome.LevelBefore, LevelAfter = outcome.LevelAfter,
@@ -313,7 +319,14 @@ namespace AdventureRogueLikeForm.Logic.Session
         // ── Camp ──────────────────────────────────────────────────────
 
         /// <summary>Leave camp: heal if this camp heals (campfire, new map, or 3 wins since the last rest).</summary>
-        public RestResult? LeaveCamp(bool heals) => heals && Run != null ? RunFlow.ExecuteRest(Run) : null;
+        /// <returns>The HP actually gained (0 if already full), or null if this camp doesn't heal.</returns>
+        public int? LeaveCamp(bool heals)
+        {
+            if (!heals || Run == null) return null;
+            int before = Run.Player.Hp;
+            RunFlow.ExecuteRest(Run);
+            return Run.Player.Hp - before;
+        }
 
         // ── Helpers ───────────────────────────────────────────────────
 

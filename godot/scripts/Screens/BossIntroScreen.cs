@@ -17,7 +17,7 @@ public partial class BossIntroScreen : Screen
         bool final = run.WorldBossesDefeated >= 3;
         int req = final ? BossRegistry.GetLevelRequirement(BiomeType.Forest, 0)
                         : BossRegistry.GetLevelRequirement(run.CurrentBiome.Type, run.WorldBossesDefeated + 1);
-        string who = final ? "The Void Sovereign" : string.Join(" / ", run.CurrentBiome.BossPool);
+        var boss = Session.PrepareBossFight();   // picked now, so the intro can name it
 
         var (panel, box) = Look.Window(18, 40);
         panel.CustomMinimumSize = new Vector2(900, 0);
@@ -25,7 +25,8 @@ public partial class BossIntroScreen : Screen
         skull.AddChild(Look.Icon("skull", 120, Look.RedLight));
         box.AddChild(skull);
         box.AddChild(Look.Label(final ? "The Final Boss" : $"World Boss of {run.CurrentBiome.Name}", 48, Look.RedLight, title: true, align: HorizontalAlignment.Center));
-        box.AddChild(Look.Label(who, 28, Look.GoldLight, align: HorizontalAlignment.Center, wrap: true));
+        box.AddChild(Look.Label(boss.Name, 40, Look.GoldLight, title: true, align: HorizontalAlignment.Center, wrap: true));
+        box.AddChild(Look.Label($"Level {boss.Level} {boss.Class}  ·  {boss.HP} HP", 24, Look.Text, align: HorizontalAlignment.Center));
         box.AddChild(Look.Label($"Recommended level {req}. You are level {run.Player.Level}.", 24,
             run.Player.Level >= req ? Look.HpGreen : Look.HpOrange, align: HorizontalAlignment.Center));
         box.AddChild(Look.Label($"HP {run.Player.Hp} / {run.Player.MaxHp}", 22, Look.Text, align: HorizontalAlignment.Center));
@@ -33,7 +34,6 @@ public partial class BossIntroScreen : Screen
         row.AddChild(Look.Button("Turn Back", () => Game.ShowScreen(_fromMap ? new MapScreen() : new HubScreen()), 300));
         var fight = Look.Button("Fight!", () =>
         {
-            var boss = Session.PrepareBossFight();
             Game.ShowScreen(new CombatScreen(boss, isElite: false, isBoss: true));
         }, 300, 64, 28);
         fight.AddThemeColorOverride("font_color", Look.RedLight);

@@ -46,8 +46,10 @@ public partial class HubScreen : Screen
         var (menu, mb) = Look.Window(14, 28);
         menu.CustomMinimumSize = new Vector2(620, 640);
         mb.AddChild(Title("Town", 48));
-        if (!string.IsNullOrEmpty(_message))
-            mb.AddChild(Look.Label(_message, 20, Look.HpGreen, align: HorizontalAlignment.Center, wrap: true));
+        // Always there (empty or not), so the buttons never jump when a message shows.
+        var msg = Look.Label(_message ?? "", 20, Look.HpGreen, align: HorizontalAlignment.Center, wrap: true);
+        msg.CustomMinimumSize = new Vector2(0, 30);
+        mb.AddChild(msg);
         mb.AddChild(Look.Button("Adventure", () => Game.ShowScreen(new MapScreen()), 560, 70, 28));
         mb.AddChild(Look.Button("Camp", () => Game.ShowScreen(new CampScreen(heals: run.CampHealReady, backToMap: false)), 560));
         bool atGate = run.EnsureMap().AtBossGate;
