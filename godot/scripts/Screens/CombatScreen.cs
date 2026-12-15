@@ -3,6 +3,7 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 using AdventureRogueLikeForm.Logic;
+using AdventureRogueLikeGodot.Combat;
 using AdventureRogueLikeGodot.Ui;
 using Godot;
 
@@ -23,7 +24,11 @@ public partial class CombatScreen : Screen
     private Label _narration = null!, _turnOrder = null!;
     private RichTextLabel _log = null!;
     private readonly List<Button> _spellButtons = new();
-    private Button _wait = null!, _item = null!, _flee = null!, _speed = null!;
+    private Button _wait = null!, _item = null!, _flee = null!, _speed = null!, _qteButton = null!;
+    private readonly QteBridge _qte = new();
+    private QteRing _ring = null!;
+    private CombatSnapshot _shown = null!;
+    private int _played;
     private PopupMenu _itemMenu = null!;
     private List<ConsumableItem> _itemChoices = new();
     private bool _busy;
@@ -92,17 +97,22 @@ public partial class CombatScreen : Screen
         }
         moves.AddChild(grid);
         var actions = Look.Row(10, BoxContainer.AlignmentMode.Center);
-        _wait = Look.Button("Wait (W)", () => Act(PlayerAction.Wait()), 240, 54, 19);
+        _wait = Look.Button("Wait (W)", () => Act(PlayerAction.Wait()), 205, 54, 19);
         _wait.TooltipText = "Skip your move and regain some resource.";
-        _item = Look.Button("Item (I)", OpenItems, 240, 54, 19);
-        _flee = Look.Button("Flee (F)", () => Act(PlayerAction.Flee()), 240, 54, 19);
+        _item = Look.Button("Item (I)", OpenItems, 205, 54, 19);
+        _flee = Look.Button("Flee (F)", () => Act(PlayerAction.Flee()), 205, 54, 19);
         actions.AddChild(_wait); actions.AddChild(_item); actions.AddChild(_flee);
-        _speed = Look.Button(SpeedText(), CycleSpeed, 240, 54, 17);
+        _speed = Look.Button(SpeedText(), CycleSpeed, 230, 54, 16);
         _speed.TooltipText = "How fast rounds play back (S). Hold Space to go faster for one round; click to skip a step.";
         actions.AddChild(_speed);
+        _qteButton = Look.Button(QteText(), CycleQte, 230, 54, 16);
+        _qteButton.TooltipText = "Quick-time presses (Q). When a ring closes on a target, press Space or click.\n"
+            + "Perfect = more damage or healing, or less damage taken. Missing never hurts.\n"
+            + "Assist = wider timing, Hard = tighter timing, Off = no presses.";
+        actions.AddChild(_qteButton);
         // Keys drive the fight (1-6, W, I, F, Space to speed up), so buttons never take keyboard focus:
         // otherwise holding Space would "press" the last clicked spell again.
-        foreach (var b in _spellButtons.Append(_wait).Append(_item).Append(_flee).Append(_speed)) b.FocusMode = FocusModeEnum.None;
+        foreach (var b in _spellButtons.Append(_wait).Append(_item).Append(_flee).Append(_speed).Append(_qteButton)) b.FocusMode = FocusModeEnum.None;
         moves.AddChild(actions);
         stage.AddChild(movesPanel);
 
@@ -118,6 +128,9 @@ public partial class CombatScreen : Screen
         _itemMenu = new PopupMenu();
         _itemMenu.IndexPressed += i => { if (i < _itemChoices.Count) Act(PlayerAction.UseItem(_itemChoices[(int)i])); };
         AddChild(_itemMenu);
+        _ring = new QteRing();
+        AddChild(_ring);
+        ApplyQteMode();
 
         // ── Start ──
         _hero.Show(player.Name, $"Level {player.Level} {player.ClassType}", Look.ClassIcon(player.ClassType), Look.ClassColor(player.ClassType), "", Colors.Transparent);
@@ -143,6 +156,7 @@ public partial class CombatScreen : Screen
     {
         if (e is not InputEventKey { Pressed: true, Echo: false } key) return;
         if (key.Keycode == Key.S) { CycleSpeed(); GetViewport().SetInputAsHandled(); return; }
+        if (key.Keycode == Key.Q && !_busy) { CycleQte(); GetViewport().SetInputAsHandled(); return; }
         if (_busy) return;
         switch (key.Keycode)
         {
@@ -167,6 +181,23 @@ public partial class CombatScreen : Screen
         _speed.Text = SpeedText();
     }
 
+    private static QteMode Qte => GameplaySettingsStore.Current.Qte;
+    private static string QteText() => $"QTE: {Qte} (Q)";
+
+    private void CycleQte()
+    {
+        if (_busy) return;
+        GameplaySettingsStore.Current.Qte = QteTiming.Next(Qte);
+        GameplaySettingsStore.Save();
+        _qteButton.Text = QteText();
+        ApplyQteMode();
+    }
+
+    /// <summary>QTEs off = nobody answers the rules code, so every number is exactly as before.</summary>
+    private void ApplyQteMode() => _engine.Reactions = Qte == QteMode.Off ? null : _qte;
+
+    public override void _ExitTree() => _qte.Close();
+
     private void OpenItems()
     {
         if (_busy) return;
@@ -187,8 +218,10 @@ public partial class CombatScreen : Screen
         _busy = true;
         RefreshControls();
 
-        var before = _engine.TakeSnapshot();
-        var result = _engine.ExecuteRound(action);
+        _shown = _engine.TakeSnapshot();
+        _played = 0;
+        var result = _engine.Reactions == null ? _engine.ExecuteRound(action) : await RunRoundWithQtes(action);
+        if (!IsInstanceValid(this)) return;
         if (action.Kind == PlayerActionKind.UseConsumable && !result.NotEnoughResource)
             Platform.GameAudio.Instance?.Play(SoundRole.UseConsumable);
         if (result.NotEnoughResource)
@@ -201,7 +234,7 @@ public partial class CombatScreen : Screen
             return;
         }
 
-        await PlayBeats(result, before);
+        await PlayBeats(result);
         if (!IsInstanceValid(this)) return;
 
         _busy = false;
@@ -213,13 +246,78 @@ public partial class CombatScreen : Screen
         RefreshControls();
     }
 
-    private async Task PlayBeats(CombatActionResult result, CombatSnapshot shown)
+    /// <summary>
+    /// Works the round out on a helper thread so it can stop for QTEs (see QteBridge). At each stop:
+    /// play what already happened, show the ring, send the result back.
+    /// </summary>
+    private async Task<CombatActionResult> RunRoundWithQtes(PlayerAction action)
     {
-        var beats = result.Beats.Count > 0 ? result.Beats
-            : new List<CombatBeat> { new() { LogStart = 0, LogCount = result.Log.Count, Snapshot = _engine.TakeSnapshot(), Kind = BeatKind.PlayerAction } };
-
-        foreach (var beat in beats)
+        var round = Task.Run(() => _engine.ExecuteRound(action));
+        while (!round.IsCompleted)
         {
+            if (_qte.TryTake(out var pending))
+            {
+                var result = ReactionResult.None;
+                try { result = await RunQte(pending.Request); }
+                finally { pending.Answer(result); }
+                if (!IsInstanceValid(this)) return await round;
+            }
+            else await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+        }
+        return await round;
+    }
+
+    private async Task<ReactionResult> RunQte(ReactionRequest request)
+    {
+        // First catch up: play the finished beats, then show the lines of the moment in progress ("You cast Frostbolt!").
+        if (request.RoundSoFar is { } soFar)
+        {
+            await PlayBeats(soFar, finalPart: false);
+            if (!IsInstanceValid(this)) return ReactionResult.None;
+            int start = soFar.Beats.Count == 0 ? 0 : soFar.Beats[^1].LogStart + soFar.Beats[^1].LogCount;
+            var now = Narration.LinesFor(soFar.Log.Skip(start)).Take(2).ToList();
+            if (now.Count > 0) _narration.Text = string.Join("\n", now);
+        }
+
+        bool defense = request.Kind == ReactionKind.Defense;
+        var card = defense || request.Kind == ReactionKind.Heal ? _hero : _foe;
+        var center = card.IconCenter - GlobalPosition;
+        string prompt = request.Kind switch
+        {
+            ReactionKind.Defense when request.IsBigHit => $"BRACE!  {ReactionRules.DefenseName(_engine.Player.ClassType)} with Space",
+            ReactionKind.Defense => $"{ReactionRules.DefenseName(_engine.Player.ClassType)}!  Press Space",
+            ReactionKind.Heal => "Heal!  Press Space",
+            _ => "Strike!  Press Space",
+        };
+        var color = defense ? (request.IsBigHit ? Look.RedLight : Look.Rgb(130, 200, 255)) : request.Kind == ReactionKind.Heal ? Look.HpGreen : Look.GoldLight;
+        var audio = Platform.GameAudio.Instance;
+        audio?.Play(SoundRole.TooltipHover);   // wind-up cue
+
+        var mode = Qte;
+        double? offset = await _ring.Run(center, prompt, color,
+            QteTiming.RingSeconds(request.Kind, request.IsBigHit), QteTiming.LateLimit(mode, request.IsBigHit));
+        if (!IsInstanceValid(this)) return ReactionResult.None;
+        var result = QteTiming.Judge(offset, mode, request.IsBigHit);
+        audio?.Play(result switch
+        {
+            ReactionResult.Perfect => SoundRole.ConditionalSpellReady,   // chime
+            ReactionResult.Good => SoundRole.ButtonHover,
+            _ => SoundRole.SpellButtonUnavailable,                        // thud
+        });
+        await _ring.ShowResult(result);
+        return result;
+    }
+
+    /// <summary>Plays the beats not shown yet. finalPart = the round is over (also refresh the auras).</summary>
+    private async Task PlayBeats(CombatActionResult result, bool finalPart = true)
+    {
+        var beats = result.Beats.Count > 0 || !finalPart ? result.Beats.ToList()
+            : new List<CombatBeat> { new() { LogStart = 0, LogCount = result.Log.Count, Snapshot = _engine.TakeSnapshot(), Kind = BeatKind.PlayerAction } };
+        var shown = _shown;
+
+        for (; _played < beats.Count; _played++)
+        {
+            var beat = beats[_played];
             _skipBeat = false;
             var entries = result.Log.GetRange(beat.LogStart, beat.LogCount);
             FlushLog(entries);
@@ -234,12 +332,12 @@ public partial class CombatScreen : Screen
             foreach (var fx in effects)
                 Float(fx, hit, fx.OnPlayer ? onHero++ : onFoe++);
             SetBars(beat.Snapshot, animate: true);
-            shown = beat.Snapshot;
+            shown = _shown = beat.Snapshot;
 
             await Pause((float)BeatTiming.Seconds(beat.Kind, lines.Count, Speed));
             if (!IsInstanceValid(this)) return;
         }
-        RefreshAuras();
+        if (finalPart) RefreshAuras();
     }
 
     private static TextSpeed Speed => GameplaySettingsStore.Current.TextSpeed;
@@ -303,6 +401,19 @@ public partial class CombatScreen : Screen
 
     public override void _Input(InputEvent e)
     {
+        // The QTE press: Space or a left click while a ring is showing.
+        if (_ring != null && _ring.Active)
+        {
+            bool space = e is InputEventKey { Pressed: true, Echo: false, Keycode: Key.Space };
+            bool click = e is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left };
+            if (space || click)
+            {
+                _ring.Press();
+                if (click) _pressDuringRound = true;
+                GetViewport().SetInputAsHandled();
+                return;
+            }
+        }
         // A left click anywhere while a round plays skips the rest of the current beat.
         // Buttons act when the mouse is let go, so both the press and the release are swallowed here:
         // otherwise a press held through the round would cast a spell on release.
@@ -437,6 +548,9 @@ public partial class UnitCard : PanelContainer
     private readonly Label _name, _line, _tier, _auras;
     private readonly StatBar _hp, _res;
     private Vector2 _home;
+
+    /// <summary>Middle of the portrait (where the QTE ring closes).</summary>
+    public Vector2 IconCenter => _icon.GlobalPosition + _icon.Size / 2;
 
     public UnitCard(bool enemyCard)
     {

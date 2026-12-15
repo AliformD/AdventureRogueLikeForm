@@ -39,6 +39,11 @@ namespace AdventureRogueLikeForm.Logic
         public bool IsCritical { get; init; }
         /// <summary>A boss "big hit": the screen should telegraph it and give a longer window.</summary>
         public bool IsBigHit { get; init; }
+        /// <summary>
+        /// The round so far (log lines and finished beats up to this moment), so the screen can
+        /// play what already happened before it shows the QTE. Read it only while React is running.
+        /// </summary>
+        public CombatActionResult? RoundSoFar { get; init; }
     }
 
     /// <summary>
@@ -54,15 +59,16 @@ namespace AdventureRogueLikeForm.Logic
     public sealed record ReactionRecord(ReactionKind Kind, ReactionResult Result, int AmountBefore, int AmountAfter);
 
     /// <summary>
-    /// The sizes of the reaction bonuses (starting values from the plan, section 6; Design tunes them in D4.1).
+    /// The sizes of the reaction bonuses. The plan started at +15% / -50%; tuned with the simulator
+    /// (QteTests) so that always-Perfect play is about 15% stronger, as the plan asks.
     /// Missing never hurts: it just means no bonus.
     /// </summary>
     public static class ReactionRules
     {
-        public static double PerfectAttackBonus = 0.15;
+        public static double PerfectAttackBonus = 0.12;
         public static double GoodAttackBonus = 0.05;
-        public static double PerfectDefenseReduction = 0.50;
-        public static double GoodDefenseReduction = 0.20;
+        public static double PerfectDefenseReduction = 0.18;
+        public static double GoodDefenseReduction = 0.07;
 
         /// <summary>The amount after the reaction. Attack/Heal go up, Defense goes down. Never worse than no reaction.</summary>
         public static int Apply(ReactionKind kind, ReactionResult result, int amount)
@@ -86,7 +92,18 @@ namespace AdventureRogueLikeForm.Logic
             return kind == ReactionKind.Defense ? System.Math.Max(0, after) : System.Math.Max(amount, after);
         }
 
-        /// <summary>The short line the combat log shows, e.g. "PERFECT! +15% damage".</summary>
+        /// <summary>
+        /// What the defense press is called for a class (plan section 6):
+        /// Parry for Warrior/Paladin, Dodge for Rogue/Monk/Hunter, Ward for casters.
+        /// </summary>
+        public static string DefenseName(string className) => className switch
+        {
+            "Warrior" or "Paladin" or "Death Knight" => "Parry",
+            "Rogue" or "Monk" or "Hunter" or "Druid" => "Dodge",
+            _ => "Ward",
+        };
+
+        /// <summary>The short line the combat log shows, e.g. "PERFECT! +4 damage.".</summary>
         public static string Describe(ReactionKind kind, ReactionResult result, int before, int after)
         {
             string word = result == ReactionResult.Perfect ? "PERFECT" : "GOOD";
@@ -97,5 +114,54 @@ namespace AdventureRogueLikeForm.Logic
                 _ => $"     ✦ {word}! +{after - before} damage.",
             };
         }
+    }
+
+    /// <summary>The QTE setting. Off = no presses and no bonus (numbers exactly as before QTEs).</summary>
+    public enum QteMode { Off, Assist, Normal, Hard }
+
+    /// <summary>
+    /// QTE timing (Godot plan E4.1): a ring closes on the target over <see cref="RingSeconds"/>.
+    /// Pressing close to the moment it closes is Perfect, a bit off is Good, else Miss.
+    /// Kept here (not in the Godot screen) so tests can check it.
+    /// </summary>
+    public static class QteTiming
+    {
+        /// <summary>How long the ring takes to close. Boss "big hits" give more warning.</summary>
+        public static double RingSeconds(ReactionKind kind, bool bigHit)
+            => bigHit ? 1.3 : kind == ReactionKind.Defense ? 0.75 : 0.9;
+
+        /// <summary>How far from the close (either side, in seconds) still counts as Perfect / Good.</summary>
+        public static (double perfect, double good) Windows(QteMode mode, bool bigHit)
+        {
+            var (p, g) = mode switch
+            {
+                QteMode.Assist => (0.11, 0.26),
+                QteMode.Hard => (0.045, 0.11),
+                _ => (0.07, 0.17),
+            };
+            return bigHit ? (p * 1.3, g * 1.3) : (p, g);
+        }
+
+        /// <summary>Judges one press. offset = press time minus close time (negative = early). null = never pressed.</summary>
+        public static ReactionResult Judge(double? offset, QteMode mode, bool bigHit)
+        {
+            if (mode == QteMode.Off) return ReactionResult.None;
+            if (offset == null) return ReactionResult.Miss;
+            var (perfect, good) = Windows(mode, bigHit);
+            double off = System.Math.Abs(offset.Value);
+            return off <= perfect ? ReactionResult.Perfect : off <= good ? ReactionResult.Good : ReactionResult.Miss;
+        }
+
+        /// <summary>After the close, how long the ring waits for a late press before it counts as a Miss.</summary>
+        public static double LateLimit(QteMode mode, bool bigHit) => Windows(mode, bigHit).good;
+
+        /// <summary>The next setting when the player taps the QTE button: Normal → Hard → Off → Assist → Normal.</summary>
+        public static QteMode Next(QteMode mode) => mode switch
+        {
+            QteMode.Normal => QteMode.Hard,
+            QteMode.Hard => QteMode.Off,
+            QteMode.Off => QteMode.Assist,
+            _ => QteMode.Normal,
+        };
     }
 }

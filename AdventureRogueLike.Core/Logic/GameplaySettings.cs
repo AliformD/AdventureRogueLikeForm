@@ -10,6 +10,10 @@ namespace AdventureRogueLikeForm.Logic
     {
         [JsonConverter(typeof(StringEnumConverter))]
         public TextSpeed TextSpeed { get; set; } = TextSpeed.Normal;
+
+        /// <summary>Quick-time presses in combat (Godot version). Missing a press never hurts.</summary>
+        [JsonConverter(typeof(StringEnumConverter))]
+        public QteMode Qte { get; set; } = QteMode.Normal;
     }
 
     /// <summary>Loads and saves <see cref="GameplaySettingsDto"/>. A global preference, not part of a save slot.</summary>
