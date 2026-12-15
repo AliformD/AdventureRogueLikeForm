@@ -570,6 +570,7 @@ namespace AdventureRogueLikeForm.Logic
         public CombatActionResult ExecuteRound(PlayerAction action)
         {
             var result = new CombatActionResult();
+            _currentRound = result;
             if (!CombatActive) return result;
 
             // An invalid choice does not use up the round — the player picks again.
@@ -776,6 +777,7 @@ namespace AdventureRogueLikeForm.Logic
         public ICombatReactions? Reactions { get; set; }
 
         private readonly List<ReactionRecord> _pendingReactions = new();
+        private CombatActionResult? _currentRound;
 
         /// <summary>Asks <see cref="Reactions"/> how the player reacted and returns the changed amount.</summary>
         private int React(ReactionKind kind, int amount, Spell? spell, bool isCrit, List<LogEntry> log)
@@ -789,6 +791,7 @@ namespace AdventureRogueLikeForm.Logic
                 Amount = amount,
                 IsCritical = isCrit,
                 IsBigHit = kind == ReactionKind.Defense && Enemy.UsesScript && spell != null,
+                RoundSoFar = _currentRound,
             };
             var answer = Reactions.React(request);
             int after = ReactionRules.Apply(kind, answer, amount);

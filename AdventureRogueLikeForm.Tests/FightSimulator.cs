@@ -27,6 +27,8 @@ public static class FightSimulator
         public int Timeouts;
         public long RoundsTotal;
         public long HpLeftPercentOnWins;
+        public long DamageDealt;
+        public long DamageTaken;
 
         public double WinRate => Fights == 0 ? 0 : 100.0 * Wins / Fights;
         public double AverageRounds => Fights == 0 ? 0 : (double)RoundsTotal / Fights;
@@ -43,7 +45,8 @@ public static class FightSimulator
         return spells;
     }
 
-    public static Result Simulate(string className, int level, int fights, List<Spell> allSpells, int seed)
+    public static Result Simulate(string className, int level, int fights, List<Spell> allSpells, int seed,
+        Func<int, ICombatReactions?>? reactions = null)
     {
         var result = new Result { Class = className, Level = level };
         var rng = new Random(seed);
@@ -53,6 +56,7 @@ public static class FightSimulator
             var player = CreatePlayer(className, level, allSpells, out var loadout);
             var enemy = EnemyGenerator.GenerateEnemy(level, player, rng: new Random(rng.Next()));
             var engine = new CombatEngine(new Random(rng.Next()));
+            engine.Reactions = reactions?.Invoke(i);
             engine.StartCombat(player, enemy, loadout);
 
             int rounds = 0;
@@ -61,7 +65,11 @@ public static class FightSimulator
             {
                 var action = ChooseAction(engine, player, loadout);
                 int turnBefore = engine.TurnCount;
+                var snap = engine.TakeSnapshot();
                 var round = engine.ExecuteRound(action);
+                var after = engine.TakeSnapshot();
+                result.DamageDealt += Math.Max(0, snap.EnemyHp - after.EnemyHp);
+                result.DamageTaken += Math.Max(0, snap.PlayerHp - after.PlayerHp);
                 if (round.NotEnoughResource && action.Kind != PlayerActionKind.Wait)
                     round = engine.ExecuteRound(PlayerAction.Wait());   // move not allowed (CC, etc.): skip the turn
 

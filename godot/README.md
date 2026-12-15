@@ -22,7 +22,8 @@ All the game rules (combat, spells, enemies, loot, the map, saves) come from the
 | Where | Keys |
 |---|---|
 | Anywhere | F11: full screen / window |
-| Fight | 1-6 cast spells, W wait, I use an item, F flee, hold Space to play a round faster |
+| Fight | 1-6 cast spells, W wait, I use an item, F flee, S round speed, Q quick-time setting, hold Space to play a round faster, click to skip a step |
+| Quick-time ring | When a ring closes on a portrait, press Space (or click) as it closes. Perfect: more damage or healing, or less damage taken. Missing never hurts. |
 | After a fight | Space: continue |
 | Map (Dev Mode on) | F8: walk to the boss |
 

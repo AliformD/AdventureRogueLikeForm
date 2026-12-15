@@ -103,11 +103,11 @@ public class ReactionHookTests
     }
 
     [Theory]
-    [InlineData(ReactionKind.Attack, ReactionResult.Perfect, 100, 115)]
+    [InlineData(ReactionKind.Attack, ReactionResult.Perfect, 100, 112)]
     [InlineData(ReactionKind.Attack, ReactionResult.Good, 100, 105)]
-    [InlineData(ReactionKind.Heal, ReactionResult.Perfect, 100, 115)]
-    [InlineData(ReactionKind.Defense, ReactionResult.Perfect, 100, 50)]
-    [InlineData(ReactionKind.Defense, ReactionResult.Good, 100, 80)]
+    [InlineData(ReactionKind.Heal, ReactionResult.Perfect, 100, 112)]
+    [InlineData(ReactionKind.Defense, ReactionResult.Perfect, 100, 82)]
+    [InlineData(ReactionKind.Defense, ReactionResult.Good, 100, 93)]
     [InlineData(ReactionKind.Defense, ReactionResult.Miss, 100, 100)]
     [InlineData(ReactionKind.Attack, ReactionResult.Miss, 100, 100)]
     public void Rules_MatchThePlan(ReactionKind kind, ReactionResult result, int before, int after)
