@@ -92,33 +92,6 @@ namespace AdventureRogueLikeForm
         }
         /// <summary>Builds a tooltip string showing a GearItem's stats. Used in PostCombat, Inventory, and Shop screens.</summary>
         /// <remarks>Pass the player to add a "compared to what you wear" section (not for gear already worn).</remarks>
-        public static string BuildItemTooltipText(GearItem item, Character? player = null)
-        {
-            var sb = new StringBuilder();
-            sb.AppendLine(item.ItemName);
-            sb.AppendLine($"{item.Rarity}  ·  {item.Slot}  ·  Requires level {item.LevelRequired}");
-            string? why = player == null ? null : item.CannotEquipReason(player);
-            if (why != null) sb.AppendLine($"✗ {why}");
-            if (item.Armor > 0) sb.AppendLine($"Armor: {item.Armor}");
-            if (item.Stats?.Count > 0)
-                foreach (var s in item.Stats)
-                {
-                    if (string.IsNullOrWhiteSpace(s.Stat)) continue;
-                    sb.AppendLine($"{s.Stat}: {s.Value}");
-                }
-
-            if (player != null && player.EquippedGear?.Contains(item) != true)
-            {
-                var worn = GearCompare.EquippedInSlot(player, item);
-                sb.AppendLine("────────────────────────────");
-                sb.AppendLine(worn == null ? $"Your {item.Slot} slot is empty, so all of this is a gain." : $"Compared to your {worn.ItemName}:");
-                var changes = GearCompare.Changes(item, worn);
-                if (changes.Count == 0) sb.AppendLine("No change");
-                // Lines starting with + or - are coloured green or red by GameTooltip.
-                foreach (var (stat, change) in changes)
-                    sb.AppendLine($"{(change > 0 ? "+" : "")}{change} {stat}");
-            }
-            return sb.ToString().TrimEnd();
-        }
+        public static string BuildItemTooltipText(GearItem item, Character? player = null) => ItemText.Tooltip(item, player);
     }
 }
