@@ -137,12 +137,33 @@ namespace AdventureRogueLikeForm.Logic
         public int EnemyHp, EnemyMaxHp, EnemyResource;
     }
 
+    /// <summary>What happened in one beat of a round, so the screen knows which animation to play.</summary>
+    public enum BeatKind
+    {
+        /// <summary>"Round 3" header and who goes first.</summary>
+        RoundStart,
+        /// <summary>The player's action (spell, item, wait, flee).</summary>
+        PlayerAction,
+        /// <summary>The enemy's action (attack or spell).</summary>
+        EnemyAction,
+        /// <summary>DoTs/HoTs/buffs ticking on the player.</summary>
+        PlayerEffectsTick,
+        /// <summary>DoTs/HoTs/debuffs ticking on the enemy.</summary>
+        EnemyEffectsTick,
+        /// <summary>Round summary, cooldowns and regen.</summary>
+        RoundEnd,
+    }
+
     /// <summary>One step of a round: the log lines it added and the state after it.</summary>
     public class CombatBeat
     {
         public int LogStart;
         public int LogCount;
         public CombatSnapshot Snapshot = new();
+        /// <summary>What this step is (the player's action, an enemy action, ticks...).</summary>
+        public BeatKind Kind;
+        /// <summary>Quick-time reactions that changed a number in this step (empty while QTEs are off).</summary>
+        public List<ReactionRecord> Reactions = new();
     }
 
     public enum PlayerActionKind { CastSpell, Wait, Flee, UseConsumable }
@@ -560,6 +581,7 @@ namespace AdventureRogueLikeForm.Logic
 
             _playerActedThisRound = false;
             _enemyActedThisRound = false;
+            _pendingReactions.Clear();
 
             result.Log.Add(new LogEntry($"\n  ══════ Round {TurnCount + 1} ══════", LogLevel.Header));
 
@@ -568,7 +590,7 @@ namespace AdventureRogueLikeForm.Logic
             bool playerFirst = PlayerActsFirst(action, fasterIsPlayer, out string orderReason);
             if (!string.IsNullOrEmpty(orderReason))
                 result.Log.Add(new LogEntry(orderReason, LogLevel.Dim));
-            MarkBeat(result);
+            MarkBeat(result, BeatKind.RoundStart);
 
             // ── Actions ──
             for (int i = 0; i < 2; i++)
@@ -577,7 +599,7 @@ namespace AdventureRogueLikeForm.Logic
                 if (playerTurn) PlayerActs(action, result);
                 else EnemyActs(result);
                 RemoveBrokenEffects(result);
-                MarkBeat(result);
+                MarkBeat(result, playerTurn ? BeatKind.PlayerAction : BeatKind.EnemyAction);
 
                 if (result.Fled || CheckForDeath(result))
                     return result;
@@ -591,14 +613,14 @@ namespace AdventureRogueLikeForm.Logic
                 var effects = playerSide ? PlayerEffects : EnemyEffects;
                 result.Log.AddRange(TickEffects(result, effects, affectsPlayer: playerSide));
                 RemoveBrokenEffects(result);
-                MarkBeat(result);
+                MarkBeat(result, playerSide ? BeatKind.PlayerEffectsTick : BeatKind.EnemyEffectsTick);
                 if (CheckForDeath(result))
                     return result;
             }
 
             result.Log.Add(RoundSummary(playerHpAtStart, enemyHpAtStart));
             EndOfRound(result);
-            MarkBeat(result);
+            MarkBeat(result, BeatKind.RoundEnd);
             return result;
         }
 
@@ -727,18 +749,54 @@ namespace AdventureRogueLikeForm.Logic
         }
 
         /// <summary>Closes the current beat: everything logged since the last beat, plus a snapshot.</summary>
-        private void MarkBeat(CombatActionResult result)
+        private void MarkBeat(CombatActionResult result, BeatKind kind)
         {
             int start = result.Beats.Count == 0 ? 0 : result.Beats[^1].LogStart + result.Beats[^1].LogCount;
             int count = result.Log.Count - start;
+            var reactions = new List<ReactionRecord>(_pendingReactions);
+            _pendingReactions.Clear();
             if (count <= 0) return;
 
             result.Beats.Add(new CombatBeat
             {
                 LogStart = start,
                 LogCount = count,
-                Snapshot = TakeSnapshot()
+                Snapshot = TakeSnapshot(),
+                Kind = kind,
+                Reactions = reactions,
             });
+        }
+
+        // ── Reaction hook (QTEs) ─────────────────────────────────────
+
+        /// <summary>
+        /// Who answers quick-time reactions. Null (the default) = QTEs off: no question is asked
+        /// and every number stays exactly as it was before QTEs existed.
+        /// </summary>
+        public ICombatReactions? Reactions { get; set; }
+
+        private readonly List<ReactionRecord> _pendingReactions = new();
+
+        /// <summary>Asks <see cref="Reactions"/> how the player reacted and returns the changed amount.</summary>
+        private int React(ReactionKind kind, int amount, Spell? spell, bool isCrit, List<LogEntry> log)
+        {
+            if (Reactions == null || amount <= 0) return amount;
+            var request = new ReactionRequest
+            {
+                Kind = kind,
+                Spell = spell,
+                SourceName = kind == ReactionKind.Defense ? Enemy.Name : Player.Name,
+                Amount = amount,
+                IsCritical = isCrit,
+                IsBigHit = kind == ReactionKind.Defense && Enemy.UsesScript && spell != null,
+            };
+            var answer = Reactions.React(request);
+            int after = ReactionRules.Apply(kind, answer, amount);
+            _pendingReactions.Add(new ReactionRecord(kind, answer, amount, after));
+            if (after != amount)
+                log.Add(new LogEntry(ReactionRules.Describe(kind, answer, amount, after),
+                    kind == ReactionKind.Defense ? LogLevel.Dodge : kind == ReactionKind.Heal ? LogLevel.Heal : LogLevel.Damage));
+            return after;
         }
 
         /// <summary>HP and resources right now (the screen compares these to animate hits and heals).</summary>
@@ -1052,6 +1110,9 @@ namespace AdventureRogueLikeForm.Logic
                             $"  [DBG] Final damage applied: {dmg}",
                             LogLevel.Debug));
 
+                    // ── Quick-time reaction (no change while QTEs are off) ──
+                    dmg = React(ReactionKind.Attack, dmg, spell, ctx.IsCrit, result.Log);
+
                     // ── Apply damage ────────────────────────────────────
                     EnemyCurrentHP = Math.Max(0, EnemyCurrentHP - dmg);
 
@@ -1079,6 +1140,7 @@ namespace AdventureRogueLikeForm.Logic
                     // Like Classic, direct heals can crit for 50% more.
                     bool healCrit = _rng.NextDouble() < _scaler.GetCritChance(Player.Level, Player.CritRating);
                     if (healCrit) heal = (int)(heal * HealCritMultiplier);
+                    heal = React(ReactionKind.Heal, heal, spell, healCrit, result.Log);
                     Player.Hp = Math.Min(Player.MaxHp, Player.Hp + heal);
                     result.Log.Add(healCrit
                         ? new LogEntry($"     → You restore {heal} HP. ★ CRITICAL HEAL!", LogLevel.HealCrit)
@@ -1368,6 +1430,7 @@ namespace AdventureRogueLikeForm.Logic
                     {
                         int dmg = ComputeEnemyDamage(out bool isCrit, out int blocked, canBeBlocked: true, outcome: outcome);
                         int angerBefore = Player.Mana;
+                        dmg = React(ReactionKind.Defense, dmg, null, isCrit, result.Log);
                         dmg = AbsorbPlayerDamage(dmg, result.Log);
                         Player.Hp = Math.Max(0, Player.Hp - dmg);
                         string crit = isCrit ? " ★ CRITICAL!" : "";
@@ -1603,6 +1666,7 @@ namespace AdventureRogueLikeForm.Logic
                 if (isCrit) dmg = (int)(dmg * EnemyCritMultiplier);
 
                 int angerBefore = Player.Mana;
+                dmg = React(ReactionKind.Defense, dmg, spell, isCrit, result.Log);
                 dmg = AbsorbPlayerDamage(dmg, result.Log);
                 Player.Hp = Math.Max(0, Player.Hp - dmg);
                 result.Log.Add(new LogEntry(
@@ -1959,8 +2023,13 @@ namespace AdventureRogueLikeForm.Logic
             var log = new List<LogEntry>();
             var toRemove = new List<ActiveEffect>();
 
-            foreach (var fx in effects)
+            // Loop over a copy: a spell listener can add or remove effects while a tick is running
+            // (that used to crash with "Collection was modified"). New effects wait for next round.
+            foreach (var fx in effects.ToList())
             {
+                if (!effects.Contains(fx))
+                    continue;   // removed by an earlier tick this round
+
                 // Death is checked after every tick: once someone is down, stop ticking.
                 if (Player.Hp <= 0 || EnemyCurrentHP <= 0)
                     break;

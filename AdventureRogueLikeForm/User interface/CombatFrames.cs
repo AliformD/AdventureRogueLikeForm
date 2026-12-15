@@ -194,7 +194,7 @@ namespace AdventureRogueLikeForm
             _family = frame.Family;
             _type = enemy.Type ?? "";
             _tier = frame.TierLabel;
-            _tierColor = frame.TierColor;
+            _tierColor = frame.TierColor.ToColor();
             Invalidate();
         }
 
