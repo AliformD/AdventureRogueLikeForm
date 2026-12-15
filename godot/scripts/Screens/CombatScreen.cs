@@ -23,7 +23,7 @@ public partial class CombatScreen : Screen
     private Label _narration = null!, _turnOrder = null!;
     private RichTextLabel _log = null!;
     private readonly List<Button> _spellButtons = new();
-    private Button _wait = null!, _item = null!, _flee = null!;
+    private Button _wait = null!, _item = null!, _flee = null!, _speed = null!;
     private PopupMenu _itemMenu = null!;
     private List<ConsumableItem> _itemChoices = new();
     private bool _busy;
@@ -40,6 +40,10 @@ public partial class CombatScreen : Screen
     {
         AddBackdrop();
         _engine = Session.StartFight(_enemy);
+        var audio = Platform.GameAudio.Instance;
+        if (_isBoss) audio?.PlayMusic(SoundRole.BossBattleTheme);
+        else if (_enemy.Name.StartsWith("Legendary ", System.StringComparison.OrdinalIgnoreCase)) audio?.PlayMusic(SoundRole.LegendaryEnemyEnters);
+        else if (_isElite) audio?.PlayMusic(SoundRole.EliteEnemyEnters);
         var player = _engine.Player;
 
         var root = new MarginContainer();
@@ -88,20 +92,24 @@ public partial class CombatScreen : Screen
         }
         moves.AddChild(grid);
         var actions = Look.Row(10, BoxContainer.AlignmentMode.Center);
-        _wait = Look.Button("Wait (W)", () => Act(PlayerAction.Wait()), 330, 54, 19);
+        _wait = Look.Button("Wait (W)", () => Act(PlayerAction.Wait()), 240, 54, 19);
         _wait.TooltipText = "Skip your move and regain some resource.";
-        _item = Look.Button("Item (I)", OpenItems, 330, 54, 19);
-        _flee = Look.Button("Flee (F)", () => Act(PlayerAction.Flee()), 330, 54, 19);
+        _item = Look.Button("Item (I)", OpenItems, 240, 54, 19);
+        _flee = Look.Button("Flee (F)", () => Act(PlayerAction.Flee()), 240, 54, 19);
         actions.AddChild(_wait); actions.AddChild(_item); actions.AddChild(_flee);
+        _speed = Look.Button(SpeedText(), CycleSpeed, 240, 54, 17);
+        _speed.TooltipText = "How fast rounds play back (S). Hold Space to go faster for one round; click to skip a step.";
+        actions.AddChild(_speed);
         // Keys drive the fight (1-6, W, I, F, Space to speed up), so buttons never take keyboard focus:
         // otherwise holding Space would "press" the last clicked spell again.
-        foreach (var b in _spellButtons.Append(_wait).Append(_item).Append(_flee)) b.FocusMode = FocusModeEnum.None;
+        foreach (var b in _spellButtons.Append(_wait).Append(_item).Append(_flee).Append(_speed)) b.FocusMode = FocusModeEnum.None;
         moves.AddChild(actions);
         stage.AddChild(movesPanel);
 
         // ── Right: the combat log ──
         var (logPanel, logBox) = Look.Window(8, 14);
-        logPanel.CustomMinimumSize = new Vector2(560, 0);
+        logPanel.CustomMinimumSize = new Vector2(520, 0);
+        stage.CustomMinimumSize = new Vector2(1280, 0);
         logBox.AddChild(Look.Label("Combat Log", 24, Look.GoldLight, title: true));
         _log = new RichTextLabel { BbcodeEnabled = true, ScrollFollowing = true, SizeFlagsVertical = SizeFlags.ExpandFill, SelectionEnabled = true };
         logBox.AddChild(_log);
@@ -133,7 +141,9 @@ public partial class CombatScreen : Screen
 
     public override void _UnhandledInput(InputEvent e)
     {
-        if (e is not InputEventKey { Pressed: true, Echo: false } key || _busy) return;
+        if (e is not InputEventKey { Pressed: true, Echo: false } key) return;
+        if (key.Keycode == Key.S) { CycleSpeed(); GetViewport().SetInputAsHandled(); return; }
+        if (_busy) return;
         switch (key.Keycode)
         {
             case >= Key.Key1 and <= Key.Key6:
@@ -146,6 +156,15 @@ public partial class CombatScreen : Screen
             default: return;
         }
         GetViewport().SetInputAsHandled();
+    }
+
+    private static string SpeedText() => $"Speed: {Speed} (S)";
+
+    private void CycleSpeed()
+    {
+        GameplaySettingsStore.Current.TextSpeed = BeatTiming.Next(Speed);
+        GameplaySettingsStore.Save();
+        _speed.Text = SpeedText();
     }
 
     private void OpenItems()
@@ -170,9 +189,12 @@ public partial class CombatScreen : Screen
 
         var before = _engine.TakeSnapshot();
         var result = _engine.ExecuteRound(action);
+        if (action.Kind == PlayerActionKind.UseConsumable && !result.NotEnoughResource)
+            Platform.GameAudio.Instance?.Play(SoundRole.UseConsumable);
         if (result.NotEnoughResource)
         {
             FlushLog(result.Log);
+            Platform.GameAudio.Instance?.Play(SoundRole.SpellButtonUnavailable);
             _narration.Text = result.Log.LastOrDefault()?.Text.Trim().TrimStart('✗').Trim() ?? "You can't do that now.";
             _busy = false;
             RefreshControls();
@@ -183,7 +205,8 @@ public partial class CombatScreen : Screen
         if (!IsInstanceValid(this)) return;
 
         _busy = false;
-        if (result.Fled) { Session.FightFled(); await Pause(0.8f); if (IsInstanceValid(this)) LeaveAfterFlee(); return; }
+        _skipBeat = false;   // a click on the last beat must not also skip the win / flee message
+        if (result.Fled) { Platform.GameAudio.Instance?.StopMusic(); Session.FightFled(); await Pause(0.8f); if (IsInstanceValid(this)) LeaveAfterFlee(); return; }
         if (result.CombatEnded) { await EndFight(result.Victory); return; }
 
         _narration.Text = $"What will {_engine.Player.Name} do?";
@@ -192,57 +215,109 @@ public partial class CombatScreen : Screen
 
     private async Task PlayBeats(CombatActionResult result, CombatSnapshot shown)
     {
-        var speed = GameplaySettingsStore.Current.TextSpeed;
-        float hold = Narration.HoldMs(speed) / 1000f;
         var beats = result.Beats.Count > 0 ? result.Beats
-            : new List<CombatBeat> { new() { LogStart = 0, LogCount = result.Log.Count, Snapshot = _engine.TakeSnapshot() } };
+            : new List<CombatBeat> { new() { LogStart = 0, LogCount = result.Log.Count, Snapshot = _engine.TakeSnapshot(), Kind = BeatKind.PlayerAction } };
 
         foreach (var beat in beats)
         {
+            _skipBeat = false;
             var entries = result.Log.GetRange(beat.LogStart, beat.LogCount);
             FlushLog(entries);
-            var lines = Narration.LinesFor(entries);
+            var lines = BeatTiming.LinesToShow(entries);
+            if (lines.Count > 0) _narration.Text = string.Join("\n", lines);
 
-            if (lines.Count > 0)
-            {
-                _narration.Text = lines[0];
-                await Pause(hold * 0.5f);
-                if (!IsInstanceValid(this)) return;
-            }
-
-            foreach (var fx in BeatEffects.For(shown, beat.Snapshot, entries))
-                Float(fx);
+            // Animation, sound and bars all at the start of the beat, then a short read.
+            var effects = BeatEffects.For(shown, beat.Snapshot, entries);
+            HitKind? hit = HitSounds.FromLog(entries, _engine.Player, _engine.PlayerLoadout, _enemy);
+            if (effects.Count > 0) PlayStepSound(effects[0], hit);
+            int onHero = 0, onFoe = 0;
+            foreach (var fx in effects)
+                Float(fx, hit, fx.OnPlayer ? onHero++ : onFoe++);
             SetBars(beat.Snapshot, animate: true);
             shown = beat.Snapshot;
 
-            if (lines.Count > 1)
-            {
-                foreach (var line in lines.Skip(1))
-                {
-                    _narration.Text = line;
-                    await Pause(hold);
-                    if (!IsInstanceValid(this)) return;
-                }
-            }
-            else
-            {
-                await Pause(lines.Count == 0 ? hold / 3 : hold);
-                if (!IsInstanceValid(this)) return;
-            }
+            await Pause((float)BeatTiming.Seconds(beat.Kind, lines.Count, Speed));
+            if (!IsInstanceValid(this)) return;
         }
         RefreshAuras();
     }
 
-    /// <summary>Waits, but goes 4x faster while Space is held.</summary>
+    private static TextSpeed Speed => GameplaySettingsStore.Current.TextSpeed;
+
+    /// <summary>One sound per beat, in time with what you see: the hit's own sound (fire, sword...), a crit on top.</summary>
+    private static void PlayStepSound(BeatFx fx, HitKind? hit)
+    {
+        var audio = Platform.GameAudio.Instance;
+        if (audio == null) return;
+        if (fx.Kind == FxKind.Damage && hit.HasValue)
+        {
+            var role = HitSounds.SoundFor(hit.Value);
+            audio.Play(audio.HasSound(role) ? role : SoundFor(fx));
+            if (fx.Crit) audio.Play(fx.OnPlayer ? SoundRole.PlayerHitByCrit : SoundRole.PlayerCrit);
+            return;
+        }
+        audio.Play(SoundFor(fx));
+    }
+
+    private static SoundRole SoundFor(BeatFx fx) => fx.Kind switch
+    {
+        FxKind.Heal => SoundRole.PlayerHealed,
+        FxKind.Miss => fx.Text == "Dodge" ? SoundRole.PlayerDodge : fx.Text == "Parry" ? SoundRole.PlayerParry : SoundRole.PlayerMiss,
+        _ when fx.OnPlayer => fx.Crit ? SoundRole.PlayerHitByCrit : SoundRole.EnemyHitsPlayer,
+        _ => fx.Crit ? SoundRole.PlayerCrit : SoundRole.PlayerHit,
+    };
+
+    /// <summary>Floating damage numbers take the colour of the school that hit (red for physical).</summary>
+    private static Color DamageColor(HitKind? hit) => hit switch
+    {
+        HitKind.Fire => Look.Rgb(255, 130, 40),
+        HitKind.Frost or HitKind.Water => Look.Rgb(110, 190, 255),
+        HitKind.Nature => Look.Rgb(120, 220, 80),
+        HitKind.Poison => Look.Rgb(150, 230, 60),
+        HitKind.Lightning => Look.Rgb(140, 200, 255),
+        HitKind.Shadow or HitKind.Curse => Look.Rgb(180, 110, 240),
+        HitKind.Holy => Look.Rgb(255, 240, 140),
+        HitKind.Arcane => Look.Rgb(240, 120, 240),
+        _ => Look.Rgb(255, 90, 80),
+    };
+
+    /// <summary>Waits, but goes 4x faster while Space is held, and ends at once on a click (skip this beat).</summary>
     private async Task Pause(float seconds)
     {
+        // Count real time passed (not the timer's asked-for time), so a slow frame rate can't stretch rounds.
         float left = seconds;
-        while (left > 0 && IsInstanceValid(this))
+        ulong last = Time.GetTicksMsec();
+        while (left > 0 && IsInstanceValid(this) && !_skipBeat)
         {
-            float step = Mathf.Min(0.05f, left);
-            await ToSignal(GetTree().CreateTimer(step), SceneTreeTimer.SignalName.Timeout);
-            left -= Input.IsKeyPressed(Key.Space) ? step * 4 : step;
+            await ToSignal(GetTree().CreateTimer(Mathf.Min(0.03f, left)), SceneTreeTimer.SignalName.Timeout);
+            ulong now = Time.GetTicksMsec();
+            float passed = (now - last) / 1000f;
+            last = now;
+            left -= Input.IsKeyPressed(Key.Space) ? passed * 4 : passed;
         }
+    }
+
+    private bool _skipBeat;
+    private bool _pressDuringRound;
+
+
+    public override void _Input(InputEvent e)
+    {
+        // A left click anywhere while a round plays skips the rest of the current beat.
+        // Buttons act when the mouse is let go, so both the press and the release are swallowed here:
+        // otherwise a press held through the round would cast a spell on release.
+        if (e is not InputEventMouseButton { ButtonIndex: MouseButton.Left } mb) return;
+        if (_busy)
+        {
+            if (mb.Pressed) { _skipBeat = true; _pressDuringRound = true; }
+            GetViewport().SetInputAsHandled();
+        }
+        else if (!mb.Pressed && _pressDuringRound)
+        {
+            _pressDuringRound = false;
+            GetViewport().SetInputAsHandled();
+        }
+        else if (mb.Pressed) _pressDuringRound = false;
     }
 
     private async Task EndFight(bool victory)
@@ -252,6 +327,7 @@ public partial class CombatScreen : Screen
             : $"[color=#{Look.RedLight.ToHtml(false)}]You have been defeated...[/color]",
             victory ? $"VICTORY! {_enemy.Name} has been slain!" : "You have been defeated...");
         _narration.Text = victory ? $"{_enemy.Name} was defeated! You win!" : "You have been defeated...";
+        if (victory) Platform.GameAudio.Instance?.Play(SoundRole.EnemyDefeated);
         RefreshControls();
         await Pause(1.4f);
         if (!IsInstanceValid(this)) return;
@@ -335,18 +411,18 @@ public partial class CombatScreen : Screen
     private static string EscapeBb(string s) => s.Replace("[", "[lb]");
 
     /// <summary>A floating number over a card ("-41!", "+20", "Dodge") that rises and fades.</summary>
-    private void Float(BeatFx fx)
+    private void Float(BeatFx fx, HitKind? hit, int stack)
     {
         var card = fx.OnPlayer ? _hero : _foe;
-        var color = fx.Kind switch { FxKind.Heal => Look.HpGreen, FxKind.Miss => Look.TextDim.Lightened(0.3f), _ => fx.Crit ? Look.WowYellow : Colors.White };
+        var color = fx.Kind switch { FxKind.Heal => Look.HpGreen, FxKind.Miss => Look.TextDim.Lightened(0.3f), _ => fx.Crit ? Look.WowYellow : DamageColor(hit) };
         var label = Look.Label(fx.Crit && fx.Kind == FxKind.Damage ? $"CRITICAL! {fx.Text}" : fx.Text, fx.Crit ? 46 : 36, color, title: true);
         label.AddThemeColorOverride("font_outline_color", Colors.Black);
         label.AddThemeConstantOverride("outline_size", 8);
         label.ZIndex = 10;
         AddChild(label);
-        label.GlobalPosition = card.GlobalPosition + new Vector2(card.Size.X * 0.42f, card.Size.Y * 0.35f);
+        label.GlobalPosition = card.GlobalPosition + new Vector2(card.Size.X * 0.42f + stack * 40, card.Size.Y * 0.62f - stack * 46);
         var t = label.CreateTween().SetParallel();
-        t.TweenProperty(label, "position:y", label.Position.Y - 70, 0.9f).SetEase(Tween.EaseType.Out);
+        t.TweenProperty(label, "position:y", label.Position.Y - 50, 0.9f).SetEase(Tween.EaseType.Out);
         t.TweenProperty(label, "modulate:a", 0f, 0.9f).SetDelay(0.35f);
         t.Chain().TweenCallback(Callable.From(label.QueueFree));
         if (fx.Kind == FxKind.Damage) card.Hit(fx.Crit);
@@ -377,10 +453,15 @@ public partial class UnitCard : PanelContainer
         row.AddChild(col);
         var top = Look.Row(10);
         _name = Look.Label("", 30, Look.GoldLight, title: true);
+        _name.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
+        _name.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        _name.CustomMinimumSize = new Vector2(100, 0);
         _tier = Look.Label("", 20, Look.WowYellow, title: true);
         top.AddChild(_name); top.AddChild(_tier);
         col.AddChild(top);
         _line = Look.Label("", 19, Look.TextDim);
+        _line.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
+        _line.CustomMinimumSize = new Vector2(100, 0);
         col.AddChild(_line);
         _hp = new StatBar(Look.HpGreen, 32, colorByHealth: true);
         _res = new StatBar(Look.ManaBlue, 22);
@@ -392,6 +473,8 @@ public partial class UnitCard : PanelContainer
     public void Show(string name, string line, string icon, Color color, string tier, Color tierColor)
     {
         _name.Text = name;
+        _name.TooltipText = name;
+        _name.MouseFilter = MouseFilterEnum.Pass;
         _line.Text = line;
         _icon.Texture = GD.Load<Texture2D>($"res://assets/Icons/{icon}.png");
         _icon.Modulate = color.A > 0 ? color : Look.Text;

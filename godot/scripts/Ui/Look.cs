@@ -1,4 +1,6 @@
 using System;
+using AdventureRogueLikeForm.Logic;
+using AdventureRogueLikeGodot.Platform;
 using Godot;
 
 namespace AdventureRogueLikeGodot.Ui;
@@ -177,6 +179,7 @@ public static class Look
     {
         var b = new Button { Text = text, CustomMinimumSize = new Vector2(minWidth, height) };
         b.AddThemeFontSizeOverride("font_size", fontSize);
+        b.Pressed += () => GameAudio.Instance?.Play(SoundRole.MenuButtonClick);
         b.Pressed += onPressed;
         return b;
     }

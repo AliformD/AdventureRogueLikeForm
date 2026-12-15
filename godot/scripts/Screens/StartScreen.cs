@@ -9,6 +9,7 @@ public partial class StartScreen : Screen
     public override void Build()
     {
         AddBackdrop();
+        Platform.GameAudio.Instance?.PlayMusic(AdventureRogueLikeForm.Logic.SoundRole.GameStartSong);
         var col = Look.Column(18, BoxContainer.AlignmentMode.Center);
         col.CustomMinimumSize = new Vector2(560, 0);
 

@@ -24,6 +24,10 @@ public partial class VictoryScreen : Screen
     public override void Build()
     {
         AddBackdrop();
+        if (_reward.LevelAfter > _reward.LevelBefore)
+            Platform.GameAudio.Instance?.PlayMusic(SoundRole.PlayerLevelUpSong, loop: false);
+        else
+            Platform.GameAudio.Instance?.StopMusic();
         var p = Session.Run!.Player;
         var loot = _reward.Loot;
         var (panel, box) = Look.Window(16, 36);

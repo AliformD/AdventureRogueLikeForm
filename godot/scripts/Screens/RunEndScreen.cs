@@ -14,6 +14,7 @@ public partial class RunEndScreen : Screen
     public override void Build()
     {
         AddBackdrop();
+        Platform.GameAudio.Instance?.PlayMusic(_victory ? AdventureRogueLikeForm.Logic.SoundRole.PlayerLevelUpSong : AdventureRogueLikeForm.Logic.SoundRole.PlayerDeathSong, loop: false);
         var run = Session.Run;
         var (panel, box) = Look.Window(16, 40);
         panel.CustomMinimumSize = new Vector2(900, 0);

@@ -19,6 +19,7 @@ public partial class HubScreen : Screen
         var run = Session.Run;
         if (run == null) { Game.ShowScreen(new StartScreen()); return; }
         var p = run.Player;
+        Platform.GameAudio.Instance?.StopMusic();
 
         var root = Look.Row(40, BoxContainer.AlignmentMode.Center);
 
