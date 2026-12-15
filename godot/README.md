@@ -26,12 +26,14 @@ All the game rules (combat, spells, enemies, loot, the map, saves) come from the
 | Quick-time ring | When a ring closes on a portrait, press Space (or click) as it closes. Perfect: more damage or healing, or less damage taken. Missing never hurts. |
 | After a fight | Space: continue |
 | Map (Dev Mode on) | F8: walk to the boss |
+| Outside fights (Dev Mode on) | F1 town, F2 camp (heals), F3 spell book, F4 inventory, F5 character sheet |
 
-## What's in this early build (Phase 2)
+## What's in this build (Phase 5)
 
-New game in a save slot, Create Hero (with seed box), Town, the branching map, fights, the victory sheet,
-camp, bosses, the run end screen, saving and loading. Shop, Spells, Talents, Craft, Character, Inventory,
-Stats and Settings are still only in the old WinForms game; they come in Phase 5 of the plan.
+New game in a save slot, Create Hero (with seed box), Town, the branching map, fights (fast rounds, speed setting,
+quick-time ring), the victory sheet, camp, bosses, the run end screen, saving and loading, and every town screen:
+Shop, Spell Book, Talents, Craft, Character sheet, Inventory and Settings. Dev Mode F-keys work outside fights.
+Still to come: loading old WinForms saves and a Windows .exe (Phase 6).
 
 Saves for this version live in Godot's user folder
 (`%APPDATA%\Godot\app_userdata\Adventure Rogue-Like\Saves` on Windows), separate from the old game's saves.

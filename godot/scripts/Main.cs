@@ -77,6 +77,21 @@ public partial class Main : Control
 
     public override void _UnhandledInput(InputEvent e)
     {
+        // Dev Mode shortcuts (same keys as the WinForms game). Not during a fight, so a fight can't be skipped by accident.
+        if (e is InputEventKey { Pressed: true, Echo: false } dev && Session.DevMode && Session.Run != null
+            && _current is not Screens.CombatScreen)
+        {
+            Screen? jump = dev.Keycode switch
+            {
+                Key.F1 => new Screens.HubScreen("Dev: town (F1)."),
+                Key.F2 => new Screens.CampScreen(heals: true, backToMap: false),
+                Key.F3 => new Screens.SpellBookScreen(() => new Screens.HubScreen()),
+                Key.F4 => new Screens.CharacterScreen(() => new Screens.HubScreen(), bag: true),
+                Key.F5 => new Screens.CharacterScreen(() => new Screens.HubScreen()),
+                _ => null,
+            };
+            if (jump != null) { ShowScreen(jump); GetViewport().SetInputAsHandled(); return; }
+        }
         if (e is InputEventKey { Pressed: true, Echo: false } key && key.Keycode == Key.F11)
         {
             var mode = DisplayServer.WindowGetMode();
