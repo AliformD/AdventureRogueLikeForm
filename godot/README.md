@@ -1,0 +1,48 @@
+# Adventure Rogue-Like: Godot edition
+
+This folder is the new version of the game, made with the **Godot 4.8** game engine and **C#**.
+All the game rules (combat, spells, enemies, loot, the map, saves) come from the shared
+`AdventureRogueLike.Core` project next to this folder, so both versions of the game play the same.
+
+## What you need (one time)
+
+1. **Godot 4.8, ".NET" edition.** Download it from https://godotengine.org/download/windows/
+   Pick the one that says **.NET** (the plain one can't run C#). It is a zip: unzip it anywhere, no installer.
+2. **The .NET 10 SDK.** You probably have it already from Visual Studio. To check, open a terminal and type
+   `dotnet --list-sdks`. If no line starts with `10.`, get it from https://dotnet.microsoft.com/download
+
+## Play it
+
+1. Open Godot (the `.exe` you unzipped, the one *without* "console" in the name).
+2. Click **Import**, go to this `godot` folder, pick `project.godot`, then **Import & Edit**.
+3. The first time, Godot spends a minute setting up. Then press **F5** (or the ▶ button, top right) to play.
+
+## Keys
+
+| Where | Keys |
+|---|---|
+| Anywhere | F11: full screen / window |
+| Fight | 1-6 cast spells, W wait, I use an item, F flee, hold Space to play a round faster |
+| After a fight | Space: continue |
+| Map (Dev Mode on) | F8: walk to the boss |
+
+## What's in this early build (Phase 2)
+
+New game in a save slot, Create Hero (with seed box), Town, the branching map, fights, the victory sheet,
+camp, bosses, the run end screen, saving and loading. Shop, Spells, Talents, Craft, Character, Inventory,
+Stats and Settings are still only in the old WinForms game; they come in Phase 5 of the plan.
+
+Saves for this version live in Godot's user folder
+(`%APPDATA%\Godot\app_userdata\Adventure Rogue-Like\Saves` on Windows), separate from the old game's saves.
+
+## How the code is laid out
+
+| Path | What it is |
+|---|---|
+| `Main.tscn`, `scripts/Main.cs` | The root node: finds the data files, holds the game session, swaps screens. |
+| `scripts/Screens/` | One file per screen (start, save slots, create hero, town, map, fight, victory, camp, boss, run end). |
+| `scripts/Ui/` | The look (colours, fonts, beveled buttons), the animated health bars. |
+| `assets/` | Fonts, icons and the stone texture, copied from the WinForms game. |
+| `../AdventureRogueLike.Core/Logic/Session/GameSession.cs` | The game flow (slots, map, fights, rewards) that the screens call. |
+
+Screens are built in C# code rather than in the Godot editor, so they are easy to read and change in one place.
