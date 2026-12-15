@@ -59,4 +59,20 @@ public class BeatTimingTests
         Assert.Equal(4, seen.Count);
         Assert.Equal(TextSpeed.Normal, s);
     }
+
+    [Fact]
+    public void TooManyLines_KeepsTheDamageLine()
+    {
+        var log = new List<LogEntry>
+        {
+            new("You cast Rend!", LogLevel.Damage),
+            new("You are disarmed, half damage.", LogLevel.CC),
+            new("Enemy debuffed! Damage amplified by 35%!", LogLevel.CC),
+            new("9 damage dealt to the wolf.", LogLevel.Damage),
+        };
+        var lines = BeatTiming.LinesToShow(log);
+        Assert.Equal(BeatTiming.MaxLinesPerBeat, lines.Count);
+        Assert.Equal("You cast Rend!", lines[0]);
+        Assert.Contains(lines, l => l.StartsWith("9 damage"));
+    }
 }

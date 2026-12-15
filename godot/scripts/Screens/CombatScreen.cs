@@ -141,7 +141,9 @@ public partial class CombatScreen : Screen
 
     public override void _UnhandledInput(InputEvent e)
     {
-        if (e is not InputEventKey { Pressed: true, Echo: false } key || _busy) return;
+        if (e is not InputEventKey { Pressed: true, Echo: false } key) return;
+        if (key.Keycode == Key.S) { CycleSpeed(); GetViewport().SetInputAsHandled(); return; }
+        if (_busy) return;
         switch (key.Keycode)
         {
             case >= Key.Key1 and <= Key.Key6:
@@ -151,7 +153,6 @@ public partial class CombatScreen : Screen
             case Key.W: Act(PlayerAction.Wait()); break;
             case Key.F: Act(PlayerAction.Flee()); break;
             case Key.I: OpenItems(); break;
-            case Key.S: CycleSpeed(); break;
             default: return;
         }
         GetViewport().SetInputAsHandled();
@@ -204,7 +205,8 @@ public partial class CombatScreen : Screen
         if (!IsInstanceValid(this)) return;
 
         _busy = false;
-        if (result.Fled) { Session.FightFled(); await Pause(0.8f); if (IsInstanceValid(this)) LeaveAfterFlee(); return; }
+        _skipBeat = false;   // a click on the last beat must not also skip the win / flee message
+        if (result.Fled) { Platform.GameAudio.Instance?.StopMusic(); Session.FightFled(); await Pause(0.8f); if (IsInstanceValid(this)) LeaveAfterFlee(); return; }
         if (result.CombatEnded) { await EndFight(result.Victory); return; }
 
         _narration.Text = $"What will {_engine.Player.Name} do?";
@@ -282,23 +284,40 @@ public partial class CombatScreen : Screen
     /// <summary>Waits, but goes 4x faster while Space is held, and ends at once on a click (skip this beat).</summary>
     private async Task Pause(float seconds)
     {
+        // Count real time passed (not the timer's asked-for time), so a slow frame rate can't stretch rounds.
         float left = seconds;
+        ulong last = Time.GetTicksMsec();
         while (left > 0 && IsInstanceValid(this) && !_skipBeat)
         {
-            float step = Mathf.Min(0.05f, left);
-            await ToSignal(GetTree().CreateTimer(step), SceneTreeTimer.SignalName.Timeout);
-            left -= Input.IsKeyPressed(Key.Space) ? step * 4 : step;
+            await ToSignal(GetTree().CreateTimer(Mathf.Min(0.03f, left)), SceneTreeTimer.SignalName.Timeout);
+            ulong now = Time.GetTicksMsec();
+            float passed = (now - last) / 1000f;
+            last = now;
+            left -= Input.IsKeyPressed(Key.Space) ? passed * 4 : passed;
         }
     }
 
     private bool _skipBeat;
+    private bool _pressDuringRound;
 
 
     public override void _Input(InputEvent e)
     {
         // A left click anywhere while a round plays skips the rest of the current beat.
-        if (_busy && e is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left })
-            _skipBeat = true;
+        // Buttons act when the mouse is let go, so both the press and the release are swallowed here:
+        // otherwise a press held through the round would cast a spell on release.
+        if (e is not InputEventMouseButton { ButtonIndex: MouseButton.Left } mb) return;
+        if (_busy)
+        {
+            if (mb.Pressed) { _skipBeat = true; _pressDuringRound = true; }
+            GetViewport().SetInputAsHandled();
+        }
+        else if (!mb.Pressed && _pressDuringRound)
+        {
+            _pressDuringRound = false;
+            GetViewport().SetInputAsHandled();
+        }
+        else if (mb.Pressed) _pressDuringRound = false;
     }
 
     private async Task EndFight(bool victory)
@@ -401,9 +420,9 @@ public partial class CombatScreen : Screen
         label.AddThemeConstantOverride("outline_size", 8);
         label.ZIndex = 10;
         AddChild(label);
-        label.GlobalPosition = card.GlobalPosition + new Vector2(card.Size.X * 0.42f + stack * 40, card.Size.Y * 0.5f - stack * 50);
+        label.GlobalPosition = card.GlobalPosition + new Vector2(card.Size.X * 0.42f + stack * 40, card.Size.Y * 0.62f - stack * 46);
         var t = label.CreateTween().SetParallel();
-        t.TweenProperty(label, "position:y", label.Position.Y - 70, 0.9f).SetEase(Tween.EaseType.Out);
+        t.TweenProperty(label, "position:y", label.Position.Y - 50, 0.9f).SetEase(Tween.EaseType.Out);
         t.TweenProperty(label, "modulate:a", 0f, 0.9f).SetDelay(0.35f);
         t.Chain().TweenCallback(Callable.From(label.QueueFree));
         if (fx.Kind == FxKind.Damage) card.Hit(fx.Crit);
@@ -434,14 +453,14 @@ public partial class UnitCard : PanelContainer
         row.AddChild(col);
         var top = Look.Row(10);
         _name = Look.Label("", 30, Look.GoldLight, title: true);
-        _name.ClipText = true;
+        _name.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
         _name.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         _name.CustomMinimumSize = new Vector2(100, 0);
         _tier = Look.Label("", 20, Look.WowYellow, title: true);
         top.AddChild(_name); top.AddChild(_tier);
         col.AddChild(top);
         _line = Look.Label("", 19, Look.TextDim);
-        _line.ClipText = true;
+        _line.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
         _line.CustomMinimumSize = new Vector2(100, 0);
         col.AddChild(_line);
         _hp = new StatBar(Look.HpGreen, 32, colorByHealth: true);

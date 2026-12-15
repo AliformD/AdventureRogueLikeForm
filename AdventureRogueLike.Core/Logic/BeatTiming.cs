@@ -46,7 +46,21 @@ namespace AdventureRogueLikeForm.Logic
 
         /// <summary>The narration lines to show for a beat (the first few; the log has the rest).</summary>
         public static List<string> LinesToShow(IEnumerable<LogEntry> entries)
-            => Narration.LinesFor(entries).Take(MaxLinesPerBeat).ToList();
+        {
+            var all = Narration.LinesFor(entries);
+            if (all.Count <= MaxLinesPerBeat) return all;
+            // Too many lines: keep the first one (what happened), then the lines with numbers
+            // the player cares about (damage, healing), then fill up in order. Keep the original order.
+            var keep = new List<int> { 0 };
+            foreach (int i in Enumerable.Range(1, all.Count - 1).Where(i => IsNumbersLine(all[i])))
+                if (keep.Count < MaxLinesPerBeat) keep.Add(i);
+            foreach (int i in Enumerable.Range(1, all.Count - 1))
+                if (keep.Count < MaxLinesPerBeat && !keep.Contains(i)) keep.Add(i);
+            return keep.OrderBy(i => i).Select(i => all[i]).ToList();
+        }
+
+        private static bool IsNumbersLine(string line)
+            => System.Text.RegularExpressions.Regex.IsMatch(line, @"\d+\s*(damage|HP|health)\b|\bheal", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
 
         /// <summary>The next speed when the player taps the speed button: Normal → Fast → Instant → Slow → Normal.</summary>
         public static TextSpeed Next(TextSpeed speed) => speed switch
