@@ -88,6 +88,7 @@ namespace AdventureRogueLikeForm.Logic.Session
                 Run = loaded.Run;
                 Profile = loaded.Profile;
                 ActiveSlot = slot;
+                Shop.Reset();   // each save slot gets its own shop stock
                 return null;
             }
             catch (Exception ex)
@@ -130,7 +131,9 @@ namespace AdventureRogueLikeForm.Logic.Session
         /// <summary>Fills the shop if it is empty (first visit after loading a save).</summary>
         public void EnsureShopStock()
         {
-            if (Run != null && Shop.ShopGear.Count == 0 && Shop.ShopPotions.Count == 0) Shop.GenerateInventory(Run, Rng);
+            if (Run == null) return;
+            if (Shop.ShopGear.Count == 0 && Shop.ShopPotions.Count == 0) Shop.GenerateInventory(Run, Rng);
+            ShopController.PriceBagGear(Run, Rng);
         }
 
         public List<string> RollClassChoices() => GameRun.PickClassChoices(Rng);

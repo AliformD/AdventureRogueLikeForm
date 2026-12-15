@@ -13,6 +13,15 @@ public partial class SettingsScreen : Screen
 {
     private readonly Func<Screen> _back;
     private AudioSettingsDto _audio = null!;
+    private CheckButton? _full;
+
+    /// <summary>Keeps the switch in step when F11 changes the window.</summary>
+    public override void _Process(double delta)
+    {
+        if (_full == null) return;
+        bool isFull = DisplayServer.WindowGetMode() == DisplayServer.WindowMode.Fullscreen;
+        if (_full.ButtonPressed != isFull) _full.SetPressedNoSignal(isFull);
+    }
 
     public SettingsScreen(Func<Screen> back) => _back = back;
 
@@ -35,6 +44,7 @@ public partial class SettingsScreen : Screen
         var full = new CheckButton { ButtonPressed = DisplayServer.WindowGetMode() == DisplayServer.WindowMode.Fullscreen, FocusMode = FocusModeEnum.All };
         full.Toggled += on => DisplayServer.WindowSetMode(on ? DisplayServer.WindowMode.Fullscreen : DisplayServer.WindowMode.Windowed);
         Add(grid, "Full screen (F11)", full);
+        _full = full;
 
         // Volumes
         Add(grid, "Master volume", Slider(_audio.MasterVolume, v => _audio.MasterVolume = v));
@@ -71,18 +81,28 @@ public partial class SettingsScreen : Screen
         grid.AddChild(control);
     }
 
-    private HSlider Slider(float value, Action<float> set)
+    /// <summary>A slider with its number next to it (the empty part of the track is hard to see).</summary>
+    private Control Slider(float value, Action<float> set)
     {
-        var s = new HSlider { MinValue = 0, MaxValue = 100, Step = 5, Value = Math.Round(value * 100), SizeFlagsVertical = SizeFlags.ShrinkCenter };
+        var row = Look.Row(14);
+        var s = new HSlider { MinValue = 0, MaxValue = 100, Step = 5, Value = Math.Round(value * 100), SizeFlagsVertical = SizeFlags.ShrinkCenter, SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        var track = Look.Box(Look.Bg, Look.Border.Darkened(0.3f), 1, 4, 0);
+        track.ContentMarginTop = track.ContentMarginBottom = 4;
+        s.AddThemeStyleboxOverride("slider", track);
+        var number = Look.Label($"{(int)s.Value}%", 20, Look.GoldLight);
+        number.CustomMinimumSize = new Vector2(64, 0);
+        row.AddChild(s);
+        row.AddChild(number);
         s.ValueChanged += v =>
         {
+            number.Text = $"{(int)v}%";
             set((float)(v / 100.0));
             AudioSettingsStore.Save(_audio);
             Platform.GameAudio.Instance?.ReloadSettings();
         };
         // A click sound when you let go, so you can hear the new menu volume.
         s.DragEnded += _ => Platform.GameAudio.Instance?.Play(SoundRole.MenuButtonClick);
-        return s;
+        return row;
     }
 
     private static OptionButton Choice(string[] names, int selected, Action<int> picked)

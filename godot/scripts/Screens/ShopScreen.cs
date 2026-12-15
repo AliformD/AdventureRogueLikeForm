@@ -113,6 +113,7 @@ public partial class ShopScreen : Screen
 
     private void Sold(AdventureRogueLikeForm.Logic.Controllers.ShopActionResult result, string name, int price)
     {
+        if (!result.Success) { Done(result); return; }
         Platform.GameAudio.Instance?.Play(SoundRole.SellItem);
         Game.ShowScreen(new ShopScreen(_back, _sell, $"Sold {name} for {price} gold.", true));
     }

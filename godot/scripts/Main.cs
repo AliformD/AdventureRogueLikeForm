@@ -79,7 +79,7 @@ public partial class Main : Control
     {
         // Dev Mode shortcuts (same keys as the WinForms game). Not during a fight, so a fight can't be skipped by accident.
         if (e is InputEventKey { Pressed: true, Echo: false } dev && Session.DevMode && Session.Run != null
-            && _current is not Screens.CombatScreen)
+            && _current is not (Screens.CombatScreen or Screens.StartScreen or Screens.SaveSlotsScreen or Screens.ClassSelectScreen))
         {
             Screen? jump = dev.Keycode switch
             {

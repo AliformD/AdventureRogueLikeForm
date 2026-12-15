@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 
 namespace AdventureRogueLikeForm.Logic.Controllers
 {
@@ -25,6 +26,24 @@ namespace AdventureRogueLikeForm.Logic.Controllers
         /// Initialised to -5 to force generation on the first shop visit.
         /// </summary>
         public int KillsAtLastRefresh { get; private set; } = -5;
+
+        /// <summary>Empties the shop so the next visit rolls fresh stock (another save slot or a new run).</summary>
+        public void Reset()
+        {
+            ShopGear.Clear();
+            ShopPotions.Clear();
+            KillsAtLastRefresh = -5;
+        }
+
+        /// <summary>
+        /// Gives a sell price to bag gear that has none yet (loot, crafted, or loaded from a save).
+        /// A price is set once, so it doesn't change every time you open the shop.
+        /// </summary>
+        public static void PriceBagGear(GameRun run, Random rng)
+        {
+            foreach (var gear in run.Player.Bag.OfType<GearItem>())
+                if (gear.SellPrice <= 0) gear.SellPrice = ShopPricing.GetGearSellPrice(gear, rng);
+        }
 
         // ── Inventory generation ──────────────────────────────────────────────
 

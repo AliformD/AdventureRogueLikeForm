@@ -52,9 +52,9 @@ public partial class CraftScreen : Screen
                     var result = CraftingLibrary.Craft(p, recipe, GameRandom.Create("Craft:" + recipe.Id));
                     Platform.GameAudio.Instance?.Play(result.Success ? SoundRole.PurchaseItem : SoundRole.SpellButtonUnavailable);
                     Game.ShowScreen(new CraftScreen(_back, result.Message, result.Success));
-                }, 140);
+                }, 200);
             else
-                ListRows.Cell(row, why, 260, Look.TextDim, 16);
+                ListRows.Cell(row, why, 200, Look.TextDim, 16).HorizontalAlignment = HorizontalAlignment.Center;
         }
 
         var bottom = Look.Row(0, BoxContainer.AlignmentMode.Center);
