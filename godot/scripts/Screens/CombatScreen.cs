@@ -212,7 +212,21 @@ public partial class CombatScreen : Screen
 
     // ── A round ─────────────────────────────────────────────────────
 
+    /// <summary>Plays one round. An error inside is written to crash_log.txt and the fight carries on.</summary>
     private async void Act(PlayerAction action)
+    {
+        try { await PlayRound(action); }
+        catch (System.Exception ex)
+        {
+            Platform.CrashLog.Write(ex, "combat round");
+            if (!IsInstanceValid(this)) return;
+            _busy = false;
+            _narration.Text = "Something went wrong in that round (saved to crash_log.txt). Pick your next move.";
+            RefreshControls();
+        }
+    }
+
+    private async Task PlayRound(PlayerAction action)
     {
         if (_busy || !_engine.CombatActive) return;
         _busy = true;

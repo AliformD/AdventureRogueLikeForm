@@ -33,7 +33,14 @@ All the game rules (combat, spells, enemies, loot, the map, saves) come from the
 New game in a save slot, Create Hero (with seed box), Town, the branching map, fights (fast rounds, speed setting,
 quick-time ring), the victory sheet, camp, bosses, the run end screen, saving and loading, and every town screen:
 Shop, Spell Book, Talents, Craft, Character sheet, Inventory and Settings. Dev Mode F-keys work outside fights.
-Still to come: loading old WinForms saves and a Windows .exe (Phase 6).
+Old WinForms saves: on Load Game, press **Import old save...** on a slot and pick the old game's
+`Saves\saveslot1.arlsave.json` (in the old game's folder). Errors the game doesn't handle are written to
+`crash_log.txt` in the user folder below.
+
+## Make a Windows .exe
+
+Run `tools/export_godot_windows.sh` (needs Godot 4.8 .NET and its export templates). It makes
+`build/windows/`. Zip that whole folder to share it: the .exe needs the .pck and the `data_...` folder next to it.
 
 Saves for this version live in Godot's user folder
 (`%APPDATA%\Godot\app_userdata\Adventure Rogue-Like\Saves` on Windows), separate from the old game's saves.

@@ -97,6 +97,28 @@ namespace AdventureRogueLikeForm.Logic.Session
             }
         }
 
+        /// <summary>
+        /// Copies a save file from the old WinForms game (Saves\saveslotN.arlsave.json next to its .exe)
+        /// into a slot of this game. The file is checked first; a bad file changes nothing.
+        /// Returns null on success, else a message for the player.
+        /// </summary>
+        public string? ImportSave(string sourceFile, int slot)
+        {
+            try
+            {
+                if (!File.Exists(sourceFile)) return "That file doesn't exist.";
+                var loaded = SaveSystem.LoadFromFile(sourceFile, AllSpells);
+                if (loaded.Run == null) return "That file has no run in it, so it can't be loaded.";
+                Directory.CreateDirectory(GamePaths.SaveDir);
+                File.Copy(sourceFile, GamePaths.SaveSlotFile(slot), overwrite: true);
+                return null;
+            }
+            catch (Exception ex)
+            {
+                return "That file isn't a save this game can read: " + ex.Message;
+            }
+        }
+
         public void DeleteSlot(int slot)
         {
             string path = GamePaths.SaveSlotFile(slot);

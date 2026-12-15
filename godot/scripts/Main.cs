@@ -24,6 +24,7 @@ public partial class Main : Control
         SetAnchorsPreset(LayoutPreset.FullRect);
 
         SetUpPaths();
+        CrashLog.Install();
         Session.Initialize();
         GD.Print($"[Main] Data from {GamePaths.DataDir}, saves in {GamePaths.SaveDir}. {Session.AllSpells.Count} spells loaded.");
 
@@ -39,8 +40,12 @@ public partial class Main : Control
     {
         string? asmDir = Path.GetDirectoryName(typeof(GameData).Assembly.Location);
         string besideCode = string.IsNullOrEmpty(asmDir) ? "" : Path.Combine(asmDir, "Data");
+        // An exported game (the .exe): the Data folder sits next to the .exe (the export script copies it there).
+        string besideExe = Path.Combine(Path.GetDirectoryName(OS.GetExecutablePath()) ?? "", "Data");
         string inRepo = Path.GetFullPath(Path.Combine(ProjectSettings.GlobalizePath("res://"), "..", "AdventureRogueLike.Core", "Data"));
-        GamePaths.DataDir = File.Exists(Path.Combine(besideCode, "spells.json")) ? besideCode : inRepo;
+        GamePaths.DataDir = File.Exists(Path.Combine(besideCode, "spells.json")) ? besideCode
+            : File.Exists(Path.Combine(besideExe, "spells.json")) ? besideExe
+            : inRepo;
         GamePaths.UserDir = ProjectSettings.GlobalizePath("user://");
     }
 
