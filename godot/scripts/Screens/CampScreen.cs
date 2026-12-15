@@ -16,6 +16,7 @@ public partial class CampScreen : Screen
     public override void Build()
     {
         AddBackdrop();
+        Platform.GameAudio.Instance?.Play(AdventureRogueLikeForm.Logic.SoundRole.EnterRestMenu);
         var (panel, box) = Look.Window(18, 36);
         panel.CustomMinimumSize = new Vector2(760, 0);
         var flameRow = Look.Row(0, BoxContainer.AlignmentMode.Center);
@@ -35,6 +36,7 @@ public partial class CampScreen : Screen
 
     private void Leave()
     {
+        Platform.GameAudio.Instance?.Play(AdventureRogueLikeForm.Logic.SoundRole.LeaveRestMenu);
         int? healed = Session.LeaveCamp(_heals);
         string? msg = healed is > 0 ? $"You rest and feel better (+{healed} HP)." : healed == 0 ? "You rest by the fire. You were already at full health." : null;
         if (_backToMap) Game.ShowScreen(new MapScreen(msg));

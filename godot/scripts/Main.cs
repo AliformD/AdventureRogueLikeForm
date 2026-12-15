@@ -2,6 +2,7 @@ using System;
 using System.IO;
 using AdventureRogueLikeForm.Logic;
 using AdventureRogueLikeForm.Logic.Session;
+using AdventureRogueLikeGodot.Platform;
 using AdventureRogueLikeGodot.Screens;
 using AdventureRogueLikeGodot.Ui;
 using Godot;
@@ -26,6 +27,7 @@ public partial class Main : Control
         Session.Initialize();
         GD.Print($"[Main] Data from {GamePaths.DataDir}, saves in {GamePaths.SaveDir}. {Session.AllSpells.Count} spells loaded.");
 
+        AddChild(new GameAudio());
         ShowScreen(new StartScreen());
     }
 
