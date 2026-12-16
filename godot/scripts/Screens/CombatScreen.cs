@@ -4,6 +4,7 @@ using System.Text;
 using System.Threading.Tasks;
 using AdventureRogueLikeForm.Logic;
 using AdventureRogueLikeGodot.Combat;
+using AdventureRogueLikeGodot.Combat.Qte;
 using AdventureRogueLikeGodot.Ui;
 using Godot;
 
@@ -27,8 +28,30 @@ public partial class CombatScreen : Screen
     private readonly List<Button> _spellButtons = new();
     private Button _wait = null!, _item = null!, _flee = null!, _speed = null!, _qteButton = null!;
     private readonly QteBridge _qte = new();
-    private readonly System.Random _qteRng = new();   // which prompt type to show; not the fight's dice
-    private QteRing _ring = null!;
+    private readonly QteDeck _qteDeck = new(new System.Random());   // which prompt type to show (never a recent one); not the fight's dice
+    private QteHost _ring = null!;
+
+    /// <summary>
+    /// For testing: start Godot with <c>-- --test-qte=Rune</c> (any QtePrompt name, or several joined by commas)
+    /// and only those prompts show up, in turn.
+    /// </summary>
+    private static readonly QtePrompt[] ForcedQte = OS.GetCmdlineUserArgs()
+        .Where(a => a.StartsWith("--test-qte="))
+        .SelectMany(a => a["--test-qte=".Length..].Split(','))
+        .Select(n => System.Enum.TryParse<QtePrompt>(n.Trim(), true, out var p) ? (QtePrompt?)p : null)
+        .Where(p => p != null).Select(p => p!.Value).ToArray();
+    private int _forcedAt;
+
+    /// <summary>The next --test-qte prompt that fits this reaction (null when testing is off or none fits).</summary>
+    private QtePrompt? NextForced(ReactionKind kind)
+    {
+        for (int i = 0; i < ForcedQte.Length; i++)
+        {
+            var p = ForcedQte[_forcedAt++ % ForcedQte.Length];
+            if (QteCatalog.Info(p).Fits(kind)) return p;
+        }
+        return null;
+    }
     private CombatSnapshot _shown = null!;
     private int _played;
     private PopupMenu _itemMenu = null!;
@@ -120,10 +143,10 @@ public partial class CombatScreen : Screen
         _speed.TooltipText = "How fast rounds play back (S). Hold Space to go faster for one round; click to skip a step.";
         actions.AddChild(_speed);
         _qteButton = Look.Button(QteText(), CycleQte, 230, 54, 15);
-        _qteButton.TooltipText = "Quick-time presses (Q). Ring: press Space as it closes. Hold: hold Space, let go on the gold mark. "
-            + "Combo: press the arrows shown (arrow keys or WASD). Dodge: press the arrow the moment it flashes.\n"
-            + "Perfect = more damage or healing, or less damage taken. Missing never hurts.\n"
-            + "Assist = wider timing and only Ring and Hold, Hard = tighter timing, Off = no presses.";
+        _qteButton.TooltipText = $"Quick-time prompts (Q). {QteCatalog.All.Count} kinds turn up at random: keys, timing, mashing, clicking, dragging, drawing... "
+            + "Each one tells you what to do.\n"
+            + "Perfect = a lot more damage or healing, or a lot less damage taken. Bigger prompts pay more. Missing never hurts.\n"
+            + "Assist = more time and only one-button prompts, Hard = less time, Off = no prompts.";
         actions.AddChild(_qteButton);
         // Keys drive the fight (1-6, W, I, F, Space to speed up), so buttons never take keyboard focus:
         // otherwise holding Space would "press" the last clicked spell again.
@@ -159,7 +182,7 @@ public partial class CombatScreen : Screen
         _itemMenu = new PopupMenu();
         _itemMenu.IndexPressed += i => { if (i < _itemChoices.Count) Act(PlayerAction.UseItem(_itemChoices[(int)i])); };
         AddChild(_itemMenu);
-        _ring = new QteRing();
+        _ring = new QteHost();
         AddChild(_ring);
         ApplyQteMode();
 
@@ -329,7 +352,8 @@ public partial class CombatScreen : Screen
         bool defense = request.Kind == ReactionKind.Defense;
         var center = (defense || request.Kind == ReactionKind.Heal ? _hero.IconCenter : _foeArt.Center) - GlobalPosition;
         var mode = Qte;
-        var type = QteTiming.PickPrompt(request.Kind, mode, _qteRng);
+        var type = NextForced(request.Kind) ?? _qteDeck.Next(request.Kind, mode);
+        request.Size = QteCatalog.Info(type).Size;   // big prompts pay out more
         string action = request.Kind switch
         {
             ReactionKind.Defense when request.IsBigHit => $"BRACE!  {ReactionRules.DefenseName(_engine.Player.ClassType)}!",
@@ -341,7 +365,12 @@ public partial class CombatScreen : Screen
         var audio = Platform.GameAudio.Instance;
         audio?.Play(SoundRole.TooltipHover);   // wind-up cue
 
-        var result = await _ring.Run(type, request.Kind, request.IsBigHit, mode, center, action, color);
+        // Prompts that need room go beside the hero frame (it sits at the screen edge), or on the enemy picture.
+        var heroFrame = _hero.GetGlobalRect();
+        var stage = defense || request.Kind == ReactionKind.Heal
+            ? new Vector2(heroFrame.End.X + 340, heroFrame.GetCenter().Y) - GlobalPosition
+            : center;
+        var result = await _ring.Run(type, request.Kind, request.IsBigHit, mode, center, stage, action, color);
         if (!IsInstanceValid(this)) return ReactionResult.None;
         audio?.Play(result switch
         {
