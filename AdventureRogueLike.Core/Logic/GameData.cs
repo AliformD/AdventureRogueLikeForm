@@ -5,7 +5,7 @@ using System.Linq;
 namespace AdventureRogueLikeForm.Logic
 {
     /// <summary>
-    /// Loads every game data file (classes, enemies, spells, recipes, talents, enemy spells)
+    /// Loads every game data file (classes, enemies, spells, recipes, items, talents, enemy spells)
     /// from <see cref="GamePaths.DataDir"/>. Both the WinForms game and the Godot game call this once at startup.
     /// </summary>
     public static class GameData
@@ -26,6 +26,7 @@ namespace AdventureRogueLikeForm.Logic
             TalentEffects.KnownSpellNames = new HashSet<string>(
                 allSpells.Concat(TalentSpells.All).Select(sp => sp.SpellName).Where(n => !string.IsNullOrEmpty(n)), StringComparer.OrdinalIgnoreCase);
             CraftingLibrary.Load(GamePaths.DataFile("recipes.json"));
+            ItemCatalog.Load(GamePaths.DataFile("items.json"));
             TalentLibrary.LoadFolder(GamePaths.DataFile("Talents"));
             TalentLibrary.LoadLegacy(GamePaths.DataFile("talents_legacy.json"));
             EnemySpellLibrary.Load(GamePaths.DataFile("enemy_spells.json"), allSpells);
