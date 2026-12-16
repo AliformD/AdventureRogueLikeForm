@@ -53,6 +53,15 @@ public partial class Main : Control
                 ShowScreen(new VictoryScreen(reward, log, backToMap: true));
                 return true;
             }
+            if (arg.StartsWith("--test-hero="))
+            {
+                // A hero with a bag full of sample gear (every armor type and rarity), potions and materials,
+                // to check the item icons and the hero screen.
+                Session.StartNewRun(0, arg["--test-hero=".Length..], "Tester", "test");
+                FillTestBag(Session.Run!.Player);
+                ShowScreen(new Screens.CharacterScreen(() => new Screens.HubScreen(), bag: true));
+                return true;
+            }
             if (arg.StartsWith("--test-talents="))
             {
                 // The talent screen for a class at a level, e.g. --test-talents=Warrior:30
@@ -76,6 +85,31 @@ public partial class Main : Control
             return true;
         }
         return false;
+    }
+
+    private static void FillTestBag(Character p)
+    {
+        p.Level = Math.Max(p.Level, 6);
+        string[] rarities = { "Common", "Uncommon", "Rare", "Epic", "Legendary" };
+        string[] materials = { "Cloth", "Leather", "Chainmail", "Plate" };
+        var gen = new LootGenerator(new Random(5));
+        for (int i = 0; i < 24; i++)
+        {
+            var g = gen.Generate(p);
+            g.Rarity = rarities[i % rarities.Length];
+            if (!g.IsWeapon && g.Slot != "Ring") g.Material = materials[i % materials.Length];
+            InventoryHelper.TryAddItem(p, g);
+        }
+        foreach (var g in p.Bag.OfType<GearItem>().Where(g => g.CanEquip(p)).GroupBy(g => g.Slot).Select(x => x.First()).Take(4).ToList())
+            InventoryHelper.EquipGearItem(p, g);
+        foreach (var name in new[] { "Lesser Health Potion", "Lesser Mana Potion", "Health Potion" })
+        {
+            var potion = ConsumableDefinitions.CreateByName(name)!;
+            potion.StackCount = 3;
+            InventoryHelper.TryAddConsumable(p, potion);
+        }
+        CraftingLibrary.AddMaterial(p, CraftingLibrary.Scrap, 12);
+        CraftingLibrary.AddMaterial(p, CraftingLibrary.Essence, 3);
     }
 
     /// <summary>
