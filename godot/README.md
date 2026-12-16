@@ -23,7 +23,7 @@ All the game rules (combat, spells, enemies, loot, the map, saves) come from the
 |---|---|
 | Anywhere | F11: full screen / window |
 | Fight | 1-6 cast spells, W wait, I use an item, F flee, S round speed, Q quick-time setting, hold Space to play a round faster, click to skip a step |
-| Quick-time prompts | **Ring:** press Space (or click) as the ring closes. **Hold:** hold Space (or the mouse), let go on the gold mark. **Combo:** press the arrows shown, in order (arrow keys or WASD). **Dodge:** wait for the arrow to flash, then press it fast. Perfect: more damage or healing, or less damage taken. Missing never hurts. Assist only uses Ring and Hold. |
+| Quick-time prompts | 18 kinds turn up at random (never one you just saw), and each one says what to do on screen. **Keys:** Ring, Hold, Combo, Dodge, Quick Key, Mash, Sweep, Dial, Memory, Rhythm, Balance, Type It. **Mouse:** Weak Spot, Whack, Drag, Draw Rune, Slash, Crank. Perfect: a lot more damage or healing, or a lot less damage taken; big prompts (combo, rune, mash...) pay more than quick ones. Missing never hurts. Assist only uses one-button prompts with more time. Test one kind with `-- --test-qte=Rune` (names from `QtePrompt`, comma-separated for several). |
 | After a fight | Space: continue |
 | Map (Dev Mode on) | F8: walk to the boss |
 | Outside fights (Dev Mode on) | F1 town, F2 camp (heals), F3 spell book, F4 or F5 character & bag |
@@ -57,6 +57,7 @@ Saves for this version live in Godot's user folder
 |---|---|
 | `Main.tscn`, `scripts/Main.cs` | The root node: finds the data files, holds the game session, swaps screens. |
 | `scripts/Screens/` | One file per screen (start, save slots, create hero, town, map, fight, victory, camp, boss, run end). |
+| `scripts/Combat/Qte/` | The quick-time prompts: `QteHost` (the layer they draw on), `QteGame` (the base class) and one small file per kind. To add a kind: add its name to `QtePrompt` and a line to `QteCatalog.All` (Core, `Logic/QteCatalog.cs`), write a class here (copy `QuickKeyGame.cs`), and add one line to `QteGames.Create`. |
 | `scripts/Ui/` | The look (colours, fonts, beveled buttons), the animated health bars. |
 | `assets/` | Fonts, icons and the stone texture, copied from the WinForms game. |
 | `../AdventureRogueLike.Core/Logic/Session/GameSession.cs` | The game flow (slots, map, fights, rewards) that the screens call. |

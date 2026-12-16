@@ -1,0 +1,982 @@
+{
+  "class": "Druid",
+  "trees": [
+    {
+      "id": "dru_balance",
+      "name": "Balance",
+      "description": "Wrath, Starfire, Moonfire, Moonkin.",
+      "talents": [
+        {
+          "id": "dru_improved_wrath",
+          "name": "Improved Wrath",
+          "row": 1,
+          "column": 0,
+          "maxRank": 5,
+          "tags": [
+            "Mod"
+          ],
+          "description": "Wrath +10% damage (2% per rank)",
+          "effects": [
+            {
+              "type": "SpellMod",
+              "spells": [
+                "Wrath"
+              ],
+              "field": "DamagePct",
+              "value": "r*2"
+            }
+          ]
+        },
+        {
+          "id": "dru_nature_s_grasp",
+          "name": "Nature's Grasp",
+          "row": 1,
+          "column": 1,
+          "maxRank": 1,
+          "tags": [
+            "Spell"
+          ],
+          "description": "New spell: for 5 rounds, the next enemy that hits you in melee is rooted 2 rounds. 7-round cooldown.",
+          "effects": [
+            {
+              "type": "GrantSpell",
+              "spell": "Nature's Grasp"
+            }
+          ]
+        },
+        {
+          "id": "dru_improved_entangling_roots",
+          "name": "Improved Entangling Roots",
+          "row": 2,
+          "column": 0,
+          "maxRank": 3,
+          "tags": [
+            "Mod"
+          ],
+          "description": "Entangling Roots +30% damage (10% per rank), and 1 more round at 3 ranks.",
+          "effects": [
+            {
+              "type": "SpellMod",
+              "spells": [
+                "Entangling Roots"
+              ],
+              "field": "DamagePct",
+              "value": "r*10"
+            },
+            {
+              "type": "SpellMod",
+              "spells": [
+                "Entangling Roots"
+              ],
+              "field": "CcDuration",
+              "value": 1,
+              "minRank": 3
+            }
+          ]
+        },
+        {
+          "id": "dru_improved_nature_s_grasp",
+          "name": "Improved Nature's Grasp",
+          "row": 2,
+          "column": 1,
+          "maxRank": 2,
+          "requires": "dru_nature_s_grasp",
+          "tags": [
+            "Mod"
+          ],
+          "description": "Nature's Grasp roots 1 more round per rank.",
+          "effects": [
+            {
+              "type": "Custom",
+              "what": "Nature's Grasp roots longer"
+            }
+          ]
+        },
+        {
+          "id": "dru_improved_moonfire",
+          "name": "Improved Moonfire",
+          "row": 3,
+          "column": 0,
+          "maxRank": 5,
+          "tags": [
+            "Mod"
+          ],
+          "description": "Moonfire +10% damage and +10% crit (2% each)",
+          "effects": [
+            {
+              "type": "SpellMod",
+              "spells": [
+                "Moonfire"
+              ],
+              "field": "DamagePct",
+              "value": "r*2"
+            },
+            {
+              "type": "SpellMod",
+              "spells": [
+                "Moonfire"
+              ],
+              "field": "Crit",
+              "value": "r*2"
+            }
+          ]
+        },
+        {
+          "id": "dru_natural_weapons",
+          "name": "Natural Weapons",
+          "row": 3,
+          "column": 1,
+          "maxRank": 5,
+          "tags": [
+            "Stat"
+          ],
+          "description": "+10% physical damage (2% per rank)",
+          "effects": [
+            {
+              "type": "Damage",
+              "value": "r*2",
+              "school": "Physical"
+            }
+          ]
+        },
+        {
+          "id": "dru_natural_shapeshifter",
+          "name": "Natural Shapeshifter",
+          "row": 3,
+          "column": 2,
+          "maxRank": 3,
+          "tags": [
+            "Stat"
+          ],
+          "description": "Changing form costs 30% less mana (10% per rank)",
+          "effects": [
+            {
+              "type": "Custom",
+              "what": "Forms cost less (forms not in the game yet)"
+            }
+          ]
+        },
+        {
+          "id": "dru_improved_thorns",
+          "name": "Improved Thorns",
+          "row": 4,
+          "column": 0,
+          "maxRank": 3,
+          "tags": [
+            "Mod"
+          ],
+          "description": "Thorns +75% damage (25% per rank)",
+          "effects": [
+            {
+              "type": "SpellMod",
+              "spells": [
+                "Thorns"
+              ],
+              "field": "BuffPct",
+              "value": "r*25"
+            }
+          ]
+        },
+        {
+          "id": "dru_omen_of_clarity",
+          "name": "Omen of Clarity",
+          "row": 4,
+          "column": 1,
+          "maxRank": 1,
+          "tags": [
+            "Spell"
+          ],
+          "description": "New spell: whole fight, your hits have a 15% chance to make your next ability free.",
+          "effects": [
+            {
+              "type": "GrantSpell",
+              "spell": "Omen of Clarity"
+            }
+          ]
+        },
+        {
+          "id": "dru_vengeance",
+          "name": "Vengeance",
+          "row": 5,
+          "column": 0,
+          "maxRank": 5,
+          "tags": [
+            "Stat"
+          ],
+          "description": "Balance spell crits deal +50% crit damage (10% per rank)",
+          "effects": [
+            {
+              "type": "CritDamage",
+              "value": "r*10",
+              "spells": [
+                "Wrath",
+                "Starfire",
+                "Moonfire",
+                "Entangling Roots",
+                "Hurricane",
+                "Insect Swarm",
+                "Thorns"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "dru_starlight_timing",
+          "name": "Starlight Timing",
+          "row": 5,
+          "column": 1,
+          "maxRank": 2,
+          "tags": [
+            "QTE"
+          ],
+          "description": "Perfect press on Wrath or Starfire makes your next spell free (fallback 10/20%)",
+          "effects": [
+            {
+              "type": "Custom",
+              "what": "Perfect press on Wrath or Starfire makes the next spell free"
+            }
+          ]
+        },
+        {
+          "id": "dru_moonglow",
+          "name": "Moonglow",
+          "row": 6,
+          "column": 0,
+          "maxRank": 3,
+          "tags": [
+            "Stat"
+          ],
+          "description": "Balance and healing spells cost 9% less (3% per rank)",
+          "effects": [
+            {
+              "type": "Cost",
+              "value": "r*3",
+              "spells": [
+                "Wrath",
+                "Starfire",
+                "Moonfire",
+                "Entangling Roots",
+                "Hurricane",
+                "Insect Swarm",
+                "Thorns"
+              ]
+            },
+            {
+              "type": "Cost",
+              "value": "r*3",
+              "heals": true
+            }
+          ]
+        },
+        {
+          "id": "dru_moonfury",
+          "name": "Moonfury",
+          "row": 6,
+          "column": 1,
+          "maxRank": 5,
+          "tags": [
+            "Mod"
+          ],
+          "description": "Wrath, Starfire and Moonfire +10% damage (2% per rank)",
+          "effects": [
+            {
+              "type": "SpellMod",
+              "spells": [
+                "Wrath",
+                "Starfire",
+                "Moonfire"
+              ],
+              "field": "DamagePct",
+              "value": "r*2"
+            }
+          ]
+        },
+        {
+          "id": "dru_starfall",
+          "name": "Starfall",
+          "row": 6,
+          "column": 2,
+          "maxRank": 1,
+          "relic": true,
+          "tags": [
+            "Spell"
+          ],
+          "description": "New spell: stars fall for 4 rounds, 10 + 0.3 SP Arcane damage each round. Once per fight.",
+          "effects": [
+            {
+              "type": "GrantSpell",
+              "spell": "Starfall"
+            }
+          ]
+        },
+        {
+          "id": "dru_moonkin_form",
+          "name": "Moonkin Form",
+          "row": 7,
+          "column": 0,
+          "maxRank": 1,
+          "tags": [
+            "Spell"
+          ],
+          "description": "New spell: become a Moonkin. Armor +100%, crit +5%, Arcane and Nature damage +10%. No heals in this form.",
+          "effects": [
+            {
+              "type": "GrantSpell",
+              "spell": "Moonkin Form"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "dru_feral",
+      "name": "Feral",
+      "description": "Bear tanking and Cat combo points.",
+      "talents": [
+        {
+          "id": "dru_ferocity",
+          "name": "Ferocity",
+          "row": 1,
+          "column": 0,
+          "maxRank": 5,
+          "tags": [
+            "Mod"
+          ],
+          "description": "Maul, Swipe, Claw and Rake cost 5 less (1 per rank)",
+          "effects": [
+            {
+              "type": "SpellMod",
+              "spells": [
+                "Maul",
+                "Swipe",
+                "Claw",
+                "Rake"
+              ],
+              "field": "CostFlat",
+              "value": "r*-1"
+            }
+          ]
+        },
+        {
+          "id": "dru_feral_aggression",
+          "name": "Feral Aggression",
+          "row": 1,
+          "column": 1,
+          "maxRank": 5,
+          "tags": [
+            "Mod"
+          ],
+          "description": "Demoralizing Roar 5% stronger and Ferocious Bite +15% (1% / 3%)",
+          "effects": [
+            {
+              "type": "SpellMod",
+              "spells": [
+                "Ferocious Bite"
+              ],
+              "field": "DamagePct",
+              "value": "r*3"
+            },
+            {
+              "type": "SpellMod",
+              "spells": [
+                "Demoralizing Roar"
+              ],
+              "field": "DebuffPct",
+              "value": "r*1"
+            }
+          ]
+        },
+        {
+          "id": "dru_feral_instinct",
+          "name": "Feral Instinct",
+          "row": 2,
+          "column": 0,
+          "maxRank": 3,
+          "tags": [
+            "Mod"
+          ],
+          "description": "Swipe +30% damage (10% per rank)",
+          "effects": [
+            {
+              "type": "SpellMod",
+              "spells": [
+                "Swipe"
+              ],
+              "field": "DamagePct",
+              "value": "r*10"
+            }
+          ]
+        },
+        {
+          "id": "dru_brutal_impact",
+          "name": "Brutal Impact",
+          "row": 2,
+          "column": 1,
+          "maxRank": 2,
+          "tags": [
+            "Mod"
+          ],
+          "description": "Bash and Pounce stun 1 more round (2 ranks; 1 rank 50%)",
+          "effects": [
+            {
+              "type": "Custom",
+              "what": "Bash and Pounce stun longer"
+            }
+          ]
+        },
+        {
+          "id": "dru_thick_hide",
+          "name": "Thick Hide",
+          "row": 2,
+          "column": 2,
+          "maxRank": 5,
+          "tags": [
+            "Stat"
+          ],
+          "description": "+10% Armor (2% per rank)",
+          "effects": [
+            {
+              "type": "Stat",
+              "stat": "ArmorPct",
+              "value": "r*2"
+            }
+          ]
+        },
+        {
+          "id": "dru_feline_swiftness",
+          "name": "Feline Swiftness",
+          "row": 3,
+          "column": 0,
+          "maxRank": 2,
+          "tags": [
+            "Stat"
+          ],
+          "description": "In Cat Form: +4% dodge and +10% speed (2% / 5%)",
+          "effects": [
+            {
+              "type": "Custom",
+              "what": "Cat Form dodge and speed (forms not in the game yet)"
+            }
+          ]
+        },
+        {
+          "id": "dru_feral_charge",
+          "name": "Feral Charge",
+          "row": 3,
+          "column": 1,
+          "maxRank": 1,
+          "tags": [
+            "Spell"
+          ],
+          "description": "New spell: Bear charge, strikes first, breaks roots, interrupts (school locked 2 rounds). 5-round cooldown.",
+          "effects": [
+            {
+              "type": "GrantSpell",
+              "spell": "Feral Charge"
+            }
+          ]
+        },
+        {
+          "id": "dru_sharpened_claws",
+          "name": "Sharpened Claws",
+          "row": 3,
+          "column": 2,
+          "maxRank": 3,
+          "tags": [
+            "Stat"
+          ],
+          "description": "+6% crit in Bear and Cat Form (2% per rank)",
+          "effects": [
+            {
+              "type": "Custom",
+              "what": "Crit in Bear and Cat Form (forms not in the game yet)"
+            }
+          ]
+        },
+        {
+          "id": "dru_improved_shred",
+          "name": "Improved Shred",
+          "row": 4,
+          "column": 0,
+          "maxRank": 2,
+          "tags": [
+            "Mod"
+          ],
+          "description": "Shred costs 10 less Energy (5 per rank)",
+          "effects": [
+            {
+              "type": "SpellMod",
+              "spells": [
+                "Shred"
+              ],
+              "field": "CostFlat",
+              "value": "r*-5"
+            }
+          ]
+        },
+        {
+          "id": "dru_predatory_strikes",
+          "name": "Predatory Strikes",
+          "row": 4,
+          "column": 1,
+          "maxRank": 3,
+          "tags": [
+            "Stat"
+          ],
+          "description": "+10% attack power in Bear and Cat Form (3.3% per rank)",
+          "effects": [
+            {
+              "type": "Custom",
+              "what": "Attack power in Bear and Cat Form (forms not in the game yet)"
+            }
+          ]
+        },
+        {
+          "id": "dru_blood_frenzy",
+          "name": "Blood Frenzy",
+          "row": 4,
+          "column": 2,
+          "maxRank": 2,
+          "tags": [
+            "Proc"
+          ],
+          "description": "Crits in Cat Form give 1 extra combo point (50% / 100%)",
+          "effects": [
+            {
+              "type": "Custom",
+              "what": "Cat Form crits give combo points"
+            }
+          ]
+        },
+        {
+          "id": "dru_primal_fury",
+          "name": "Primal Fury",
+          "row": 4,
+          "column": 3,
+          "maxRank": 2,
+          "tags": [
+            "Proc"
+          ],
+          "description": "Crits in Bear Form give 5 extra Anger (50% / 100%)",
+          "effects": [
+            {
+              "type": "Custom",
+              "what": "Bear Form crits give Anger"
+            }
+          ]
+        },
+        {
+          "id": "dru_savage_fury",
+          "name": "Savage Fury",
+          "row": 5,
+          "column": 0,
+          "maxRank": 2,
+          "tags": [
+            "Mod"
+          ],
+          "description": "Claw, Rake, Maul and Swipe +20% damage (10% per rank)",
+          "effects": [
+            {
+              "type": "SpellMod",
+              "spells": [
+                "Claw",
+                "Rake",
+                "Maul",
+                "Swipe"
+              ],
+              "field": "DamagePct",
+              "value": "r*10"
+            }
+          ]
+        },
+        {
+          "id": "dru_feral_timing",
+          "name": "Feral Timing",
+          "row": 5,
+          "column": 1,
+          "maxRank": 2,
+          "tags": [
+            "QTE"
+          ],
+          "description": "Perfect press on Shred gives +1 combo point, on Maul +10 Anger (fallback 15/30%)",
+          "effects": [
+            {
+              "type": "Custom",
+              "what": "Perfect press on Shred or Maul"
+            }
+          ]
+        },
+        {
+          "id": "dru_faerie_fire_feral",
+          "name": "Faerie Fire (Feral)",
+          "row": 5,
+          "column": 2,
+          "maxRank": 1,
+          "tags": [
+            "Spell"
+          ],
+          "description": "New spell: Faerie Fire in Bear or Cat Form, free.",
+          "effects": [
+            {
+              "type": "GrantSpell",
+              "spell": "Faerie Fire (Feral)"
+            }
+          ]
+        },
+        {
+          "id": "dru_heart_of_the_wild",
+          "name": "Heart of the Wild",
+          "row": 6,
+          "column": 0,
+          "maxRank": 5,
+          "tags": [
+            "Stat"
+          ],
+          "description": "Bear: +10% max HP. Cat: +10% physical damage (2% each)",
+          "effects": [
+            {
+              "type": "Custom",
+              "what": "Bear and Cat Form bonuses (forms not in the game yet)"
+            }
+          ]
+        },
+        {
+          "id": "dru_berserk",
+          "name": "Berserk",
+          "row": 6,
+          "column": 1,
+          "maxRank": 1,
+          "relic": true,
+          "tags": [
+            "Spell"
+          ],
+          "description": "New spell: for 3 rounds your Bear and Cat abilities cost half. Once per fight.",
+          "effects": [
+            {
+              "type": "GrantSpell",
+              "spell": "Berserk"
+            }
+          ]
+        },
+        {
+          "id": "dru_leader_of_the_pack",
+          "name": "Leader of the Pack",
+          "row": 7,
+          "column": 0,
+          "maxRank": 1,
+          "tags": [
+            "Rule"
+          ],
+          "description": "In Bear and Cat Form: +5% crit, and your crits heal you 3% of max HP (once per round)",
+          "effects": [
+            {
+              "type": "Custom",
+              "what": "Bear and Cat Form crit and healing (forms not in the game yet)"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "dru_restoration",
+      "name": "Restoration",
+      "description": "Heals over time, Nature's Swiftness.",
+      "talents": [
+        {
+          "id": "dru_improved_mark_of_the_wild",
+          "name": "Improved Mark of the Wild",
+          "row": 1,
+          "column": 0,
+          "maxRank": 3,
+          "tags": [
+            "Mod"
+          ],
+          "description": "Mark of the Wild +30% stronger (10% per rank)",
+          "effects": [
+            {
+              "type": "SpellMod",
+              "spells": [
+                "Mark of the Wild"
+              ],
+              "field": "BuffPct",
+              "value": "r*10"
+            }
+          ]
+        },
+        {
+          "id": "dru_furor",
+          "name": "Furor",
+          "row": 1,
+          "column": 1,
+          "maxRank": 5,
+          "tags": [
+            "Rule"
+          ],
+          "description": "Changing into Bear gives +10 Anger, into Cat +20 Energy (2 / 4 per rank)",
+          "effects": [
+            {
+              "type": "Custom",
+              "what": "Changing form gives Anger or Energy"
+            }
+          ]
+        },
+        {
+          "id": "dru_improved_healing_touch",
+          "name": "Improved Healing Touch",
+          "row": 2,
+          "column": 0,
+          "maxRank": 5,
+          "tags": [
+            "Mod"
+          ],
+          "description": "Healing Touch costs 5% less per rank. At 5 ranks it no longer acts last.",
+          "effects": [
+            {
+              "type": "SpellMod",
+              "spells": [
+                "Healing Touch"
+              ],
+              "field": "CostPct",
+              "value": "r*-5"
+            }
+          ]
+        },
+        {
+          "id": "dru_nature_s_focus",
+          "name": "Nature's Focus",
+          "row": 2,
+          "column": 1,
+          "maxRank": 3,
+          "tags": [
+            "Mod"
+          ],
+          "description": "Heals can't be interrupted (100% at 3; 33% each)",
+          "effects": [
+            {
+              "type": "Custom",
+              "what": "Heals can't be interrupted"
+            }
+          ]
+        },
+        {
+          "id": "dru_improved_enrage",
+          "name": "Improved Enrage",
+          "row": 3,
+          "column": 0,
+          "maxRank": 2,
+          "tags": [
+            "Mod"
+          ],
+          "description": "Enrage gives 10 more Anger (5 per rank)",
+          "effects": [
+            {
+              "type": "Custom",
+              "what": "Enrage gives more Anger"
+            }
+          ]
+        },
+        {
+          "id": "dru_reflection",
+          "name": "Reflection",
+          "row": 3,
+          "column": 1,
+          "maxRank": 3,
+          "tags": [
+            "Stat"
+          ],
+          "description": "Mana regen +15% (5% per rank)",
+          "effects": [
+            {
+              "type": "Rule",
+              "rule": "CastingRegen",
+              "value": "r*5"
+            }
+          ]
+        },
+        {
+          "id": "dru_insect_swarm",
+          "name": "Insect Swarm",
+          "row": 3,
+          "column": 2,
+          "maxRank": 1,
+          "tags": [
+            "Spell"
+          ],
+          "description": "New spell: Nature DoT for 6 rounds, the target misses 15% more often.",
+          "effects": [
+            {
+              "type": "GrantSpell",
+              "spell": "Insect Swarm"
+            }
+          ]
+        },
+        {
+          "id": "dru_tranquil_spirit",
+          "name": "Tranquil Spirit",
+          "row": 4,
+          "column": 0,
+          "maxRank": 5,
+          "tags": [
+            "Stat"
+          ],
+          "description": "Healing Touch and Tranquility cost 10% less (2% per rank)",
+          "effects": [
+            {
+              "type": "Cost",
+              "value": "r*2",
+              "spells": [
+                "Healing Touch",
+                "Tranquility"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "dru_improved_rejuvenation",
+          "name": "Improved Rejuvenation",
+          "row": 4,
+          "column": 1,
+          "maxRank": 3,
+          "tags": [
+            "Mod"
+          ],
+          "description": "Rejuvenation heals 15% more (5% per rank)",
+          "effects": [
+            {
+              "type": "SpellMod",
+              "spells": [
+                "Rejuvenation"
+              ],
+              "field": "HealPct",
+              "value": "r*5"
+            }
+          ]
+        },
+        {
+          "id": "dru_nature_s_swiftness",
+          "name": "Nature's Swiftness",
+          "row": 5,
+          "column": 0,
+          "maxRank": 1,
+          "tags": [
+            "Spell"
+          ],
+          "description": "New spell: your next Nature spell strikes first, is free and 30% stronger. 8-round cooldown.",
+          "effects": [
+            {
+              "type": "GrantSpell",
+              "spell": "Nature's Swiftness"
+            }
+          ]
+        },
+        {
+          "id": "dru_bloom_timing",
+          "name": "Bloom Timing",
+          "row": 5,
+          "column": 1,
+          "maxRank": 2,
+          "tags": [
+            "QTE"
+          ],
+          "description": "Perfect press on Regrowth or Healing Touch also puts Rejuvenation on you (fallback 15/30%)",
+          "effects": [
+            {
+              "type": "Custom",
+              "what": "Perfect press on Regrowth or Healing Touch adds Rejuvenation"
+            }
+          ]
+        },
+        {
+          "id": "dru_gift_of_nature",
+          "name": "Gift of Nature",
+          "row": 5,
+          "column": 2,
+          "maxRank": 5,
+          "tags": [
+            "Stat"
+          ],
+          "description": "+10% healing (2% per rank)",
+          "effects": [
+            {
+              "type": "Healing",
+              "value": "r*2"
+            }
+          ]
+        },
+        {
+          "id": "dru_improved_tranquility",
+          "name": "Improved Tranquility",
+          "row": 6,
+          "column": 0,
+          "maxRank": 2,
+          "tags": [
+            "Mod"
+          ],
+          "description": "Tranquility heals 2% more each round (1% per rank)",
+          "effects": [
+            {
+              "type": "Custom",
+              "what": "Tranquility heals more each round"
+            }
+          ]
+        },
+        {
+          "id": "dru_improved_regrowth",
+          "name": "Improved Regrowth",
+          "row": 6,
+          "column": 1,
+          "maxRank": 5,
+          "tags": [
+            "Mod"
+          ],
+          "description": "Regrowth +25% crit chance (5% per rank)",
+          "effects": [
+            {
+              "type": "SpellMod",
+              "spells": [
+                "Regrowth"
+              ],
+              "field": "Crit",
+              "value": "r*5"
+            }
+          ]
+        },
+        {
+          "id": "dru_tree_of_life",
+          "name": "Tree of Life",
+          "row": 6,
+          "column": 2,
+          "maxRank": 1,
+          "relic": true,
+          "tags": [
+            "Spell"
+          ],
+          "description": "New spell: whole fight, heals +20% and armor +50%, but no damage spells. Free action.",
+          "effects": [
+            {
+              "type": "GrantSpell",
+              "spell": "Tree of Life"
+            }
+          ]
+        },
+        {
+          "id": "dru_swiftmend",
+          "name": "Swiftmend",
+          "row": 7,
+          "column": 0,
+          "maxRank": 1,
+          "tags": [
+            "Spell"
+          ],
+          "description": "New spell: eat your Rejuvenation or Regrowth to heal 25% of max HP at once. 5-round cooldown.",
+          "effects": [
+            {
+              "type": "GrantSpell",
+              "spell": "Swiftmend"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
