@@ -26,7 +26,10 @@ All the game rules (combat, spells, enemies, loot, the map, saves) come from the
 | Quick-time prompts | **Ring:** press Space (or click) as the ring closes. **Hold:** hold Space (or the mouse), let go on the gold mark. **Combo:** press the arrows shown, in order (arrow keys or WASD). **Dodge:** wait for the arrow to flash, then press it fast. Perfect: more damage or healing, or less damage taken. Missing never hurts. Assist only uses Ring and Hold. |
 | After a fight | Space: continue |
 | Map (Dev Mode on) | F8: walk to the boss |
-| Outside fights (Dev Mode on) | F1 town, F2 camp (heals), F3 spell book, F4 inventory, F5 character sheet |
+| Outside fights (Dev Mode on) | F1 town, F2 camp (heals), F3 spell book, F4 or F5 character & bag |
+
+**Check the bag and item icons:** start Godot with `-- --test-hero=Rogue` to open Character & Bag with sample gear of
+every rarity and armor type.
 
 **Test a fight quickly:** start Godot with `-- --test-fight=Mage:Yeti` (class, then creature) to jump straight into
 a fight against that creature. It uses no save slot.
@@ -35,7 +38,7 @@ a fight against that creature. It uses no save slot.
 
 New game in a save slot, Create Hero (with seed box), Town, the branching map, fights (fast rounds, speed setting,
 quick-time ring), the victory sheet, camp, bosses, the run end screen, saving and loading, and every town screen:
-Shop, Spell Book, Talents, Craft, Character sheet, Inventory and Settings. Dev Mode F-keys work outside fights.
+Shop, Spell Book, Talents, Craft, Character & Bag (one screen: stats, gear on your hero, backpack icons) and Settings. Dev Mode F-keys work outside fights.
 Old WinForms saves: on Load Game, press **Import old save...** on a slot and pick the old game's
 `Saves\saveslot1.arlsave.json` (in the old game's folder). Errors the game doesn't handle are written to
 `crash_log.txt` in the user folder below.
