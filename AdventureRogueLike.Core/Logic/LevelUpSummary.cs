@@ -56,5 +56,39 @@ namespace AdventureRogueLikeForm.Logic
             Add("Mastery Rating", player.MasteryRating, gt.Mastery);
             return rows;
         }
+
+        /// <summary>
+        /// The 4 stats shown for a class on the level-up card (Art/UI spec design/victory-screen.md):
+        /// Health, the class's main stat, its power, then one signature stat. Null = unknown class.
+        /// </summary>
+        public static string[]? KeyStats(string? className) => className switch
+        {
+            "Warrior" => new[] { "Health", "Strength", "Attack Power", "Armor" },
+            "Paladin" => new[] { "Health", "Strength", "Spell Power", "Armor" },
+            "Rogue" or "Hunter" => new[] { "Health", "Dexterity", "Attack Power", "Crit Rating" },
+            "Monk" => new[] { "Health", "Dexterity", "Attack Power", "Dodge Rating" },
+            "Mage" or "Warlock" or "Priest" or "Shaman" => new[] { "Health", "Intellect", "Spell Power", "Mana" },
+            _ => null,
+        };
+
+        /// <summary>
+        /// The 4 rows for the short view: the class's key stats that went up, topped up with the next biggest
+        /// gains so there are always 4 (fewer only if fewer stats changed). Unknown class: Health, then the
+        /// 3 biggest gains. Everything else stays behind "Show all stats".
+        /// </summary>
+        public static List<Row> MainRows(List<Row> all, string? className)
+        {
+            var main = new List<Row>();
+            foreach (var stat in KeyStats(className) ?? new[] { "Health" })
+                foreach (var r in all)
+                    if (r.Stat == stat && !main.Contains(r)) { main.Add(r); break; }
+            // Biggest gains next; ties keep the Character page order (OrderByDescending is stable).
+            foreach (var r in System.Linq.Enumerable.OrderByDescending(all.FindAll(r => !main.Contains(r)), r => r.Gain))
+            {
+                if (main.Count >= 4) break;
+                main.Add(r);
+            }
+            return main;
+        }
     }
 }
