@@ -668,7 +668,7 @@ public partial class UnitCard : PanelContainer
     public void SetBars(int hp, int maxHp, int res, int maxRes, string resName, Color resColor, bool animate)
     {
         _res.SetColor(resColor);
-        if (animate) { _hp.AnimateTo(hp, maxHp); _res.AnimateTo(res, maxRes); }
+        if (animate) { _hp.AnimateTo(hp, maxHp); _res.AnimateTo(res, maxRes, name: resName); }
         else { _hp.Set(hp, maxHp, "HP"); _res.Set(res, maxRes, resName); }
     }
 

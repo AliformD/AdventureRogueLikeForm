@@ -47,9 +47,10 @@ public partial class StatBar : Control
     }
 
     /// <summary>Slides the bar to a new value over <paramref name="seconds"/>.</summary>
-    public void AnimateTo(int value, int max, float seconds = 0.35f)
+    public void AnimateTo(int value, int max, float seconds = 0.35f, string? name = null)
     {
         _tween?.Kill();
+        if (name != null) _name = name;   // a Druid's bar changes name with its form
         int from = _value;
         _max = System.Math.Max(1, max);
         _value = value;
