@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using AdventureRogueLikeForm.Logic;
 using Godot;
 
@@ -92,7 +93,7 @@ public partial class ItemIcon : Control
         CustomMinimumSize = new Vector2(size, size);
         MouseFilter = MouseFilterEnum.Stop;
         MouseEntered += () => { _hover = true; QueueRedraw(); };
-        MouseExited += () => { _hover = false; QueueRedraw(); };
+        MouseExited += () => { _hover = false; _dropHint = false; QueueRedraw(); };
     }
 
     public ItemLook? Item { get => _look; set { _look = value; QueueRedraw(); } }
@@ -100,6 +101,122 @@ public partial class ItemIcon : Control
     public bool Blocked { get => _blocked; set { _blocked = value; QueueRedraw(); } }
     /// <summary>Gold outline: the item you picked.</summary>
     public bool Selected { get => _selected; set { _selected = value; QueueRedraw(); } }
+    /// <summary>Builds the hover box (a rich tooltip). TooltipText must also be set (any text) for it to show.</summary>
+    public System.Func<Control>? TooltipBuilder { get; set; }
+
+    // ── Clicks ──
+    /// <summary>Left click (on release, and not after a drag).</summary>
+    public System.Action? Clicked { get; set; }
+    public System.Action? DoubleClicked { get; set; }
+    public System.Action? RightClicked { get; set; }
+
+    // ── Drag and drop ──
+    // Done by hand rather than with Godot's built-in drag: that one could fail to start when the
+    // mouse paused after the press, which felt broken. Here a drag starts once the mouse moves 8 px.
+
+    /// <summary>What is being dragged right now (an item from the bag or the hero), or null.</summary>
+    public static object? Dragging { get; private set; }
+    /// <summary>The item you can drag out of this square (null = can't drag).</summary>
+    public object? Payload { get; set; }
+    /// <summary>Whether a dragged item may be dropped here.</summary>
+    public System.Func<object, bool>? Accepts { get; set; }
+    /// <summary>Called with the dropped item.</summary>
+    public System.Action<object>? Dropped { get; set; }
+
+    private static readonly System.Collections.Generic.List<ItemIcon> Targets = new();
+    private static ItemIcon? _ghost;
+    private bool _armed, _skipRelease;
+    private Vector2 _pressAt;
+
+    public override GodotObject? _MakeCustomTooltip(string forText) => TooltipBuilder?.Invoke();
+
+    // No hover box while the button is held: a box popping up would steal the mouse and stop the drag.
+    private string _savedTip = "";
+    private void HideTip() { if (TooltipText.Length > 0) { _savedTip = TooltipText; TooltipText = ""; } }
+    private void RestoreTip() { if (_savedTip.Length > 0) { TooltipText = _savedTip; _savedTip = ""; } }
+
+    public override void _EnterTree() => Targets.Add(this);
+    public override void _ExitTree()
+    {
+        Targets.Remove(this);
+        if (Dragging != null && _armed && _ghost != null) { _ghost.QueueFree(); _ghost = null; Dragging = null; }   // screen closed mid-drag
+    }
+
+    public override void _GuiInput(InputEvent e)
+    {
+        if (e is InputEventMouseButton mb)
+        {
+            if (mb.ButtonIndex == MouseButton.Left && mb.Pressed)
+            {
+                if (mb.DoubleClick) { _armed = false; _skipRelease = true; DoubleClicked?.Invoke(); }
+                else { _armed = true; _pressAt = mb.GlobalPosition; HideTip(); }
+                AcceptEvent();
+            }
+            else if (mb.ButtonIndex == MouseButton.Left && !mb.Pressed)
+            {
+                if (Dragging != null && _ghost != null) EndDrag(mb.GlobalPosition);
+                else if (_skipRelease) _skipRelease = false;
+                else if (_armed) Clicked?.Invoke();
+                _armed = false;
+                RestoreTip();
+                AcceptEvent();
+            }
+            else if (mb.ButtonIndex == MouseButton.Right && mb.Pressed)
+            {
+                RightClicked?.Invoke();
+                AcceptEvent();
+            }
+        }
+        else if (e is InputEventMouseMotion mm && _armed && (mm.ButtonMask & MouseButtonMask.Left) != 0)
+        {
+            if (Dragging == null && Payload != null && _look != null && mm.GlobalPosition.DistanceTo(_pressAt) > 8)
+                StartDrag();
+            if (Dragging != null && _ghost != null)
+            {
+                _ghost.GlobalPosition = mm.GlobalPosition - _ghost.Size / 2;
+                foreach (var t in Targets) t.SetDropHint(t.CanTake(mm.GlobalPosition));
+            }
+        }
+    }
+
+    private void StartDrag()
+    {
+        Dragging = Payload;
+        _ghost = new ItemIcon((int)Size.X) { Item = _look, Modulate = new Color(1, 1, 1, 0.85f), MouseFilter = MouseFilterEnum.Ignore, TopLevel = true, ZIndex = 100 };
+        GetViewport().AddChild(_ghost);
+        Modulate = new Color(1, 1, 1, 0.4f);   // the square it came from fades while you drag
+    }
+
+    private void EndDrag(Vector2 at)
+    {
+        var item = Dragging!;
+        Dragging = null;
+        _ghost?.QueueFree();
+        _ghost = null;
+        Modulate = Colors.White;
+        foreach (var t in Targets) t.SetDropHint(false);
+        // Prefer a slot under the mouse; then a bigger drop area (like the whole hero).
+        var target = Targets.FirstOrDefault(t => t != this && t.CanTake(at, item));
+        if (target != null) { target.Dropped?.Invoke(item); return; }
+        var zone = DropZone.All.FirstOrDefault(z => z.IsVisibleInTree() && z.GetGlobalRect().HasPoint(at) && z.Accepts?.Invoke(item) == true);
+        zone?.Dropped?.Invoke(item);
+    }
+
+    private bool CanTake(Vector2 at, object? item = null)
+    {
+        item ??= Dragging;
+        return item != null && Accepts != null && IsVisibleInTree() && GetGlobalRect().HasPoint(at) && Accepts(item);
+    }
+
+    private void SetDropHint(bool on)
+    {
+        if (on == _dropHint) return;
+        _dropHint = on;
+        QueueRedraw();
+    }
+
+    private bool _dropHint;
+
     /// <summary>Text shown in an empty slot.</summary>
     public string EmptyLabel { get => _emptyLabel; set { _emptyLabel = value; QueueRedraw(); } }
 
@@ -116,6 +233,7 @@ public partial class ItemIcon : Control
             if (_emptyLabel.Length > 0)
                 DrawCentered(_emptyLabel, Look.BodyFont, (int)Mathf.Clamp(s.X * 0.19f, 11, 15), Look.Rgb(110, 96, 78), s.Y / 2 + 5);
             if (_selected) Outline(Corners(new Vector2(-3, -3), s + new Vector2(6, 6), cut + 1), Look.GoldLight, 2);
+            if (_dropHint) DrawDropHint(shape);
             return;
         }
 
@@ -181,6 +299,14 @@ public partial class ItemIcon : Control
         }
 
         if (_selected) Outline(Corners(new Vector2(-3, -3), s + new Vector2(6, 6), cut + 1), Look.GoldLight, 2);
+        if (_dropHint) DrawDropHint(shape);
+    }
+
+    /// <summary>"You can drop it here": a bright gold edge and a soft gold fill.</summary>
+    private void DrawDropHint(Vector2[] shape)
+    {
+        DrawColoredPolygon(shape, new Color(1f, 0.84f, 0.45f, 0.18f));
+        Outline(shape, Look.GoldLight, 3);
     }
 
     private void DrawCentered(string text, Font font, int size, Color color, float baseline)
@@ -201,4 +327,15 @@ public partial class ItemIcon : Control
     {
         for (int i = 0; i < pts.Length; i++) DrawLine(pts[i], pts[(i + 1) % pts.Length], color, width, true);
     }
+}
+
+/// <summary>An area you can drop a dragged item on (for example the whole hero picture).</summary>
+public partial class DropZone : Control
+{
+    public static readonly List<DropZone> All = new();
+    public System.Func<object, bool>? Accepts { get; set; }
+    public System.Action<object>? Dropped { get; set; }
+
+    public override void _EnterTree() => All.Add(this);
+    public override void _ExitTree() => All.Remove(this);
 }

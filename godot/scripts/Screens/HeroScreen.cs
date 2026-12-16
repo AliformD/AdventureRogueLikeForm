@@ -12,7 +12,8 @@ namespace AdventureRogueLikeGodot.Screens;
 /// The hero screen: character and inventory together, like WoW or Path of Exile.
 /// Left: stats (hover to learn what they do). Middle: your hero with the gear slots where they go on the body.
 /// Right: the backpack as a grid of item icons, and your crafting materials.
-/// Click an item to pick it, double-click gear to wear or take it off, double-click (or right-click) a potion to drink it.
+/// Click an item to pick it. Drag gear onto the hero (or double-click it) to wear it; drag worn gear back to the bag
+/// (or double-click it) to take it off. Right-click or double-click a potion to drink it. Hover to compare.
 /// Design: design/inventory/hero-screen.md (project files).
 /// </summary>
 public partial class HeroScreen : Screen
@@ -84,7 +85,7 @@ public partial class HeroScreen : Screen
         cols.AddChild(BuildBag(p));
 
         var msg = Look.Label(_message.Length > 0 ? _message
-                : "Click an item to pick it  ·  Double-click gear to wear it or take it off  ·  Right-click a potion to drink it",
+                : "Drag gear onto your hero to wear it, or back to the bag to take it off  ·  Double-click works too  ·  Right-click a potion to drink it",
             18, _message.Length == 0 ? Look.TextDim : _messageBad ? Look.RedLight : Look.HpGreen, align: HorizontalAlignment.Center);
         msg.CustomMinimumSize = new Vector2(0, 26);
         _root.AddChild(msg);
@@ -151,7 +152,13 @@ public partial class HeroScreen : Screen
         var frame = new PanelContainer { CustomMinimumSize = new Vector2(470, 590) };
         var bg = Look.Box(Look.Rgb(24, 19, 15), Look.Rgb(74, 68, 61), 1, 0, 0);
         frame.AddThemeStyleboxOverride("panel", bg);
-        var stage = new Control { CustomMinimumSize = new Vector2(470, 590), MouseFilter = MouseFilterEnum.Pass };
+        // Drop bag gear anywhere on the hero to wear it.
+        var stage = new DropZone
+        {
+            CustomMinimumSize = new Vector2(470, 590), MouseFilter = MouseFilterEnum.Pass,
+            Accepts = o => o is GearItem g && p.Bag.Contains(g),
+            Dropped = o => Activate(o, p),
+        };
         frame.AddChild(stage);
 
         // Soft light behind the hero, then the hero's silhouette.
@@ -173,15 +180,22 @@ public partial class HeroScreen : Screen
         foreach (var (slot, label, at) in DollSlots)
         {
             var worn = p.EquippedGear.FirstOrDefault(g => string.Equals(g.Slot, slot, StringComparison.OrdinalIgnoreCase));
-            var icon = new ItemIcon(DollSlot) { Position = at };
+            var icon = new ItemIcon(DollSlot)
+            {
+                Position = at,
+                Accepts = o => o is GearItem g && p.Bag.Contains(g) && string.Equals(g.Slot, slot, StringComparison.OrdinalIgnoreCase),
+                Dropped = o => Activate(o, p),
+            };
             if (worn != null)
             {
                 icon.Item = ItemCatalog.LookOf(worn);
                 icon.Selected = ReferenceEquals(worn, _picked);
-                icon.TooltipText = Look.WrapTip(ItemText.Tooltip(worn, p), 60);
+                icon.Payload = worn;
+                icon.TooltipText = worn.ItemName;
+                icon.TooltipBuilder = () => ItemTooltip.For(worn, p);
                 Hook(icon, worn, p);
             }
-            else icon.TooltipText = $"{label}: nothing worn";
+            else icon.TooltipText = $"{label}: nothing worn. Drag {label.ToLowerInvariant()} gear here.";
             stage.AddChild(icon);
             var name = Look.Label(label, 14, Look.TextDim, align: HorizontalAlignment.Center);
             name.Position = at + new Vector2(-14, DollSlot + 1);
@@ -246,29 +260,27 @@ public partial class HeroScreen : Screen
         int slots = Math.Max(p.InventorySize, shown.Count);
         for (int i = 0; i < slots; i++)
         {
-            var icon = new ItemIcon(BagSlot);
+            // Any bag square takes worn gear back (it goes to the end of the bag).
+            var icon = new ItemIcon(BagSlot)
+            {
+                Accepts = o => o is GearItem g && p.EquippedGear.Contains(g),
+                Dropped = o => Activate(o, p),
+            };
             if (i < shown.Count)
             {
                 var item = shown[i];
                 icon.Item = ItemCatalog.LookOf(item);
                 icon.Selected = ReferenceEquals(item, _picked);
-                if (item is GearItem g)
-                {
-                    icon.Blocked = g.CannotEquipReason(p) != null;
-                    icon.TooltipText = Look.WrapTip(ItemText.Tooltip(g, p), 60);
-                }
-                else if (item is ConsumableItem c) icon.TooltipText = $"{c.DisplayName}\n{c.Description}\nRight-click to drink.";
+                icon.Payload = item is GearItem ? item : null;
+                if (item is GearItem g) icon.Blocked = g.CannotEquipReason(p) != null;
+                icon.TooltipText = icon.Item.Name;
+                icon.TooltipBuilder = () => ItemTooltip.For(item, p);
                 Hook(icon, item, p);
             }
             grid.AddChild(icon);
         }
-        var gridScroll = new ScrollContainer
-        {
-            CustomMinimumSize = new Vector2(BagColumns * BagSlot + (BagColumns - 1) * 8 + 12, 6 * BagSlot + 5 * 8 + 4),
-            HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled,
-        };
-        gridScroll.AddChild(grid);
-        col.AddChild(gridScroll);
+        // No scroll box around the grid: it holds the whole bag, and a scroll box would swallow item drags.
+        col.AddChild(grid);
 
         col.AddChild(BuildPicked(p));
 
@@ -285,8 +297,8 @@ public partial class HeroScreen : Screen
             var look = ItemCatalog.MaterialLook(name, count);
             var one = Look.Column(2);
             var icon = new ItemIcon(52) { Item = look };
-            var def = ItemCatalog.Find(name);
-            icon.TooltipText = Look.WrapTip($"{look.Name} x{count}\n{def?.Description ?? "A crafting material."}");
+            icon.TooltipText = look.Name;
+            icon.TooltipBuilder = () => ItemTooltip.ForMaterial(name, count);
             one.AddChild(icon);
             one.AddChild(Look.Label(look.Name, 13, Look.TextDim, align: HorizontalAlignment.Center));
             mats.AddChild(one);
@@ -335,14 +347,9 @@ public partial class HeroScreen : Screen
 
     private void Hook(ItemIcon icon, object item, Character p)
     {
-        icon.GuiInput += e =>
-        {
-            if (e is not InputEventMouseButton { Pressed: true } mb) return;
-            if (mb.ButtonIndex == MouseButton.Left && mb.DoubleClick) Activate(item, p);
-            else if (mb.ButtonIndex == MouseButton.Left) { _picked = item; Refresh(); }
-            else if (mb.ButtonIndex == MouseButton.Right) Activate(item, p);
-            icon.AcceptEvent();
-        };
+        icon.Clicked = () => { _picked = item; Refresh(); };
+        icon.DoubleClicked = () => Activate(item, p);
+        icon.RightClicked = () => Activate(item, p);
     }
 
     /// <summary>The main thing to do with an item: wear gear, take worn gear off, drink a potion.</summary>
