@@ -1,0 +1,39 @@
+{
+  "_readme": "Every item that is not random gear: potions and crafting materials. Gear is made by LootGenerator; 'gearIcons' says which icon each gear slot, armor type and weapon type uses. 'icon' is a picture name in godot/assets/Items/. 'planned': true = not dropped or crafted yet (ready for later). Rarity: Common, Uncommon, Rare, Epic, Legendary.",
+  "gearIcons": {
+    "Helm|Cloth": "helm-cloth", "Helm|Leather": "helm-leather", "Helm|Chainmail": "helm-mail", "Helm|Plate": "helm-plate",
+    "Chest|Cloth": "chest-cloth", "Chest|Leather": "chest-leather", "Chest|Chainmail": "chest-mail", "Chest|Plate": "chest-plate",
+    "Pants|Cloth": "pants-cloth", "Pants|Leather": "pants-leather", "Pants|Chainmail": "pants-mail", "Pants|Plate": "pants-plate",
+    "Gloves|Cloth": "gloves-cloth", "Gloves|Leather": "gloves-leather", "Gloves|Chainmail": "gloves-mail", "Gloves|Plate": "gloves-plate",
+    "Boots|Cloth": "boots-cloth", "Boots|Leather": "boots-leather", "Boots|Chainmail": "boots-mail", "Boots|Plate": "boots-plate",
+    "Ring": "ring",
+    "Neck": "neck",
+    "Weapon|Staff": "weapon-staff", "Weapon|Bow": "weapon-bow", "Weapon|Gun": "weapon-gun",
+    "Weapon|Dagger": "weapon-dagger", "Weapon|Mace": "weapon-mace", "Weapon|Two-Handed Axe": "weapon-axe",
+    "Weapon|Sword and Shield": "weapon-sword-shield", "Weapon|Two-Handed Sword": "weapon-greatsword",
+    "Weapon|Polearm": "weapon-polearm", "Weapon|Sword": "weapon-sword",
+    "Weapon": "weapon-sword"
+  },
+  "items": [
+    { "id": "lesser_health_potion", "name": "Lesser Health Potion", "kind": "Potion", "rarity": "Common", "icon": "potion-health", "description": "Restores 40 HP.", "heal": 40, "buyPrice": 18, "sellPrice": 3, "minLevel": 0, "maxStack": 20 },
+    { "id": "health_potion", "name": "Health Potion", "kind": "Potion", "rarity": "Uncommon", "icon": "potion-health", "description": "Restores 600 HP.", "heal": 600, "buyPrice": 150, "sellPrice": 28, "minLevel": 10, "maxStack": 20 },
+    { "id": "greater_health_potion", "name": "Greater Health Potion", "kind": "Potion", "rarity": "Rare", "icon": "potion-health", "description": "Restores 2000 HP.", "heal": 2000, "buyPrice": 300, "sellPrice": 95, "minLevel": 25, "maxStack": 20 },
+    { "id": "lesser_mana_potion", "name": "Lesser Mana Potion", "kind": "Potion", "rarity": "Common", "icon": "potion-mana", "description": "Restores 40 Mana.", "mana": 40, "buyPrice": 18, "sellPrice": 3, "minLevel": 0, "maxStack": 20 },
+    { "id": "mana_potion", "name": "Mana Potion", "kind": "Potion", "rarity": "Uncommon", "icon": "potion-mana", "description": "Restores 600 Mana.", "mana": 600, "buyPrice": 150, "sellPrice": 28, "minLevel": 10, "maxStack": 20 },
+    { "id": "greater_mana_potion", "name": "Greater Mana Potion", "kind": "Potion", "rarity": "Rare", "icon": "potion-mana", "description": "Restores 2000 Mana.", "mana": 2000, "buyPrice": 300, "sellPrice": 95, "minLevel": 25, "maxStack": 20 },
+
+    { "id": "scrap", "name": "Scrap", "kind": "Material", "rarity": "Common", "icon": "mat-scrap", "description": "Bits of metal and gear. Most enemies drop it. Used for crafting at camp." },
+    { "id": "essence", "name": "Essence", "kind": "Material", "rarity": "Uncommon", "icon": "mat-essence", "description": "A spark of magic left by strong foes (elites and bosses). Used for crafting at camp." },
+
+    { "id": "ore", "name": "Iron Ore", "kind": "Material", "rarity": "Common", "icon": "mat-ore", "description": "Rough ore. Smelted into bars for mail and plate.", "planned": true },
+    { "id": "iron_bar", "name": "Iron Bar", "kind": "Material", "rarity": "Uncommon", "icon": "mat-bar", "description": "A smelted bar for forging mail, plate and weapons.", "planned": true },
+    { "id": "hide", "name": "Rough Hide", "kind": "Material", "rarity": "Common", "icon": "mat-hide", "description": "Skin from beasts. Tanned into leather armor.", "planned": true },
+    { "id": "cloth", "name": "Linen Cloth", "kind": "Material", "rarity": "Common", "icon": "mat-cloth", "description": "Woven cloth for robes and bandages.", "planned": true },
+    { "id": "herb", "name": "Wild Herbs", "kind": "Material", "rarity": "Common", "icon": "mat-herb", "description": "Herbs for brewing potions.", "planned": true },
+    { "id": "bone", "name": "Old Bones", "kind": "Material", "rarity": "Common", "icon": "mat-bone", "description": "Dropped by the undead.", "planned": true },
+    { "id": "fang", "name": "Sharp Fang", "kind": "Material", "rarity": "Uncommon", "icon": "mat-fang", "description": "Dropped by beasts. Used for daggers and charms.", "planned": true },
+    { "id": "feather", "name": "Feather", "kind": "Material", "rarity": "Common", "icon": "mat-feather", "description": "Dropped by flying creatures. Used for arrows.", "planned": true },
+    { "id": "wood", "name": "Hardwood", "kind": "Material", "rarity": "Common", "icon": "mat-wood", "description": "For staves, bows and handles.", "planned": true },
+    { "id": "gem", "name": "Rough Gem", "kind": "Material", "rarity": "Rare", "icon": "mat-gem", "description": "A rare stone from bosses. For gem slots and jewelry.", "planned": true }
+  ]
+}

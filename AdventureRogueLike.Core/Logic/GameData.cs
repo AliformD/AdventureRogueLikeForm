@@ -4,7 +4,7 @@ using System.Collections.Generic;
 namespace AdventureRogueLikeForm.Logic
 {
     /// <summary>
-    /// Loads every game data file (classes, enemies, spells, recipes, talents, enemy spells)
+    /// Loads every game data file (classes, enemies, spells, recipes, items, talents, enemy spells)
     /// from <see cref="GamePaths.DataDir"/>. Both the WinForms game and the Godot game call this once at startup.
     /// </summary>
     public static class GameData
@@ -22,6 +22,7 @@ namespace AdventureRogueLikeForm.Logic
             catch { allSpells = new List<Spell>(); }
 
             CraftingLibrary.Load(GamePaths.DataFile("recipes.json"));
+            ItemCatalog.Load(GamePaths.DataFile("items.json"));
             TalentLibrary.Load(GamePaths.DataFile("talents.json"));
             EnemySpellLibrary.Load(GamePaths.DataFile("enemy_spells.json"), allSpells);
             return allSpells;

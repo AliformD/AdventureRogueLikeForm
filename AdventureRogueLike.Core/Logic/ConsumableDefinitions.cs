@@ -5,7 +5,13 @@ namespace AdventureRogueLikeForm.Logic
 {
     public static class ConsumableDefinitions
     {
-        private static readonly List<ConsumableItem> PotionTemplates = new List<ConsumableItem>
+        /// <summary>The potions from Data/items.json when it is loaded, otherwise the built-in list below.</summary>
+        private static List<ConsumableItem> PotionTemplates =>
+            ItemCatalog.IsLoaded && ItemCatalog.Potions.Any()
+                ? ItemCatalog.Potions.Select(ItemCatalog.MakePotion).OfType<ConsumableItem>().ToList()
+                : BuiltInPotions;
+
+        private static readonly List<ConsumableItem> BuiltInPotions = new List<ConsumableItem>
         {
             new ConsumableItem
             {
