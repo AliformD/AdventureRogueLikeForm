@@ -73,6 +73,14 @@ namespace AdventureRogueLikeForm.Logic
         public string SpellName { get; set; } = default!;
         [JsonProperty("ClassType")]
         public string SpellClass { get; set; } = default!;
+
+        /// <summary>True for spells only a talent gives (Data/talent_spells.json): never sold in the shop.</summary>
+        [JsonProperty("talentGranted")]
+        public bool TalentGranted { get; set; }
+
+        /// <summary>Id of the talent that gives this spell (talent spells only).</summary>
+        [JsonProperty("grantedBy")]
+        public string? GrantedBy { get; set; }
         public string SpellType { get; set; } = default!;
         public string SpellRange { get; set; } = default!; // Melee or Ranged
         /// <summary>Spell school (Fire, Frost, Shadow…). Physical for weapon attacks.</summary>
