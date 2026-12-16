@@ -278,7 +278,7 @@ namespace AdventureRogueLikeForm.Logic
     // ══════════════════════════════════════════════════════════════════════
     //  COMBAT ENGINE — pure game logic, no WinForms references
     // ══════════════════════════════════════════════════════════════════════
-    public class CombatEngine
+    public partial class CombatEngine
     {
         // ── Balance constants ────────────────────────────────────────────
         private const float EnemyCritMultiplier = 1.5f;
@@ -493,6 +493,7 @@ namespace AdventureRogueLikeForm.Logic
             _enemyCcDr.Clear();
             _enemySpellCooldowns.Clear();
             _bossScriptIndex = 0;
+            TalentsStartCombat();
 
             // Initialize Shaman totem manager if applicable
             TotemManager = player.ResourceType == ResourceType.Mana ? new ShamanTotemManager() : null;
@@ -586,6 +587,7 @@ namespace AdventureRogueLikeForm.Logic
             _pendingReactions.Clear();
 
             result.Log.Add(new LogEntry($"\n  ══════ Round {TurnCount + 1} ══════", LogLevel.Header));
+            TalentsRoundStart(result.Log);
 
             int playerHpAtStart = Player.Hp, enemyHpAtStart = EnemyCurrentHP;
             bool fasterIsPlayer = PlayerIsFasterThisRound();
@@ -729,6 +731,13 @@ namespace AdventureRogueLikeForm.Logic
                     return true;
             }
 
+            // Talents: Initiative (first action of the fight), Flurry (after a crit).
+            if (!playerIsFaster && action.Kind == PlayerActionKind.CastSpell && TalentActsFirst(out string talentReason))
+            {
+                reason = talentReason;
+                return true;
+            }
+
             if (!playerIsFaster)
                 reason = IsSlowed(PlayerEffects)
                     ? $"  You are slowed — {Enemy.Name} acts first."
@@ -742,6 +751,8 @@ namespace AdventureRogueLikeForm.Logic
         private bool CheckForDeath(CombatActionResult result)
         {
             if (EnemyCurrentHP > 0 && Player.Hp > 0)
+                return false;
+            if (EnemyCurrentHP > 0 && TalentsCheatDeath(result.Log))
                 return false;
 
             CombatActive = false;
@@ -783,6 +794,7 @@ namespace AdventureRogueLikeForm.Logic
         /// <summary>Asks <see cref="Reactions"/> how the player reacted and returns the changed amount.</summary>
         private int React(ReactionKind kind, int amount, Spell? spell, bool isCrit, List<LogEntry> log)
         {
+            _talent.LastReaction = ReactionResult.None;
             if (Reactions == null || amount <= 0) return amount;
             var request = new ReactionRequest
             {
@@ -795,6 +807,7 @@ namespace AdventureRogueLikeForm.Logic
                 RoundSoFar = _currentRound,
             };
             var answer = Reactions.React(request);
+            _talent.LastReaction = answer;   // quick-time talents look at the last press
             int after = ReactionRules.Apply(kind, answer, amount);
             _pendingReactions.Add(new ReactionRecord(kind, answer, amount, after));
             if (after != amount)
@@ -860,7 +873,9 @@ namespace AdventureRogueLikeForm.Logic
             var spell = PlayerLoadout[slotIndex];
 
             // Resource may have changed since the choice was made (e.g. drained by the enemy).
-            if (Player.Mana < spell.ResourceCost)
+            // Talents can make it cheaper right now (Clearcasting, Elemental Focus).
+            int cost = TalentCostNow(spell);
+            if (Player.Mana < cost)
             {
                 result.Log.Add(new LogEntry(
                     $"  ✗ Not enough {Player.ResourceName.ToLower()} — {spell.SpellName} fizzles!", LogLevel.Resource));
@@ -875,8 +890,9 @@ namespace AdventureRogueLikeForm.Logic
                 return;
             }
 
-            Player.Mana -= spell.ResourceCost;
+            Player.Mana -= cost;
             PlayerMemory.RecordSpellCast(spell.GetStableKey());
+            TalentsSpellPaid(result.Log);
 
             // ── Charge — remove own CC effects ──────────────────────────────
             if (spell.RemovesOwnCC)
@@ -901,7 +917,8 @@ namespace AdventureRogueLikeForm.Logic
                 Engine = this
             };
 
-            result.Log.Add(new LogEntry($"  ⚡ You cast {spell.SpellName}!  [-{spell.ResourceCost} {Player.ResourceName.ToLower()}]", LogLevel.Damage));
+            result.Log.Add(new LogEntry($"  ⚡ You cast {spell.SpellName}!  [-{cost} {Player.ResourceName.ToLower()}]", LogLevel.Damage));
+            TalentsOnCast(spell, result.Log);
             EmitCombatEvent(result, new CombatEvent { Type = CombatEventType.SpellCastStarted, ActorIsPlayer = true, TargetIsPlayer = false, Spell = spell, Context = ctx });
 
             // ── Hit resolution ──────────────────────────────────────────
@@ -911,7 +928,8 @@ namespace AdventureRogueLikeForm.Logic
                                + spell.TalentHitPct / 100.0;   // talents like Precision
             // Talent crit for this hit (Cruelty, Shatter vs Frozen targets...), used by both crit rolls below.
             ctx.BonusCritChance += TalentCombat.CritBonus(Player, spell, Enemy,
-                EnemyMaxHP > 0 ? (double)EnemyCurrentHP / EnemyMaxHP : 1.0, status => TargetHasStatus(EnemyEffects, status));
+                EnemyMaxHP > 0 ? (double)EnemyCurrentHP / EnemyMaxHP : 1.0, status => TargetHasStatus(EnemyEffects, status))
+                + TalentRuleCrit();
             if (HasCc(PlayerEffects, CcFamily.Disorient))
                 hitChance -= CrowdControl.DisorientMissChance;   // Blind: harder to hit
             double hitRoll = _rng.NextDouble();
@@ -1017,7 +1035,8 @@ namespace AdventureRogueLikeForm.Logic
 
                     // Talents: +% damage for this spell (Improved Rend, Fire Power...) and moment-based ones (Molten Fury).
                     double talentMult = (1.0 + spell.TalentDamagePct / 100.0)
-                        * TalentCombat.MomentDamageMultiplier(Player, spell, Enemy, EnemyMaxHP > 0 ? (double)EnemyCurrentHP / EnemyMaxHP : 1.0);
+                        * TalentCombat.MomentDamageMultiplier(Player, spell, Enemy, EnemyMaxHP > 0 ? (double)EnemyCurrentHP / EnemyMaxHP : 1.0)
+                        * TalentRuleDamage(spell, result.Log);
                     if (talentMult != 1.0) dmg = Math.Max(1, (int)Math.Round(dmg * talentMult));
 
                     // ── Heroic Strike: double damage when caster is below 40% HP ──
@@ -1145,6 +1164,10 @@ namespace AdventureRogueLikeForm.Logic
                     // DamageApplied — leech listener handles healing from here
                     EmitCombatEvent(result, new CombatEvent { Type = CombatEventType.DamageApplied, ActorIsPlayer = true, TargetIsPlayer = false, Spell = spell, Amount = dmg, IsCritical = ctx.IsCrit, Context = ctx });
 
+                    // Talent chance effects on hits and crits (Deep Wounds, Ignite...) and attack quick-time talents.
+                    TalentsAfterPlayerHit(spell, dmg, ctx.IsCrit, result.Log);
+                    if (dmg > 0) TalentsStunReady(result.Log);
+
                 }
 
                 if (spell.HealAmount.HasValue && spell.HealAmount > 0)
@@ -1159,6 +1182,7 @@ namespace AdventureRogueLikeForm.Logic
                     result.Log.Add(healCrit
                         ? new LogEntry($"     → You restore {heal} HP. ★ CRITICAL HEAL!", LogLevel.HealCrit)
                         : new LogEntry($"     → You restore {heal} HP.", LogLevel.Heal));
+                    TalentsAfterHeal(spell, heal, healCrit, result.Log);
                     EmitCombatEvent(result, new CombatEvent { Type = CombatEventType.HealApplied, ActorIsPlayer = true, TargetIsPlayer = true, Amount = heal, Spell = spell, Context = ctx });
                 }
 
@@ -1168,6 +1192,7 @@ namespace AdventureRogueLikeForm.Logic
                     heal = (int)Math.Round(heal * (1.0 + spell.TalentHealPct / 100.0));
                     Player.Hp = Math.Min(Player.MaxHp, Player.Hp + heal);
                     result.Log.Add(new LogEntry($"     → You restore {heal} HP.", LogLevel.Heal));
+                    TalentsAfterHeal(spell, heal, false, result.Log);
                     EmitCombatEvent(result, new CombatEvent { Type = CombatEventType.HealApplied, ActorIsPlayer = true, TargetIsPlayer = true, Amount = heal, Spell = spell, Context = ctx });
                 }
 
@@ -1181,11 +1206,11 @@ namespace AdventureRogueLikeForm.Logic
 
                 if (spell.SelfDamagePercentMaxHp.HasValue && spell.SelfDamagePercentMaxHp > 0)
                 {
-                    int cost = Math.Min(Player.Hp - 1, Math.Max(1, Player.MaxHp * spell.SelfDamagePercentMaxHp.Value / 100));
-                    if (cost > 0)
+                    int hpCost = Math.Min(Player.Hp - 1, Math.Max(1, Player.MaxHp * spell.SelfDamagePercentMaxHp.Value / 100));
+                    if (hpCost > 0)
                     {
-                        Player.Hp -= cost;
-                        result.Log.Add(new LogEntry($"     → {spell.SpellName} costs you {cost} HP.", LogLevel.DoT));
+                        Player.Hp -= hpCost;
+                        result.Log.Add(new LogEntry($"     → {spell.SpellName} costs you {hpCost} HP.", LogLevel.DoT));
                     }
                 }
 
@@ -1255,6 +1280,7 @@ namespace AdventureRogueLikeForm.Logic
                     var activeCC = ApplyOrRefreshEffect(EnemyEffects, effect, result.Log);
                     if (activeCC.TurnsLeft > 0)
                     {
+                        TalentsCcApplied(activeCC);
                         if (activeCC == effect)
                         {
                             result.Log.Add(new LogEntry(
@@ -1274,6 +1300,9 @@ namespace AdventureRogueLikeForm.Logic
                 SpellCooldowns[slotIndex] = spell.Cooldown;
                 _cooldownStartedThisRound[slotIndex] = true;
             }
+            if (_resetCooldownSlot == slotIndex) SpellCooldowns[slotIndex] = 0;   // Mind Timing
+            _resetCooldownSlot = -1;
+            TalentsAfterPlayerAction(spell);
         }
 
         private void PerformPlayerWait(CombatActionResult result)
@@ -1309,10 +1338,12 @@ namespace AdventureRogueLikeForm.Logic
 
         private void PerformPlayerConsumable(ConsumableItem item, CombatActionResult result)
         {
+            int hpBefore = Player.Hp;
             string effectDescription = item.Use(Player);
             if (item.StackCount <= 0)
                 Player.Bag.Remove(item);
             result.Log.Add(new LogEntry($"  🧪 You used {item.ItemName}! {effectDescription}", LogLevel.Heal));
+            TalentsPotionUsed(Player.Hp - hpBefore, result.Log);
         }
 
         private void PerformPlayerFlee(CombatActionResult result)
@@ -1432,6 +1463,7 @@ namespace AdventureRogueLikeForm.Logic
                     {
                         PlayerMemory.DodgedThisTurn = true;
                         result.Log.Add(new LogEntry($"  You dodge {Enemy.Name}'s attack!", LogLevel.Dodge));
+                        TalentsOnAvoid(result.Log);
                         EmitCombatEvent(result, new CombatEvent { Type = CombatEventType.Dodge, ActorIsPlayer = true, TargetIsPlayer = true });
                     }
                     else if (outcome == AttackOutcome.Parry)
@@ -1439,6 +1471,7 @@ namespace AdventureRogueLikeForm.Logic
                         // A parry stops the whole hit, like Classic.
                         PlayerMemory.ParriedThisTurn = true;
                         result.Log.Add(new LogEntry($"  You parry {Enemy.Name}'s attack!", LogLevel.Parry));
+                        TalentsOnAvoid(result.Log);
                         EmitCombatEvent(result, new CombatEvent { Type = CombatEventType.Parry, ActorIsPlayer = true, TargetIsPlayer = true, Amount = 0, SourceEngine = this });
                     }
                     else
@@ -1446,6 +1479,7 @@ namespace AdventureRogueLikeForm.Logic
                         int dmg = ComputeEnemyDamage(out bool isCrit, out int blocked, canBeBlocked: true, outcome: outcome);
                         int angerBefore = Player.Mana;
                         dmg = React(ReactionKind.Defense, dmg, null, isCrit, result.Log);
+                        dmg = TalentsIncomingHit(dmg, isCrit, blocked > 0, result.Log);
                         dmg = AbsorbPlayerDamage(dmg, result.Log);
                         Player.Hp = Math.Max(0, Player.Hp - dmg);
                         string crit = isCrit ? " ★ CRITICAL!" : "";
@@ -1609,7 +1643,7 @@ namespace AdventureRogueLikeForm.Logic
                 miss:  1.0 - _scaler.GetHitChance(Enemy.Level, 0, Player.Level) + TalentCombat.Chance(Player, "EnemyHit"),
                 dodge: GetPlayerDodgeChance(),
                 parry: melee ? _scaler.GetParryChance(Player.Level, Player.ParryRating) + TalentCombat.Chance(Player, "Parry") : 0,   // can't parry arrows or bolts
-                block: (effectiveBlock > 0 ? GetBlockChance(Player.Level, Math.Max(0, effectiveBlock)) : 0) + TalentCombat.Chance(Player, "Block"),
+                block: (effectiveBlock > 0 ? GetBlockChance(Player.Level, Math.Max(0, effectiveBlock)) : 0) + TalentCombat.Chance(Player, "Block") + TalentBlockBonus(),
                 crit:  bulwark ? 0 : Math.Max(0, Enemy.CritChance - TalentCombat.Chance(Player, "CritTaken")));
         }
 
@@ -1664,6 +1698,7 @@ namespace AdventureRogueLikeForm.Logic
             {
                 PlayerMemory.DodgedThisTurn = true;
                 result.Log.Add(new LogEntry($"     → You dodge {spell.SpellName}!", LogLevel.Dodge));
+                TalentsOnAvoid(result.Log);
                 EmitCombatEvent(result, new CombatEvent { Type = CombatEventType.Dodge, ActorIsPlayer = true, TargetIsPlayer = true });
                 return;
             }
@@ -1694,6 +1729,7 @@ namespace AdventureRogueLikeForm.Logic
 
                 int angerBefore = Player.Mana;
                 dmg = React(ReactionKind.Defense, dmg, spell, isCrit, result.Log);
+                dmg = TalentsIncomingHit(dmg, isCrit, false, result.Log);
                 dmg = AbsorbPlayerDamage(dmg, result.Log);
                 Player.Hp = Math.Max(0, Player.Hp - dmg);
                 result.Log.Add(new LogEntry(
@@ -1725,7 +1761,7 @@ namespace AdventureRogueLikeForm.Logic
                 !(spell.CrowdControlChance.HasValue && _rng.NextDouble() * 100 >= spell.CrowdControlChance.Value) &&
                 !ResistedByTalent(spell.CrowdControlEffect, result.Log))
             {
-                var fx = new ActiveEffect(spell.CrowdControlEffect, "cc", 0, spell.CrowdControlDuration.Value, false)
+                var fx = new ActiveEffect(spell.CrowdControlEffect, "cc", 0, TalentShorterCc(spell.CrowdControlEffect, spell.CrowdControlDuration.Value), false)
                 {
                     Description = spell.Description ?? string.Empty
                 };
@@ -2039,7 +2075,7 @@ namespace AdventureRogueLikeForm.Logic
             }
 
             int spiritBonus = (Player.Spirit / 6) * 3;
-            int effectiveManaRegen = GetPassiveResourceRegen(Player, spiritBonus);
+            int effectiveManaRegen = TalentRegen(GetPassiveResourceRegen(Player, spiritBonus));
             int effectiveHpRegen = Player.HpRegen + spiritBonus;
 
             if (effectiveManaRegen > 0 && Player.Mana < Player.MaxMana)
