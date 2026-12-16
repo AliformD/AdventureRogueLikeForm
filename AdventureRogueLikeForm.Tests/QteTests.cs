@@ -34,6 +34,50 @@ public class QteTests
         => Assert.Equal(expected, QteTiming.Judge(offset, mode, bigHit: false));
 
     [Fact]
+    public void Hold_UsesTheSameWindowsAsTheRing()
+    {
+        double perfectFill = QteTiming.Windows(QteMode.Normal, false).perfect / QteTiming.HoldFillSeconds;
+        Assert.Equal(ReactionResult.Perfect, QteTiming.JudgeHold(0.70 + perfectFill * 0.9, 0.70, QteMode.Normal, false));
+        Assert.Equal(ReactionResult.Good, QteTiming.JudgeHold(0.70 - perfectFill * 1.5, 0.70, QteMode.Normal, false));
+        Assert.Equal(ReactionResult.Miss, QteTiming.JudgeHold(1.0, 0.70, QteMode.Normal, false));
+        Assert.Equal(ReactionResult.Miss, QteTiming.JudgeHold(null, 0.70, QteMode.Normal, false));
+        Assert.Equal(ReactionResult.None, QteTiming.JudgeHold(0.70, 0.70, QteMode.Off, false));
+    }
+
+    [Fact]
+    public void Combo_FastIsPerfect_SlowIsGood_WrongKeyIsMiss()
+    {
+        double limit = QteTiming.ComboSeconds(QteMode.Normal);
+        Assert.Equal(ReactionResult.Perfect, QteTiming.JudgeCombo(true, limit * 0.5, QteMode.Normal));
+        Assert.Equal(ReactionResult.Good, QteTiming.JudgeCombo(true, limit * 0.9, QteMode.Normal));
+        Assert.Equal(ReactionResult.Miss, QteTiming.JudgeCombo(true, limit * 1.1, QteMode.Normal));
+        Assert.Equal(ReactionResult.Miss, QteTiming.JudgeCombo(false, 0.2, QteMode.Normal));
+        Assert.True(QteTiming.ComboLength(QteMode.Hard) > QteTiming.ComboLength(QteMode.Normal));
+    }
+
+    [Fact]
+    public void Dodge_NeedsTheRightArrowFast()
+    {
+        Assert.Equal(ReactionResult.Perfect, QteTiming.JudgeDodge(0.3, true, QteMode.Normal, false));
+        Assert.Equal(ReactionResult.Good, QteTiming.JudgeDodge(0.6, true, QteMode.Normal, false));
+        Assert.Equal(ReactionResult.Miss, QteTiming.JudgeDodge(0.3, false, QteMode.Normal, false));
+        Assert.Equal(ReactionResult.Miss, QteTiming.JudgeDodge(-0.1, true, QteMode.Normal, false));
+        Assert.Equal(ReactionResult.Miss, QteTiming.JudgeDodge(null, true, QteMode.Normal, false));
+    }
+
+    [Fact]
+    public void PickPrompt_MixesTypes_AndAssistStaysOneButton()
+    {
+        var rng = new Random(1);
+        var attack = Enumerable.Range(0, 300).Select(_ => QteTiming.PickPrompt(ReactionKind.Attack, QteMode.Normal, rng)).ToHashSet();
+        Assert.Equal(new HashSet<QtePrompt> { QtePrompt.Ring, QtePrompt.Hold, QtePrompt.Combo }, attack);
+        var defense = Enumerable.Range(0, 300).Select(_ => QteTiming.PickPrompt(ReactionKind.Defense, QteMode.Normal, rng)).ToHashSet();
+        Assert.Equal(new HashSet<QtePrompt> { QtePrompt.Ring, QtePrompt.Dodge }, defense);
+        var assist = Enumerable.Range(0, 300).Select(_ => QteTiming.PickPrompt(ReactionKind.Defense, QteMode.Assist, rng)).ToHashSet();
+        Assert.Equal(new HashSet<QtePrompt> { QtePrompt.Ring, QtePrompt.Hold }, assist);
+    }
+
+    [Fact]
     public void NoPress_IsAMiss_AndMissNeverHurts()
     {
         Assert.Equal(ReactionResult.Miss, QteTiming.Judge(null, QteMode.Normal, false));

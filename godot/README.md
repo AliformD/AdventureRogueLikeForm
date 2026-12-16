@@ -23,7 +23,7 @@ All the game rules (combat, spells, enemies, loot, the map, saves) come from the
 |---|---|
 | Anywhere | F11: full screen / window |
 | Fight | 1-6 cast spells, W wait, I use an item, F flee, S round speed, Q quick-time setting, hold Space to play a round faster, click to skip a step |
-| Quick-time ring | When a ring closes on a portrait, press Space (or click) as it closes. Perfect: more damage or healing, or less damage taken. Missing never hurts. |
+| Quick-time prompts | **Ring:** press Space (or click) as the ring closes. **Hold:** hold Space (or the mouse), let go on the gold mark. **Combo:** press the arrows shown, in order (arrow keys or WASD). **Dodge:** wait for the arrow to flash, then press it fast. Perfect: more damage or healing, or less damage taken. Missing never hurts. Assist only uses Ring and Hold. |
 | After a fight | Space: continue |
 | Map (Dev Mode on) | F8: walk to the boss |
 | Outside fights (Dev Mode on) | F1 town, F2 camp (heals), F3 spell book, F4 inventory, F5 character sheet |
