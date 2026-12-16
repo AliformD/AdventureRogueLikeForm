@@ -1,0 +1,839 @@
+{
+  "class": "Warrior",
+  "trees": [
+    {
+      "id": "war_arms",
+      "name": "Arms",
+      "description": "Big hits, bleeds, Execute.",
+      "talents": [
+        {
+          "id": "war_improved_heroic_strike",
+          "name": "Improved Heroic Strike",
+          "row": 1,
+          "column": 0,
+          "maxRank": 3,
+          "tags": [
+            "Mod"
+          ],
+          "description": "Heroic Strike costs 3 less Anger (1 per rank)",
+          "effects": [
+            {
+              "type": "SpellMod",
+              "spells": [
+                "Heroic Strike"
+              ],
+              "field": "CostFlat",
+              "value": "r*-1"
+            }
+          ]
+        },
+        {
+          "id": "war_deflection",
+          "name": "Deflection",
+          "row": 1,
+          "column": 1,
+          "maxRank": 5,
+          "tags": [
+            "Stat"
+          ],
+          "description": "+5% Parry (1% per rank)",
+          "effects": [
+            {
+              "type": "Chance",
+              "stat": "Parry",
+              "value": "r*1"
+            }
+          ]
+        },
+        {
+          "id": "war_improved_rend",
+          "name": "Improved Rend",
+          "row": 2,
+          "column": 0,
+          "maxRank": 3,
+          "tags": [
+            "Mod"
+          ],
+          "description": "Rend deals +45% damage (15% per rank) and lasts 1 more round.",
+          "effects": [
+            {
+              "type": "SpellMod",
+              "spells": [
+                "Rend"
+              ],
+              "field": "DamagePct",
+              "value": "r*15"
+            },
+            {
+              "type": "SpellMod",
+              "spells": [
+                "Rend"
+              ],
+              "field": "Duration",
+              "value": 1
+            }
+          ]
+        },
+        {
+          "id": "war_tactical_mastery",
+          "name": "Tactical Mastery",
+          "row": 2,
+          "column": 1,
+          "maxRank": 3,
+          "tags": [
+            "Mod"
+          ],
+          "description": "After a stance or Charge, keep 15 Anger (5 per rank)",
+          "effects": [
+            {
+              "type": "Custom",
+              "what": "Keep Anger after a stance or Charge"
+            }
+          ]
+        },
+        {
+          "id": "war_deep_wounds",
+          "name": "Deep Wounds",
+          "row": 3,
+          "column": 0,
+          "maxRank": 3,
+          "tags": [
+            "Proc"
+          ],
+          "description": "Your crits make the target bleed for 60% of the hit over 3 rounds (20% per rank)",
+          "effects": [
+            {
+              "type": "Proc",
+              "trigger": "OnCrit",
+              "action": "Bleed",
+              "chance": 100,
+              "rounds": 3,
+              "value": "r*20"
+            }
+          ]
+        },
+        {
+          "id": "war_improved_overpower",
+          "name": "Improved Overpower",
+          "row": 3,
+          "column": 1,
+          "maxRank": 2,
+          "tags": [
+            "Mod"
+          ],
+          "description": "Overpower +50% crit chance (25% per rank)",
+          "effects": [
+            {
+              "type": "SpellMod",
+              "spells": [
+                "OverPower"
+              ],
+              "field": "Crit",
+              "value": "r*25"
+            }
+          ]
+        },
+        {
+          "id": "war_anger_management",
+          "name": "Anger Management",
+          "row": 3,
+          "column": 2,
+          "maxRank": 1,
+          "tags": [
+            "Rule"
+          ],
+          "description": "Gain 3 Anger at the start of each round.",
+          "effects": [
+            {
+              "type": "Rule",
+              "rule": "ResourcePerRound",
+              "value": 3
+            }
+          ]
+        },
+        {
+          "id": "war_impale",
+          "name": "Impale",
+          "row": 4,
+          "column": 0,
+          "maxRank": 2,
+          "requires": "war_deep_wounds",
+          "tags": [
+            "Stat"
+          ],
+          "description": "Crit damage of your abilities +20% (10% per rank).",
+          "effects": [
+            {
+              "type": "CritDamage",
+              "value": "r*10"
+            }
+          ]
+        },
+        {
+          "id": "war_two_handed_specialization",
+          "name": "Two-Handed Specialization",
+          "row": 4,
+          "column": 1,
+          "maxRank": 5,
+          "tags": [
+            "Stat"
+          ],
+          "description": "+5% damage with two-handed weapons (1% per rank)",
+          "effects": [
+            {
+              "type": "Damage",
+              "value": "r*1",
+              "weapon": "TwoHand"
+            }
+          ]
+        },
+        {
+          "id": "war_sweeping_strikes",
+          "name": "Sweeping Strikes",
+          "row": 5,
+          "column": 0,
+          "maxRank": 1,
+          "tags": [
+            "Spell"
+          ],
+          "description": "New spell: for 3 rounds your attacks also hit the enemy's summon/pet, or deal +15% damage if there is none. 6-round cooldown.",
+          "effects": [
+            {
+              "type": "GrantSpell",
+              "spell": "Sweeping Strikes"
+            }
+          ]
+        },
+        {
+          "id": "war_battle_rhythm",
+          "name": "Battle Rhythm",
+          "row": 5,
+          "column": 1,
+          "maxRank": 2,
+          "tags": [
+            "QTE"
+          ],
+          "description": "Perfect press on Slam adds a second, half-damage Slam (fallback 15/30%)",
+          "effects": [
+            {
+              "type": "QteBonus",
+              "spells": [
+                "Slam"
+              ],
+              "action": "ExtraHit",
+              "fallback": [
+                15,
+                30
+              ],
+              "value": 50
+            }
+          ]
+        },
+        {
+          "id": "war_improved_mortal_strike",
+          "name": "Improved Mortal Strike",
+          "row": 6,
+          "column": 0,
+          "maxRank": 5,
+          "tags": [
+            "Mod"
+          ],
+          "description": "Mortal Strike +10% damage (2% per rank) and its cooldown is 1 round shorter.",
+          "effects": [
+            {
+              "type": "SpellMod",
+              "spells": [
+                "Mortal Strike"
+              ],
+              "field": "DamagePct",
+              "value": "r*2"
+            },
+            {
+              "type": "SpellMod",
+              "spells": [
+                "Mortal Strike"
+              ],
+              "field": "Cooldown",
+              "value": -1,
+              "minRank": 5
+            }
+          ]
+        },
+        {
+          "id": "war_sudden_death",
+          "name": "Sudden Death",
+          "row": 6,
+          "column": 1,
+          "maxRank": 2,
+          "relic": true,
+          "tags": [
+            "Proc"
+          ],
+          "description": "Your hits have a 10% chance (5% per rank) to let you use Execute at any HP once.",
+          "effects": [
+            {
+              "type": "Custom",
+              "what": "Hits can let you Execute at any HP"
+            }
+          ]
+        },
+        {
+          "id": "war_bladestorm",
+          "name": "Bladestorm",
+          "row": 7,
+          "column": 0,
+          "maxRank": 1,
+          "tags": [
+            "Spell"
+          ],
+          "description": "New spell: 3 hits in one action, each one can trigger Deep Wounds. Immune to CC this round. 8-round cooldown.",
+          "effects": [
+            {
+              "type": "GrantSpell",
+              "spell": "Bladestorm"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "war_fury",
+      "name": "Fury",
+      "description": "Fast, many hits, crits, Anger flow.",
+      "talents": [
+        {
+          "id": "war_booming_voice",
+          "name": "Booming Voice",
+          "row": 1,
+          "column": 0,
+          "maxRank": 2,
+          "tags": [
+            "Mod"
+          ],
+          "description": "Battle Shout lasts 2 more rounds (1 per rank)",
+          "effects": [
+            {
+              "type": "SpellMod",
+              "spells": [
+                "Battle Shout"
+              ],
+              "field": "Duration",
+              "value": "r*1"
+            }
+          ]
+        },
+        {
+          "id": "war_cruelty",
+          "name": "Cruelty",
+          "row": 1,
+          "column": 1,
+          "maxRank": 5,
+          "tags": [
+            "Stat"
+          ],
+          "description": "+5% Crit (1% per rank)",
+          "effects": [
+            {
+              "type": "Chance",
+              "stat": "Crit",
+              "value": "r*1"
+            }
+          ]
+        },
+        {
+          "id": "war_unbridled_wrath",
+          "name": "Unbridled Wrath",
+          "row": 2,
+          "column": 0,
+          "maxRank": 5,
+          "tags": [
+            "Proc"
+          ],
+          "description": "Each hit has a 20% chance (4% per rank) to give 5 extra Anger.",
+          "effects": [
+            {
+              "type": "Proc",
+              "trigger": "OnHit",
+              "action": "GainResource",
+              "chance": "r*4",
+              "value": 5
+            }
+          ]
+        },
+        {
+          "id": "war_improved_battle_shout",
+          "name": "Improved Battle Shout",
+          "row": 2,
+          "column": 1,
+          "maxRank": 3,
+          "tags": [
+            "Mod"
+          ],
+          "description": "Battle Shout gives +24% more (8% per rank)",
+          "effects": [
+            {
+              "type": "SpellMod",
+              "spells": [
+                "Battle Shout"
+              ],
+              "field": "BuffPct",
+              "value": "r*8"
+            }
+          ]
+        },
+        {
+          "id": "war_piercing_howl",
+          "name": "Piercing Howl",
+          "row": 3,
+          "column": 0,
+          "maxRank": 1,
+          "tags": [
+            "Spell"
+          ],
+          "description": "New spell: Snare the enemy (acts second) for 2 rounds. No cooldown, 10 Anger.",
+          "effects": [
+            {
+              "type": "GrantSpell",
+              "spell": "Piercing Howl"
+            }
+          ]
+        },
+        {
+          "id": "war_dual_wield_specialization",
+          "name": "Dual Wield Specialization",
+          "row": 3,
+          "column": 1,
+          "maxRank": 5,
+          "tags": [
+            "Stat"
+          ],
+          "description": "Off-hand damage +25% (5% per rank)",
+          "effects": [
+            {
+              "type": "Custom",
+              "what": "Off-hand damage (no dual wield yet)"
+            }
+          ]
+        },
+        {
+          "id": "war_enrage",
+          "name": "Enrage",
+          "row": 4,
+          "column": 0,
+          "maxRank": 5,
+          "tags": [
+            "Proc"
+          ],
+          "description": "After an enemy crits you, +25% damage (5% per rank) for your next 2 actions.",
+          "effects": [
+            {
+              "type": "Proc",
+              "trigger": "OnCritTaken",
+              "action": "DamageBuff",
+              "chance": 100,
+              "actions": 2,
+              "value": "r*5"
+            }
+          ]
+        },
+        {
+          "id": "war_improved_execute",
+          "name": "Improved Execute",
+          "row": 4,
+          "column": 1,
+          "maxRank": 2,
+          "tags": [
+            "Mod"
+          ],
+          "description": "Execute costs 5 less Anger (2, then 5)",
+          "effects": [
+            {
+              "type": "SpellMod",
+              "spells": [
+                "Execute"
+              ],
+              "field": "CostFlat",
+              "value": [
+                -2,
+                -5
+              ]
+            }
+          ]
+        },
+        {
+          "id": "war_death_wish",
+          "name": "Death Wish",
+          "row": 5,
+          "column": 0,
+          "maxRank": 1,
+          "tags": [
+            "Spell"
+          ],
+          "description": "New spell: +20% damage for 3 rounds, but you take +5% damage. Immune to Fear while active. 10-round cooldown.",
+          "effects": [
+            {
+              "type": "GrantSpell",
+              "spell": "Death Wish"
+            }
+          ]
+        },
+        {
+          "id": "war_rampage_rhythm",
+          "name": "Rampage Rhythm",
+          "row": 5,
+          "column": 1,
+          "maxRank": 2,
+          "tags": [
+            "QTE"
+          ],
+          "description": "Perfect press on Raging Blow makes it hit twice (fallback 15/30%)",
+          "effects": [
+            {
+              "type": "QteBonus",
+              "spells": [
+                "Raging Blow"
+              ],
+              "action": "ExtraHit",
+              "fallback": [
+                15,
+                30
+              ],
+              "value": 100
+            }
+          ]
+        },
+        {
+          "id": "war_flurry",
+          "name": "Flurry",
+          "row": 6,
+          "column": 0,
+          "maxRank": 5,
+          "tags": [
+            "Proc"
+          ],
+          "description": "After a crit, your next 3 actions have +25% chance to act first (5% per rank)",
+          "effects": [
+            {
+              "type": "Proc",
+              "trigger": "OnCrit",
+              "action": "ActFirstBuff",
+              "chance": 100,
+              "actions": 3,
+              "value": "r*5"
+            }
+          ]
+        },
+        {
+          "id": "war_blood_craze",
+          "name": "Blood Craze",
+          "row": 6,
+          "column": 1,
+          "maxRank": 3,
+          "relic": true,
+          "tags": [
+            "Proc"
+          ],
+          "description": "After you are crit, heal 6% max HP over 3 rounds (2% per rank)",
+          "effects": [
+            {
+              "type": "Proc",
+              "trigger": "OnCritTaken",
+              "action": "HealOverTime",
+              "chance": 100,
+              "rounds": 3,
+              "value": "r*2"
+            }
+          ]
+        },
+        {
+          "id": "war_bloodthirst",
+          "name": "Bloodthirst",
+          "row": 7,
+          "column": 0,
+          "maxRank": 1,
+          "tags": [
+            "Spell"
+          ],
+          "description": "New spell: strong hit (AP based) that heals you for 10% of damage dealt for the next 5 hits. 3-round cooldown.",
+          "effects": [
+            {
+              "type": "GrantSpell",
+              "spell": "Bloodthirst"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "war_protection",
+      "name": "Protection",
+      "description": "Block, survive, punish.",
+      "talents": [
+        {
+          "id": "war_shield_specialization",
+          "name": "Shield Specialization",
+          "row": 1,
+          "column": 0,
+          "maxRank": 5,
+          "tags": [
+            "Stat"
+          ],
+          "description": "+5% Block, blocks give 2 Anger (1% per rank)",
+          "effects": [
+            {
+              "type": "Chance",
+              "stat": "Block",
+              "value": "r*1"
+            },
+            {
+              "type": "Proc",
+              "trigger": "OnBlock",
+              "action": "GainResource",
+              "chance": 100,
+              "value": 2
+            }
+          ]
+        },
+        {
+          "id": "war_anticipation",
+          "name": "Anticipation",
+          "row": 1,
+          "column": 1,
+          "maxRank": 5,
+          "tags": [
+            "Stat"
+          ],
+          "description": "+5% Dodge (1% per rank)",
+          "effects": [
+            {
+              "type": "Chance",
+              "stat": "Dodge",
+              "value": "r*1"
+            }
+          ]
+        },
+        {
+          "id": "war_toughness",
+          "name": "Toughness",
+          "row": 2,
+          "column": 0,
+          "maxRank": 5,
+          "tags": [
+            "Stat"
+          ],
+          "description": "+10% Armor (2% per rank)",
+          "effects": [
+            {
+              "type": "Stat",
+              "stat": "ArmorPct",
+              "value": "r*2"
+            }
+          ]
+        },
+        {
+          "id": "war_improved_shield_block",
+          "name": "Improved Shield Block",
+          "row": 2,
+          "column": 1,
+          "maxRank": 3,
+          "tags": [
+            "Mod"
+          ],
+          "description": "Shield Block lasts 1 more round and blocks one more hit.",
+          "effects": [
+            {
+              "type": "SpellMod",
+              "spells": [
+                "Shield Block"
+              ],
+              "field": "Duration",
+              "value": 1
+            }
+          ]
+        },
+        {
+          "id": "war_last_stand",
+          "name": "Last Stand",
+          "row": 3,
+          "column": 0,
+          "maxRank": 1,
+          "tags": [
+            "Spell"
+          ],
+          "description": "New spell: gain 30% max HP for 4 rounds. Priority move. Once per fight.",
+          "effects": [
+            {
+              "type": "GrantSpell",
+              "spell": "Last Stand"
+            }
+          ]
+        },
+        {
+          "id": "war_iron_will",
+          "name": "Iron Will",
+          "row": 3,
+          "column": 1,
+          "maxRank": 5,
+          "tags": [
+            "Rule"
+          ],
+          "description": "Stuns and Fear on you are 1 round shorter (needs 3+ ranks) and you resist them 10% (2% per rank)",
+          "effects": [
+            {
+              "type": "Chance",
+              "stat": "CcResist",
+              "value": "r*2",
+              "cc": [
+                "Stun",
+                "Fear"
+              ]
+            },
+            {
+              "type": "Rule",
+              "rule": "ShorterCc",
+              "cc": [
+                "Stun",
+                "Fear"
+              ],
+              "minRank": 3,
+              "value": 1
+            }
+          ]
+        },
+        {
+          "id": "war_improved_revenge",
+          "name": "Improved Revenge",
+          "row": 4,
+          "column": 0,
+          "maxRank": 3,
+          "tags": [
+            "Proc"
+          ],
+          "description": "After you block, dodge or parry, your next attack has 45% chance (15% per rank) to stun 1 round.",
+          "effects": [
+            {
+              "type": "Proc",
+              "trigger": "OnAvoid",
+              "action": "StunNextAttack",
+              "chance": 100,
+              "value": "r*15"
+            }
+          ]
+        },
+        {
+          "id": "war_defiance",
+          "name": "Defiance",
+          "row": 4,
+          "column": 1,
+          "maxRank": 5,
+          "tags": [
+            "Mod"
+          ],
+          "description": "Defensive Stance also gives +10% damage (2% per rank)",
+          "effects": [
+            {
+              "type": "Custom",
+              "what": "Defensive Stance damage bonus"
+            }
+          ]
+        },
+        {
+          "id": "war_shield_wall",
+          "name": "Shield Wall",
+          "row": 5,
+          "column": 0,
+          "maxRank": 1,
+          "tags": [
+            "Spell"
+          ],
+          "description": "New spell: take 75% less damage for 2 rounds. 12-round cooldown.",
+          "effects": [
+            {
+              "type": "GrantSpell",
+              "spell": "Shield Wall"
+            }
+          ]
+        },
+        {
+          "id": "war_perfect_guard",
+          "name": "Perfect Guard",
+          "row": 5,
+          "column": 1,
+          "maxRank": 2,
+          "tags": [
+            "QTE"
+          ],
+          "description": "Perfect press when hit makes it a full block (fallback 10/20%)",
+          "effects": [
+            {
+              "type": "QteBonus",
+              "spells": [],
+              "action": "FullBlock",
+              "fallback": [
+                10,
+                20
+              ],
+              "defense": true
+            }
+          ]
+        },
+        {
+          "id": "war_one_handed_specialization",
+          "name": "One-Handed Specialization",
+          "row": 6,
+          "column": 0,
+          "maxRank": 5,
+          "tags": [
+            "Stat"
+          ],
+          "description": "+10% damage with a one-handed weapon (2% per rank)",
+          "effects": [
+            {
+              "type": "Damage",
+              "value": "r*2",
+              "weapon": "OneHand"
+            }
+          ]
+        },
+        {
+          "id": "war_spiked_shield",
+          "name": "Spiked Shield",
+          "row": 6,
+          "column": 1,
+          "maxRank": 3,
+          "relic": true,
+          "tags": [
+            "Proc"
+          ],
+          "description": "Blocks deal 30% of your Block value back as damage (10% per rank)",
+          "effects": [
+            {
+              "type": "Proc",
+              "trigger": "OnBlock",
+              "action": "Thorns",
+              "chance": 100,
+              "value": "r*10"
+            }
+          ]
+        },
+        {
+          "id": "war_shield_slam_mastery",
+          "name": "Shield Slam Mastery",
+          "row": 7,
+          "column": 0,
+          "maxRank": 1,
+          "tags": [
+            "Mod"
+          ],
+          "description": "Shield Slam has no cooldown after a block, and it Dazes the enemy (acts second) for 1 round.",
+          "effects": [
+            {
+              "type": "Custom",
+              "what": "Shield Slam resets after a block and Dazes"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

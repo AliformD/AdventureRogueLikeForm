@@ -22,7 +22,8 @@ namespace AdventureRogueLikeForm.Logic
             catch { allSpells = new List<Spell>(); }
 
             CraftingLibrary.Load(GamePaths.DataFile("recipes.json"));
-            TalentLibrary.Load(GamePaths.DataFile("talents.json"));
+            TalentLibrary.LoadFolder(GamePaths.DataFile("Talents"));
+            TalentLibrary.LoadLegacy(GamePaths.DataFile("talents_legacy.json"));
             EnemySpellLibrary.Load(GamePaths.DataFile("enemy_spells.json"), allSpells);
             return allSpells;
         }
