@@ -20,7 +20,29 @@ namespace AdventureRogueLikeForm.Logic
         /// </summary>
         public static readonly HashSet<string> SupportedTypes = new(StringComparer.OrdinalIgnoreCase)
         {
-            "Stat", "Chance", "Damage", "Healing", "CritDamage", "Cost", "SpellMod",
+            "Stat", "Chance", "Damage", "Healing", "CritDamage", "Cost", "SpellMod", "Proc", "Rule", "QteBonus",
+        };
+
+        /// <summary>Proc actions, rules and quick-time actions the combat engine runs (CombatEngine.Talents.cs).</summary>
+        public static readonly HashSet<string> SupportedProcActions = new(StringComparer.OrdinalIgnoreCase)
+        {
+            "GainResource", "GainResourcePct", "Clearcasting", "NextSpellsCheaper", "Stun", "Daze", "Bleed", "Burn",
+            "HealPctOfDamage", "ActFirstBuff", "NextSpellDamage", "DoubleHeal", "ArmorBuff", "RefundCostPct",
+            "HealMaxHpPct", "DamageBuff", "HealOverTime", "HealPctOfHitOverTime", "BlockBuff", "ReflectPctOfHit",
+            "Thorns", "StunNextAttack",
+        };
+        public static readonly HashSet<string> SupportedProcTriggers = new(StringComparer.OrdinalIgnoreCase)
+        {
+            "OnHit", "OnCrit", "OnCast", "OnHeal", "OnHealCrit", "OnDamaged", "OnCritTaken", "OnBlock", "OnAvoid",
+        };
+        public static readonly HashSet<string> SupportedRules = new(StringComparer.OrdinalIgnoreCase)
+        {
+            "ResourcePerRound", "HealPerRound", "FirstActionPriority", "FirstActionCrit", "FirstActionDamage", "HitCombo",
+            "DamagePerDot", "FearNoBreak", "LowHpDamageTaken", "ShorterCc", "CheatDeath", "PotionHealing", "CastingRegen",
+        };
+        public static readonly HashSet<string> SupportedQteActions = new(StringComparer.OrdinalIgnoreCase)
+        {
+            "ExtraHit", "ApplyCc", "GainResource", "HealSameAmount", "ResetCooldown", "Cleanse", "ExtendHot", "FullBlock", "Dodge",
         };
 
         /// <summary>
@@ -65,6 +87,13 @@ namespace AdventureRogueLikeForm.Logic
                     return effect.WhenResourceBelow == null && SpellsExist(effect);
                 case "SpellMod":
                     return effect.Field != null && TalentCombat.SupportedSpellFields.Contains(effect.Field) && SpellsExist(effect);
+                case "Proc":
+                    return effect.Action != null && effect.Trigger != null && SupportedProcActions.Contains(effect.Action)
+                           && SupportedProcTriggers.Contains(effect.Trigger) && SpellsExist(effect);
+                case "Rule":
+                    return effect.Rule != null && SupportedRules.Contains(effect.Rule);
+                case "QteBonus":
+                    return effect.Action != null && SupportedQteActions.Contains(effect.Action) && SpellsExist(effect);
                 default:
                     return SpellsExist(effect);
             }
