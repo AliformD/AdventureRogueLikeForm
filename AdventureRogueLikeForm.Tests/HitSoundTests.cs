@@ -38,6 +38,15 @@ public class HitSoundTests
     }
 
     [Fact]
+    public void CastName_ReadsWhoeverCast_AndIsNullForPlainHits()
+    {
+        var enemy = new Enemy("Goblin", "Shaman", "Humanoid", 100, 1, 0, 1, false);
+        Assert.Equal("Fireball", HitSounds.CastName(new[] { new LogEntry("  ⚡ You cast Fireball!  [-20 mana]", LogLevel.Damage) }, enemy));
+        Assert.Equal("Lightning Bolt", HitSounds.CastName(new[] { new LogEntry("Goblin casts Lightning Bolt!", LogLevel.EnemyAttack) }, enemy));
+        Assert.Null(HitSounds.CastName(new[] { new LogEntry("Goblin attacks for 5 damage.", LogLevel.EnemyAttack) }, enemy));
+    }
+
+    [Fact]
     public void FromLog_FindsTheSpellYouCast()
     {
         var player = new Character { Name = "Hero", ClassType = "Mage" };
