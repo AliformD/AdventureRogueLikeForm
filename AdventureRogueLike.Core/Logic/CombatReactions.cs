@@ -44,6 +44,11 @@ namespace AdventureRogueLikeForm.Logic
         /// play what already happened before it shows the QTE. Read it only while React is running.
         /// </summary>
         public CombatActionResult? RoundSoFar { get; init; }
+        /// <summary>
+        /// Set by whoever answers: how big the prompt was that the player saw.
+        /// Big prompts (several steps, like a combo or drawing a rune) pay out more. Default: Quick.
+        /// </summary>
+        public QteSize Size { get; set; } = QteSize.Quick;
     }
 
     /// <summary>
@@ -59,35 +64,54 @@ namespace AdventureRogueLikeForm.Logic
     public sealed record ReactionRecord(ReactionKind Kind, ReactionResult Result, int AmountBefore, int AmountAfter);
 
     /// <summary>
-    /// The sizes of the reaction bonuses. The plan started at +15% / -50%; tuned with the simulator
-    /// (QteTests) so that always-Perfect play is about 15% stronger, as the plan asks.
-    /// Missing never hurts: it just means no bonus.
+    /// The sizes of the reaction bonuses. Angel (2026-12-16) wants hitting a QTE to be rewarded
+    /// heavily: a lot more damage dealt and a lot less taken. Big prompts (several steps) pay more
+    /// than quick ones. Missing never hurts: it just means no bonus, so QTEs are never needed to win.
+    /// QteTests checks how much stronger an always-Perfect player ends up.
     /// </summary>
     public static class ReactionRules
     {
-        public static double PerfectAttackBonus = 0.12;
-        public static double GoodAttackBonus = 0.05;
-        public static double PerfectDefenseReduction = 0.18;
-        public static double GoodDefenseReduction = 0.07;
+        // Quick prompts (one press, one click, one swipe).
+        public static double PerfectAttackBonus = 0.20;
+        public static double GoodAttackBonus = 0.08;
+        public static double PerfectDefenseReduction = 0.30;
+        public static double GoodDefenseReduction = 0.12;
+
+        // Big prompts (combos, drawing, mashing, rhythm...).
+        public static double BigPerfectAttackBonus = 0.35;
+        public static double BigGoodAttackBonus = 0.14;
+        public static double BigPerfectDefenseReduction = 0.50;
+        public static double BigGoodDefenseReduction = 0.20;
+
+        /// <summary>Same as the other Apply, for a quick prompt.</summary>
+        public static int Apply(ReactionKind kind, ReactionResult result, int amount) => Apply(kind, result, amount, QteSize.Quick);
+
+        /// <summary>The bonus (attack/heal) or reduction (defense) as a share, e.g. 0.2 = 20%.</summary>
+        public static double Bonus(ReactionKind kind, ReactionResult result, QteSize size)
+        {
+            bool big = size == QteSize.Big;
+            if (kind == ReactionKind.Defense)
+                return result switch
+                {
+                    ReactionResult.Perfect => big ? BigPerfectDefenseReduction : PerfectDefenseReduction,
+                    ReactionResult.Good => big ? BigGoodDefenseReduction : GoodDefenseReduction,
+                    _ => 0,
+                };
+            return result switch
+            {
+                ReactionResult.Perfect => big ? BigPerfectAttackBonus : PerfectAttackBonus,
+                ReactionResult.Good => big ? BigGoodAttackBonus : GoodAttackBonus,
+                _ => 0,
+            };
+        }
 
         /// <summary>The amount after the reaction. Attack/Heal go up, Defense goes down. Never worse than no reaction.</summary>
-        public static int Apply(ReactionKind kind, ReactionResult result, int amount)
+        public static int Apply(ReactionKind kind, ReactionResult result, int amount, QteSize size)
         {
             if (amount <= 0) return amount;
-            double mult = kind == ReactionKind.Defense
-                ? result switch
-                {
-                    ReactionResult.Perfect => 1.0 - PerfectDefenseReduction,
-                    ReactionResult.Good => 1.0 - GoodDefenseReduction,
-                    _ => 1.0,
-                }
-                : result switch
-                {
-                    ReactionResult.Perfect => 1.0 + PerfectAttackBonus,
-                    ReactionResult.Good => 1.0 + GoodAttackBonus,
-                    _ => 1.0,
-                };
-            if (mult == 1.0) return amount;
+            double bonus = Bonus(kind, result, size);
+            if (bonus == 0) return amount;
+            double mult = kind == ReactionKind.Defense ? 1.0 - bonus : 1.0 + bonus;
             int after = (int)System.Math.Round(amount * mult);
             // A good press always does something, even on a tiny hit (7% of 3 would round to nothing).
             if (kind == ReactionKind.Defense) return System.Math.Max(0, System.Math.Min(after, amount - 1));
@@ -118,12 +142,6 @@ namespace AdventureRogueLikeForm.Logic
         }
     }
 
-    /// <summary>
-    /// The kinds of quick-time prompt. Ring: press as the ring closes. Hold: hold Space and let go on the mark.
-    /// Combo: type the arrow keys shown. Dodge: press the arrow that flashes, fast.
-    /// </summary>
-    public enum QtePrompt { Ring, Hold, Combo, Dodge }
-
     /// <summary>The QTE setting. Off = no presses and no bonus (numbers exactly as before QTEs).</summary>
     public enum QteMode { Off, Assist, Normal, Hard }
 
@@ -132,7 +150,7 @@ namespace AdventureRogueLikeForm.Logic
     /// Pressing close to the moment it closes is Perfect, a bit off is Good, else Miss.
     /// Kept here (not in the Godot screen) so tests can check it.
     /// </summary>
-    public static class QteTiming
+    public static partial class QteTiming
     {
         /// <summary>How long the ring takes to close. Boss "big hits" give more warning.</summary>
         public static double RingSeconds(ReactionKind kind, bool bigHit)
@@ -230,22 +248,9 @@ namespace AdventureRogueLikeForm.Logic
             return reaction <= perfect ? ReactionResult.Perfect : reaction <= good ? ReactionResult.Good : ReactionResult.Miss;
         }
 
-        /// <summary>
-        /// Which kind of prompt to show, so fights don't feel like the same ring every time.
-        /// Attacks: ring, hold or combo. Heals: ring or hold. Defense: ring or dodge.
-        /// Assist keeps to the ring and the hold (one button, mouse friendly).
-        /// </summary>
+        /// <summary>Which kind of prompt to show (a random one that fits). See <see cref="QteCatalog"/>.</summary>
         public static QtePrompt PickPrompt(ReactionKind kind, QteMode mode, System.Random rng)
-        {
-            double roll = rng.NextDouble();
-            if (mode == QteMode.Assist) return roll < 0.5 ? QtePrompt.Ring : QtePrompt.Hold;
-            return kind switch
-            {
-                ReactionKind.Attack => roll < 0.4 ? QtePrompt.Ring : roll < 0.7 ? QtePrompt.Hold : QtePrompt.Combo,
-                ReactionKind.Heal => roll < 0.5 ? QtePrompt.Ring : QtePrompt.Hold,
-                _ => roll < 0.5 ? QtePrompt.Ring : QtePrompt.Dodge,
-            };
-        }
+            => QteCatalog.Pick(kind, mode, rng, System.Array.Empty<QtePrompt>());
 
         /// <summary>The next setting when the player taps the QTE button: Normal → Hard → Off → Assist → Normal.</summary>
         public static QteMode Next(QteMode mode) => mode switch
