@@ -160,7 +160,7 @@ namespace AdventureRogueLikeForm
             y += 26;
 
             var rows = _rows.Select(r => (r.Stat, r.Before, r.After)).ToList();
-            rows.Add(("Talent Points", p.TalenPoints - gained, p.TalenPoints));
+            rows.Add(("Talent Points", p.TalentPoints - gained, p.TalentPoints));
             int bottom = ColumnsArea.Bottom - (_newSpells.Count > 0 ? 70 : 0);
             int rowH = Math.Clamp((bottom - y - 30) / Math.Max(1, rows.Count), 24, 31);   // squeeze rows a little so every stat fits
             for (int i = 0; i < rows.Count; i++)

@@ -1,0 +1,862 @@
+{
+  "class": "Warlock",
+  "trees": [
+    {
+      "id": "wlk_affliction",
+      "name": "Affliction",
+      "description": "DoTs, drains, curses.",
+      "talents": [
+        {
+          "id": "wlk_suppression",
+          "name": "Suppression",
+          "row": 1,
+          "column": 0,
+          "maxRank": 5,
+          "tags": [
+            "Stat"
+          ],
+          "description": "+10% Hit for Affliction spells (2% per rank)",
+          "effects": [
+            {
+              "type": "Chance",
+              "stat": "Hit",
+              "value": "r*2",
+              "spells": [
+                "Corruption",
+                "Bane of Agony",
+                "Haunt",
+                "Curse of Exhaustion",
+                "Curse of Weakness",
+                "Drain Life",
+                "Drain Soul",
+                "Drain Mana",
+                "Fear",
+                "Life Tap",
+                "Doom"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "wlk_improved_corruption",
+          "name": "Improved Corruption",
+          "row": 1,
+          "column": 1,
+          "maxRank": 5,
+          "tags": [
+            "Mod"
+          ],
+          "description": "Corruption ticks +10% (2% per rank), first tick at once at 5 ranks.",
+          "effects": [
+            {
+              "type": "SpellMod",
+              "spells": [
+                "Corruption"
+              ],
+              "field": "DotDamagePct",
+              "value": "r*2"
+            }
+          ]
+        },
+        {
+          "id": "wlk_improved_curse_of_weakness",
+          "name": "Improved Curse of Weakness",
+          "row": 2,
+          "column": 0,
+          "maxRank": 3,
+          "tags": [
+            "Mod"
+          ],
+          "description": "Curse of Weakness +30% stronger (10% per rank)",
+          "effects": [
+            {
+              "type": "SpellMod",
+              "spells": [
+                "Curse of Weakness"
+              ],
+              "field": "DebuffPct",
+              "value": "r*10"
+            }
+          ]
+        },
+        {
+          "id": "wlk_improved_bane_of_agony",
+          "name": "Improved Bane of Agony",
+          "row": 2,
+          "column": 1,
+          "maxRank": 3,
+          "tags": [
+            "Mod"
+          ],
+          "description": "Bane of Agony max stacks +3 (1 per rank)",
+          "effects": [
+            {
+              "type": "SpellMod",
+              "spells": [
+                "Bane of Agony"
+              ],
+              "field": "MaxStacks",
+              "value": "r*1"
+            }
+          ]
+        },
+        {
+          "id": "wlk_improved_drain_soul",
+          "name": "Improved Drain Soul",
+          "row": 2,
+          "column": 2,
+          "maxRank": 2,
+          "tags": [
+            "Mod"
+          ],
+          "description": "Drain Soul gives back 15% mana on a kill (8%, then 15%)",
+          "effects": [
+            {
+              "type": "Custom",
+              "what": "Drain Soul mana on a kill"
+            }
+          ]
+        },
+        {
+          "id": "wlk_improved_life_tap",
+          "name": "Improved Life Tap",
+          "row": 3,
+          "column": 0,
+          "maxRank": 2,
+          "tags": [
+            "Mod"
+          ],
+          "description": "Life Tap gives 20% more mana (10% per rank)",
+          "effects": [
+            {
+              "type": "SpellMod",
+              "spells": [
+                "Life Tap"
+              ],
+              "field": "RestorePct",
+              "value": "r*10"
+            }
+          ]
+        },
+        {
+          "id": "wlk_fel_concentration",
+          "name": "Fel Concentration",
+          "row": 3,
+          "column": 1,
+          "maxRank": 5,
+          "tags": [
+            "Mod"
+          ],
+          "description": "Drain spells can't be interrupted (100% at 5; 20% each)",
+          "effects": [
+            {
+              "type": "Custom",
+              "what": "Drains can't be interrupted"
+            }
+          ]
+        },
+        {
+          "id": "wlk_amplify_curse",
+          "name": "Amplify Curse",
+          "row": 4,
+          "column": 0,
+          "maxRank": 1,
+          "tags": [
+            "Spell"
+          ],
+          "description": "New spell: next curse is 50% stronger. Free action, 6-round cooldown.",
+          "effects": [
+            {
+              "type": "GrantSpell",
+              "spell": "Amplify Curse"
+            }
+          ]
+        },
+        {
+          "id": "wlk_nightfall",
+          "name": "Nightfall",
+          "row": 4,
+          "column": 1,
+          "maxRank": 2,
+          "tags": [
+            "Proc"
+          ],
+          "description": "Corruption ticks have 4% chance (2% per rank) to make the next Shadow Bolt free and priority.",
+          "effects": [
+            {
+              "type": "Custom",
+              "what": "Corruption ticks make Shadow Bolt free"
+            }
+          ]
+        },
+        {
+          "id": "wlk_siphon_life",
+          "name": "Siphon Life",
+          "row": 5,
+          "column": 0,
+          "maxRank": 1,
+          "tags": [
+            "Spell"
+          ],
+          "description": "New spell: DoT for 5 rounds that heals you for all its damage.",
+          "effects": [
+            {
+              "type": "GrantSpell",
+              "spell": "Siphon Life"
+            }
+          ]
+        },
+        {
+          "id": "wlk_drain_timing",
+          "name": "Drain Timing",
+          "row": 5,
+          "column": 1,
+          "maxRank": 2,
+          "tags": [
+            "QTE"
+          ],
+          "description": "Perfect press on Drain Life makes it tick once more (fallback 15/30%)",
+          "effects": [
+            {
+              "type": "Custom",
+              "what": "Perfect press on Drain Life adds a tick"
+            }
+          ]
+        },
+        {
+          "id": "wlk_shadow_mastery",
+          "name": "Shadow Mastery",
+          "row": 6,
+          "column": 0,
+          "maxRank": 5,
+          "tags": [
+            "Stat"
+          ],
+          "description": "+10% Shadow damage (2% per rank)",
+          "effects": [
+            {
+              "type": "Damage",
+              "value": "r*2",
+              "school": "Shadow"
+            }
+          ]
+        },
+        {
+          "id": "wlk_dark_grip",
+          "name": "Dark Grip",
+          "row": 6,
+          "column": 1,
+          "maxRank": 1,
+          "relic": true,
+          "tags": [
+            "Rule"
+          ],
+          "description": "Your Fear does not break on damage (Angel's idea from Phase 2B)",
+          "effects": [
+            {
+              "type": "Rule",
+              "rule": "FearNoBreak",
+              "value": 1
+            }
+          ]
+        },
+        {
+          "id": "wlk_malediction",
+          "name": "Malediction",
+          "row": 7,
+          "column": 0,
+          "maxRank": 1,
+          "tags": [
+            "Rule"
+          ],
+          "description": "Each of your DoTs on the target gives +4% damage to all your spells (max 5 DoTs)",
+          "effects": [
+            {
+              "type": "Rule",
+              "rule": "DamagePerDot",
+              "maxStacks": 5,
+              "value": "r*4"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "wlk_demonology",
+      "name": "Demonology",
+      "description": "The demon, armor, life.",
+      "talents": [
+        {
+          "id": "wlk_improved_healthstone",
+          "name": "Improved Healthstone",
+          "row": 1,
+          "column": 0,
+          "maxRank": 2,
+          "tags": [
+            "Stat"
+          ],
+          "description": "Health potions heal 20% more (10% per rank)",
+          "effects": [
+            {
+              "type": "Rule",
+              "rule": "PotionHealing",
+              "value": "r*10"
+            }
+          ]
+        },
+        {
+          "id": "wlk_demonic_embrace",
+          "name": "Demonic Embrace",
+          "row": 1,
+          "column": 1,
+          "maxRank": 5,
+          "tags": [
+            "Stat"
+          ],
+          "description": "+15% Stamina-style max HP, -5% Spirit (3% / 1%)",
+          "effects": [
+            {
+              "type": "Stat",
+              "stat": "MaxHpPct",
+              "value": "r*3"
+            },
+            {
+              "type": "Stat",
+              "stat": "SpiritPct",
+              "value": "r*-1"
+            }
+          ]
+        },
+        {
+          "id": "wlk_improved_summon_demon",
+          "name": "Improved Summon Demon",
+          "row": 2,
+          "column": 0,
+          "maxRank": 2,
+          "tags": [
+            "Mod"
+          ],
+          "description": "Summon Demon costs 40% less and lasts 2 more rounds.",
+          "effects": [
+            {
+              "type": "SpellMod",
+              "spells": [
+                "Summon Demon"
+              ],
+              "field": "CostPct",
+              "value": [
+                -20,
+                -40
+              ]
+            },
+            {
+              "type": "SpellMod",
+              "spells": [
+                "Summon Demon"
+              ],
+              "field": "Duration",
+              "value": "r*1"
+            }
+          ]
+        },
+        {
+          "id": "wlk_fel_intellect",
+          "name": "Fel Intellect",
+          "row": 2,
+          "column": 1,
+          "maxRank": 5,
+          "tags": [
+            "Stat"
+          ],
+          "description": "+15% max Mana, demon too (3% per rank)",
+          "effects": [
+            {
+              "type": "Stat",
+              "stat": "MaxManaPct",
+              "value": "r*3"
+            }
+          ]
+        },
+        {
+          "id": "wlk_fel_domination",
+          "name": "Fel Domination",
+          "row": 3,
+          "column": 0,
+          "maxRank": 1,
+          "tags": [
+            "Mod"
+          ],
+          "description": "Summon Demon is a free action once per fight.",
+          "effects": [
+            {
+              "type": "Custom",
+              "what": "Summon Demon is a free action once per fight"
+            }
+          ]
+        },
+        {
+          "id": "wlk_fel_stamina",
+          "name": "Fel Stamina",
+          "row": 3,
+          "column": 1,
+          "maxRank": 5,
+          "tags": [
+            "Stat"
+          ],
+          "description": "Demon +15% HP (3% per rank)",
+          "effects": [
+            {
+              "type": "SpellMod",
+              "spells": [
+                "Summon Demon"
+              ],
+              "field": "AbsorbPct",
+              "value": "r*3"
+            }
+          ]
+        },
+        {
+          "id": "wlk_demonic_tactics",
+          "name": "Demonic Tactics",
+          "row": 4,
+          "column": 0,
+          "maxRank": 5,
+          "tags": [
+            "Stat"
+          ],
+          "description": "+5% Crit for you and your demon (1% per rank)",
+          "effects": [
+            {
+              "type": "Chance",
+              "stat": "Crit",
+              "value": "r*1"
+            }
+          ]
+        },
+        {
+          "id": "wlk_master_summoner",
+          "name": "Master Summoner",
+          "row": 4,
+          "column": 1,
+          "maxRank": 2,
+          "tags": [
+            "Mod"
+          ],
+          "description": "Demon starts with +10% damage for 2 rounds (5% per rank)",
+          "effects": [
+            {
+              "type": "SpellMod",
+              "spells": [
+                "Summon Demon"
+              ],
+              "field": "DamagePct",
+              "value": "r*5"
+            }
+          ]
+        },
+        {
+          "id": "wlk_demonic_armor_mastery",
+          "name": "Demonic Armor Mastery",
+          "row": 4,
+          "column": 2,
+          "maxRank": 3,
+          "tags": [
+            "Mod"
+          ],
+          "description": "Demon Armor +30% (10% per rank)",
+          "effects": [
+            {
+              "type": "SpellMod",
+              "spells": [
+                "Demon Armor"
+              ],
+              "field": "BuffPct",
+              "value": "r*10"
+            }
+          ]
+        },
+        {
+          "id": "wlk_soul_link",
+          "name": "Soul Link",
+          "row": 5,
+          "column": 0,
+          "maxRank": 1,
+          "tags": [
+            "Rule"
+          ],
+          "description": "20% of damage you take goes to your demon instead.",
+          "effects": [
+            {
+              "type": "Custom",
+              "what": "Damage goes to your demon"
+            }
+          ]
+        },
+        {
+          "id": "wlk_demon_timing",
+          "name": "Demon Timing",
+          "row": 5,
+          "column": 1,
+          "maxRank": 2,
+          "tags": [
+            "QTE"
+          ],
+          "description": "Perfect press on a demon hit adds a Fear 1 round (fallback 5/10%)",
+          "effects": [
+            {
+              "type": "Custom",
+              "what": "Perfect press on a demon hit adds Fear"
+            }
+          ]
+        },
+        {
+          "id": "wlk_unholy_power",
+          "name": "Unholy Power",
+          "row": 6,
+          "column": 0,
+          "maxRank": 5,
+          "tags": [
+            "Stat"
+          ],
+          "description": "Demon damage +20% (4% per rank)",
+          "effects": [
+            {
+              "type": "SpellMod",
+              "spells": [
+                "Summon Demon"
+              ],
+              "field": "DamagePct",
+              "value": "r*4"
+            }
+          ]
+        },
+        {
+          "id": "wlk_demonic_sacrifice",
+          "name": "Demonic Sacrifice",
+          "row": 6,
+          "column": 1,
+          "maxRank": 1,
+          "relic": true,
+          "tags": [
+            "Spell"
+          ],
+          "description": "New spell: sacrifice the demon for +15% Shadow damage for the rest of the fight.",
+          "effects": [
+            {
+              "type": "GrantSpell",
+              "spell": "Demonic Sacrifice"
+            }
+          ]
+        },
+        {
+          "id": "wlk_metamorphosis",
+          "name": "Metamorphosis",
+          "row": 7,
+          "column": 0,
+          "maxRank": 1,
+          "tags": [
+            "Spell"
+          ],
+          "description": "New spell: become a demon for 4 rounds: +30% Armor, +20% damage, immune to Fear. 15-round cooldown.",
+          "effects": [
+            {
+              "type": "GrantSpell",
+              "spell": "Metamorphosis"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "wlk_destruction",
+      "name": "Destruction",
+      "description": "Fire, burst, crits.",
+      "talents": [
+        {
+          "id": "wlk_improved_shadow_bolt",
+          "name": "Improved Shadow Bolt",
+          "row": 1,
+          "column": 0,
+          "maxRank": 5,
+          "tags": [
+            "Proc"
+          ],
+          "description": "Shadow Bolt crits make the target take +20% Shadow damage for 2 rounds (4% per rank)",
+          "effects": [
+            {
+              "type": "Custom",
+              "what": "Shadow Bolt crits add Shadow vulnerability"
+            }
+          ]
+        },
+        {
+          "id": "wlk_cataclysm",
+          "name": "Cataclysm",
+          "row": 1,
+          "column": 1,
+          "maxRank": 5,
+          "tags": [
+            "Stat"
+          ],
+          "description": "Destruction spells cost 5% less (1% per rank)",
+          "effects": [
+            {
+              "type": "Cost",
+              "value": "r*1",
+              "spells": [
+                "Shadow Bolt",
+                "Shadowball",
+                "Immolate",
+                "Conflagrate",
+                "Shadow Fall"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "wlk_bane",
+          "name": "Bane",
+          "row": 2,
+          "column": 0,
+          "maxRank": 5,
+          "tags": [
+            "Mod"
+          ],
+          "description": "Shadow Bolt and Immolate cost 10% less and Shadow Bolt is a priority move at 5 ranks.",
+          "effects": [
+            {
+              "type": "SpellMod",
+              "spells": [
+                "Shadow Bolt",
+                "Immolate"
+              ],
+              "field": "CostPct",
+              "value": "r*-2"
+            },
+            {
+              "type": "SpellMod",
+              "spells": [
+                "Shadow Bolt"
+              ],
+              "field": "Priority",
+              "value": 1,
+              "minRank": 5
+            }
+          ]
+        },
+        {
+          "id": "wlk_aftermath",
+          "name": "Aftermath",
+          "row": 2,
+          "column": 1,
+          "maxRank": 5,
+          "tags": [
+            "Proc"
+          ],
+          "description": "Destruction spells 10% chance (2% per rank) to Daze 1 round.",
+          "effects": [
+            {
+              "type": "Proc",
+              "trigger": "OnHit",
+              "action": "Daze",
+              "chance": "r*2",
+              "rounds": 1,
+              "spells": [
+                "Shadow Bolt",
+                "Shadowball",
+                "Immolate",
+                "Conflagrate",
+                "Shadow Fall"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "wlk_improved_shadowball",
+          "name": "Improved Shadowball",
+          "row": 3,
+          "column": 0,
+          "maxRank": 3,
+          "tags": [
+            "Mod"
+          ],
+          "description": "Shadowball +15% damage (5% per rank)",
+          "effects": [
+            {
+              "type": "SpellMod",
+              "spells": [
+                "Shadowball"
+              ],
+              "field": "DamagePct",
+              "value": "r*5"
+            }
+          ]
+        },
+        {
+          "id": "wlk_devastation",
+          "name": "Devastation",
+          "row": 3,
+          "column": 1,
+          "maxRank": 5,
+          "tags": [
+            "Stat"
+          ],
+          "description": "+5% crit for Destruction spells (1% per rank)",
+          "effects": [
+            {
+              "type": "Chance",
+              "stat": "Crit",
+              "value": "r*1",
+              "spells": [
+                "Shadow Bolt",
+                "Shadowball",
+                "Immolate",
+                "Conflagrate",
+                "Shadow Fall"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "wlk_shadowburn",
+          "name": "Shadowburn",
+          "row": 4,
+          "column": 0,
+          "maxRank": 1,
+          "tags": [
+            "Spell"
+          ],
+          "description": "New spell: big Shadow hit, priority move. If the enemy dies within 1 round, refund the cost. 6-round cooldown.",
+          "effects": [
+            {
+              "type": "GrantSpell",
+              "spell": "Shadowburn"
+            }
+          ]
+        },
+        {
+          "id": "wlk_intensity",
+          "name": "Intensity",
+          "row": 4,
+          "column": 1,
+          "maxRank": 2,
+          "tags": [
+            "Mod"
+          ],
+          "description": "Fire spells can't be interrupted (2 ranks; 1 rank 50%)",
+          "effects": [
+            {
+              "type": "Custom",
+              "what": "Fire spells can't be interrupted"
+            }
+          ]
+        },
+        {
+          "id": "wlk_improved_immolate",
+          "name": "Improved Immolate",
+          "row": 5,
+          "column": 0,
+          "maxRank": 5,
+          "tags": [
+            "Mod"
+          ],
+          "description": "Immolate first hit +25% (5% per rank)",
+          "effects": [
+            {
+              "type": "SpellMod",
+              "spells": [
+                "Immolate"
+              ],
+              "field": "DamagePct",
+              "value": "r*5"
+            }
+          ]
+        },
+        {
+          "id": "wlk_chaos_timing",
+          "name": "Chaos Timing",
+          "row": 5,
+          "column": 1,
+          "maxRank": 2,
+          "tags": [
+            "QTE"
+          ],
+          "description": "Perfect press on Conflagrate keeps Immolate on the target (fallback 15/30%)",
+          "effects": [
+            {
+              "type": "Custom",
+              "what": "Perfect press on Conflagrate keeps Immolate"
+            }
+          ]
+        },
+        {
+          "id": "wlk_emberstorm",
+          "name": "Emberstorm",
+          "row": 6,
+          "column": 0,
+          "maxRank": 5,
+          "tags": [
+            "Stat"
+          ],
+          "description": "+10% Fire damage (2% per rank)",
+          "effects": [
+            {
+              "type": "Damage",
+              "value": "r*2",
+              "school": "Fire"
+            }
+          ]
+        },
+        {
+          "id": "wlk_backdraft",
+          "name": "Backdraft",
+          "row": 6,
+          "column": 1,
+          "maxRank": 3,
+          "relic": true,
+          "tags": [
+            "Proc"
+          ],
+          "description": "After Conflagrate, next 2 spells cost 30% less (10% per rank)",
+          "effects": [
+            {
+              "type": "Proc",
+              "trigger": "OnCast",
+              "action": "NextSpellsCheaper",
+              "chance": 100,
+              "actions": 2,
+              "spells": [
+                "Conflagrate"
+              ],
+              "value": "r*10"
+            }
+          ]
+        },
+        {
+          "id": "wlk_ruin",
+          "name": "Ruin",
+          "row": 7,
+          "column": 0,
+          "maxRank": 1,
+          "tags": [
+            "Stat"
+          ],
+          "description": "Destruction spells crit for x2.5 instead of x1.5 (see open question 5)",
+          "effects": [
+            {
+              "type": "CritDamage",
+              "value": 100,
+              "spells": [
+                "Shadow Bolt",
+                "Shadowball",
+                "Immolate",
+                "Conflagrate",
+                "Shadow Fall"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

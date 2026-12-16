@@ -1,0 +1,838 @@
+{
+  "class": "Mage",
+  "trees": [
+    {
+      "id": "mag_arcane",
+      "name": "Arcane",
+      "description": "Mana engine, burst windows, control.",
+      "talents": [
+        {
+          "id": "mag_arcane_subtlety",
+          "name": "Arcane Subtlety",
+          "row": 1,
+          "column": 0,
+          "maxRank": 2,
+          "tags": [
+            "Stat"
+          ],
+          "description": "Enemies resist your spells 10% less (5% per rank)",
+          "effects": [
+            {
+              "type": "Chance",
+              "stat": "SpellPenetration",
+              "value": "r*5"
+            }
+          ]
+        },
+        {
+          "id": "mag_arcane_focus",
+          "name": "Arcane Focus",
+          "row": 1,
+          "column": 1,
+          "maxRank": 5,
+          "tags": [
+            "Stat"
+          ],
+          "description": "+10% spell Hit for Arcane (2% per rank)",
+          "effects": [
+            {
+              "type": "Chance",
+              "stat": "Hit",
+              "value": "r*2",
+              "school": "Arcane"
+            }
+          ]
+        },
+        {
+          "id": "mag_arcane_concentration",
+          "name": "Arcane Concentration",
+          "row": 2,
+          "column": 0,
+          "maxRank": 5,
+          "tags": [
+            "Proc"
+          ],
+          "description": "Your spells have 10% chance (2% per rank) to make the next spell free (Clearcasting)",
+          "effects": [
+            {
+              "type": "Proc",
+              "trigger": "OnCast",
+              "action": "Clearcasting",
+              "chance": "r*2"
+            }
+          ]
+        },
+        {
+          "id": "mag_improved_arcane_missiles",
+          "name": "Improved Arcane Missiles",
+          "row": 2,
+          "column": 1,
+          "maxRank": 5,
+          "tags": [
+            "Mod"
+          ],
+          "description": "Arcane Missiles can't be interrupted (100% at 5 ranks; 20% each)",
+          "effects": [
+            {
+              "type": "Custom",
+              "what": "Arcane Missiles can't be interrupted"
+            }
+          ]
+        },
+        {
+          "id": "mag_improved_mana_shield",
+          "name": "Improved Mana Shield",
+          "row": 3,
+          "column": 0,
+          "maxRank": 2,
+          "tags": [
+            "Mod"
+          ],
+          "description": "Mana Shield absorbs 20% more per mana (10% per rank)",
+          "effects": [
+            {
+              "type": "SpellMod",
+              "spells": [
+                "Mana Shield"
+              ],
+              "field": "AbsorbPct",
+              "value": "r*10"
+            }
+          ]
+        },
+        {
+          "id": "mag_improved_counterspell",
+          "name": "Improved Counterspell",
+          "row": 3,
+          "column": 1,
+          "maxRank": 2,
+          "tags": [
+            "Mod"
+          ],
+          "description": "Counter Spell also Silences 1 round (2 ranks: 2 rounds)",
+          "effects": [
+            {
+              "type": "Custom",
+              "what": "Counter Spell also Silences"
+            }
+          ]
+        },
+        {
+          "id": "mag_arcane_meditation",
+          "name": "Arcane Meditation",
+          "row": 3,
+          "column": 2,
+          "maxRank": 3,
+          "tags": [
+            "Stat"
+          ],
+          "description": "Keep 15% of mana regen while casting (5% per rank)",
+          "effects": [
+            {
+              "type": "Rule",
+              "rule": "CastingRegen",
+              "value": "r*5"
+            }
+          ]
+        },
+        {
+          "id": "mag_presence_of_mind",
+          "name": "Presence of Mind",
+          "row": 4,
+          "column": 0,
+          "maxRank": 1,
+          "tags": [
+            "Spell"
+          ],
+          "description": "New spell: your next spell is a priority move and costs no extra action. 8-round cooldown.",
+          "effects": [
+            {
+              "type": "GrantSpell",
+              "spell": "Presence of Mind"
+            }
+          ]
+        },
+        {
+          "id": "mag_arcane_mind",
+          "name": "Arcane Mind",
+          "row": 4,
+          "column": 1,
+          "maxRank": 5,
+          "tags": [
+            "Stat"
+          ],
+          "description": "+10% max Mana (2% per rank)",
+          "effects": [
+            {
+              "type": "Stat",
+              "stat": "MaxManaPct",
+              "value": "r*2"
+            }
+          ]
+        },
+        {
+          "id": "mag_arcane_instability",
+          "name": "Arcane Instability",
+          "row": 5,
+          "column": 0,
+          "maxRank": 3,
+          "tags": [
+            "Stat"
+          ],
+          "description": "+3% spell damage and +3% crit (1% each)",
+          "effects": [
+            {
+              "type": "Damage",
+              "value": "r*1"
+            },
+            {
+              "type": "Chance",
+              "stat": "Crit",
+              "value": "r*1"
+            }
+          ]
+        },
+        {
+          "id": "mag_arcane_echoing",
+          "name": "Arcane Echoing",
+          "row": 5,
+          "column": 1,
+          "maxRank": 2,
+          "tags": [
+            "QTE"
+          ],
+          "description": "Perfect press on Arcane Missiles adds 1 missile (fallback 15/30%)",
+          "effects": [
+            {
+              "type": "QteBonus",
+              "spells": [
+                "Arcane Missiles"
+              ],
+              "action": "ExtraHit",
+              "fallback": [
+                15,
+                30
+              ],
+              "value": 33
+            }
+          ]
+        },
+        {
+          "id": "mag_polymorph_mastery",
+          "name": "Polymorph Mastery",
+          "row": 6,
+          "column": 0,
+          "maxRank": 2,
+          "relic": true,
+          "tags": [
+            "Mod"
+          ],
+          "description": "Polymorph lasts 1 more round, and the target can't be healed by its own spells while sheeped.",
+          "effects": [
+            {
+              "type": "SpellMod",
+              "spells": [
+                "Polymorph"
+              ],
+              "field": "CcDuration",
+              "value": 1
+            }
+          ]
+        },
+        {
+          "id": "mag_mana_weave",
+          "name": "Mana Weave",
+          "row": 6,
+          "column": 1,
+          "maxRank": 3,
+          "tags": [
+            "Rule"
+          ],
+          "description": "When below 30% mana, Arcane spells cost 30% less (10% per rank)",
+          "effects": [
+            {
+              "type": "Cost",
+              "value": "r*10",
+              "school": "Arcane",
+              "whenResourceBelow": 30
+            }
+          ]
+        },
+        {
+          "id": "mag_arcane_power",
+          "name": "Arcane Power",
+          "row": 7,
+          "column": 0,
+          "maxRank": 1,
+          "tags": [
+            "Spell"
+          ],
+          "description": "New spell: +30% spell damage, spells cost +30% mana, for 3 rounds. 12-round cooldown.",
+          "effects": [
+            {
+              "type": "GrantSpell",
+              "spell": "Arcane Power"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "mag_fire",
+      "name": "Fire",
+      "description": "Crits, burning, big finishers.",
+      "talents": [
+        {
+          "id": "mag_improved_firebolt",
+          "name": "Improved Firebolt",
+          "row": 1,
+          "column": 0,
+          "maxRank": 5,
+          "tags": [
+            "Mod"
+          ],
+          "description": "Firebolt +10% damage (2% per rank)",
+          "effects": [
+            {
+              "type": "SpellMod",
+              "spells": [
+                "Firebolt"
+              ],
+              "field": "DamagePct",
+              "value": "r*2"
+            }
+          ]
+        },
+        {
+          "id": "mag_impact",
+          "name": "Impact",
+          "row": 1,
+          "column": 1,
+          "maxRank": 5,
+          "tags": [
+            "Proc"
+          ],
+          "description": "Fire spells have 10% chance (2% per rank) to stun 1 round.",
+          "effects": [
+            {
+              "type": "Proc",
+              "trigger": "OnHit",
+              "action": "Stun",
+              "chance": "r*2",
+              "rounds": 1,
+              "school": "Fire"
+            }
+          ]
+        },
+        {
+          "id": "mag_ignite",
+          "name": "Ignite",
+          "row": 2,
+          "column": 0,
+          "maxRank": 5,
+          "tags": [
+            "Proc"
+          ],
+          "description": "Fire crits burn the target for 40% of the hit over 2 rounds (8% per rank)",
+          "effects": [
+            {
+              "type": "Proc",
+              "trigger": "OnCrit",
+              "action": "Burn",
+              "chance": 100,
+              "rounds": 2,
+              "school": "Fire",
+              "value": "r*8"
+            }
+          ]
+        },
+        {
+          "id": "mag_flame_throwing",
+          "name": "Flame Throwing",
+          "row": 2,
+          "column": 1,
+          "maxRank": 2,
+          "tags": [
+            "Stat"
+          ],
+          "description": "Fire spells cost 10% less mana (5% per rank)",
+          "effects": [
+            {
+              "type": "Cost",
+              "value": "r*5",
+              "school": "Fire"
+            }
+          ]
+        },
+        {
+          "id": "mag_improved_fire_ward",
+          "name": "Improved Fire Ward",
+          "row": 3,
+          "column": 0,
+          "maxRank": 2,
+          "tags": [
+            "Mod"
+          ],
+          "description": "Fire Ward reflects 20% of fire damage back (10% per rank)",
+          "effects": [
+            {
+              "type": "Custom",
+              "what": "Fire Ward reflects fire damage"
+            }
+          ]
+        },
+        {
+          "id": "mag_incineration",
+          "name": "Incineration",
+          "row": 3,
+          "column": 1,
+          "maxRank": 2,
+          "tags": [
+            "Stat"
+          ],
+          "description": "+4% crit with Firebolt and Pyroblast (2% per rank)",
+          "effects": [
+            {
+              "type": "SpellMod",
+              "spells": [
+                "Firebolt",
+                "Pyroblast"
+              ],
+              "field": "Crit",
+              "value": "r*2"
+            }
+          ]
+        },
+        {
+          "id": "mag_pyroblast_mastery",
+          "name": "Pyroblast Mastery",
+          "row": 3,
+          "column": 2,
+          "maxRank": 1,
+          "tags": [
+            "Mod"
+          ],
+          "description": "Pyroblast's burn lasts 2 more rounds.",
+          "effects": [
+            {
+              "type": "SpellMod",
+              "spells": [
+                "Pyroblast"
+              ],
+              "field": "Duration",
+              "value": 2
+            }
+          ]
+        },
+        {
+          "id": "mag_blast_wave",
+          "name": "Blast Wave",
+          "row": 4,
+          "column": 0,
+          "maxRank": 1,
+          "tags": [
+            "Spell"
+          ],
+          "description": "New spell: Fire damage + Daze 1 round (acts second). 5-round cooldown.",
+          "effects": [
+            {
+              "type": "GrantSpell",
+              "spell": "Blast Wave"
+            }
+          ]
+        },
+        {
+          "id": "mag_critical_mass",
+          "name": "Critical Mass",
+          "row": 4,
+          "column": 1,
+          "maxRank": 3,
+          "tags": [
+            "Stat"
+          ],
+          "description": "+6% crit for Fire spells (2% per rank)",
+          "effects": [
+            {
+              "type": "Chance",
+              "stat": "Crit",
+              "value": "r*2",
+              "school": "Fire"
+            }
+          ]
+        },
+        {
+          "id": "mag_fire_power",
+          "name": "Fire Power",
+          "row": 5,
+          "column": 0,
+          "maxRank": 5,
+          "tags": [
+            "Stat"
+          ],
+          "description": "+10% Fire damage (2% per rank)",
+          "effects": [
+            {
+              "type": "Damage",
+              "value": "r*2",
+              "school": "Fire"
+            }
+          ]
+        },
+        {
+          "id": "mag_hot_streak",
+          "name": "Hot Streak",
+          "row": 5,
+          "column": 1,
+          "maxRank": 2,
+          "tags": [
+            "QTE"
+          ],
+          "description": "Perfect press on a Fire crit makes the next Pyroblast free and priority (fallback 10/20%)",
+          "effects": [
+            {
+              "type": "Custom",
+              "what": "Perfect press on a Fire crit makes the next Pyroblast free"
+            }
+          ]
+        },
+        {
+          "id": "mag_dragon_s_breath",
+          "name": "Dragon's Breath",
+          "row": 6,
+          "column": 0,
+          "maxRank": 1,
+          "requires": "mag_blast_wave",
+          "tags": [
+            "Spell"
+          ],
+          "description": "New spell: Fire damage and Disorient 2 rounds (breaks on damage). 8-round cooldown.",
+          "effects": [
+            {
+              "type": "GrantSpell",
+              "spell": "Dragon's Breath"
+            }
+          ]
+        },
+        {
+          "id": "mag_molten_fury",
+          "name": "Molten Fury",
+          "row": 6,
+          "column": 1,
+          "maxRank": 2,
+          "relic": true,
+          "tags": [
+            "Stat"
+          ],
+          "description": "+20% damage vs enemies under 20% HP (10% per rank)",
+          "effects": [
+            {
+              "type": "Damage",
+              "value": "r*10",
+              "targetBelowPct": 20
+            }
+          ]
+        },
+        {
+          "id": "mag_combustion",
+          "name": "Combustion",
+          "row": 7,
+          "column": 0,
+          "maxRank": 1,
+          "tags": [
+            "Spell"
+          ],
+          "description": "New spell: each Fire spell for 3 rounds gets +10% more crit chance, stacking. 12-round cooldown.",
+          "effects": [
+            {
+              "type": "GrantSpell",
+              "spell": "Combustion"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "mag_frost",
+      "name": "Frost",
+      "description": "Control, Shatter, safety.",
+      "talents": [
+        {
+          "id": "mag_improved_frostbolt",
+          "name": "Improved Frostbolt",
+          "row": 1,
+          "column": 0,
+          "maxRank": 5,
+          "tags": [
+            "Mod"
+          ],
+          "description": "Frostbolt +10% damage (2% per rank)",
+          "effects": [
+            {
+              "type": "SpellMod",
+              "spells": [
+                "Frostbolt"
+              ],
+              "field": "DamagePct",
+              "value": "r*2"
+            }
+          ]
+        },
+        {
+          "id": "mag_frost_warding",
+          "name": "Frost Warding",
+          "row": 1,
+          "column": 1,
+          "maxRank": 2,
+          "tags": [
+            "Mod"
+          ],
+          "description": "Frost Armor gives 30% more Armor (15% per rank)",
+          "effects": [
+            {
+              "type": "SpellMod",
+              "spells": [
+                "Frost Armor"
+              ],
+              "field": "BuffPct",
+              "value": "r*15"
+            }
+          ]
+        },
+        {
+          "id": "mag_elemental_precision",
+          "name": "Elemental Precision",
+          "row": 2,
+          "column": 0,
+          "maxRank": 3,
+          "tags": [
+            "Stat"
+          ],
+          "description": "+6% Hit for Fire and Frost (2% per rank)",
+          "effects": [
+            {
+              "type": "Chance",
+              "stat": "Hit",
+              "value": "r*2",
+              "school": "Fire"
+            },
+            {
+              "type": "Chance",
+              "stat": "Hit",
+              "value": "r*2",
+              "school": "Frost"
+            }
+          ]
+        },
+        {
+          "id": "mag_ice_shards",
+          "name": "Ice Shards",
+          "row": 2,
+          "column": 1,
+          "maxRank": 5,
+          "tags": [
+            "Stat"
+          ],
+          "description": "Frost crit damage +50% (10% per rank)",
+          "effects": [
+            {
+              "type": "CritDamage",
+              "value": "r*10",
+              "school": "Frost"
+            }
+          ]
+        },
+        {
+          "id": "mag_frostbite",
+          "name": "Frostbite",
+          "row": 3,
+          "column": 0,
+          "maxRank": 3,
+          "tags": [
+            "Proc"
+          ],
+          "description": "Your Slow effects have 15% chance (5% per rank) to Root (Frozen) 1 round.",
+          "effects": [
+            {
+              "type": "Custom",
+              "what": "Slows can Root"
+            }
+          ]
+        },
+        {
+          "id": "mag_improved_frost_nova",
+          "name": "Improved Frost Nova",
+          "row": 3,
+          "column": 1,
+          "maxRank": 2,
+          "tags": [
+            "Mod"
+          ],
+          "description": "Frost Nova cooldown 2 rounds shorter (1 per rank)",
+          "effects": [
+            {
+              "type": "SpellMod",
+              "spells": [
+                "Frost Nova"
+              ],
+              "field": "Cooldown",
+              "value": "r*-1"
+            }
+          ]
+        },
+        {
+          "id": "mag_permafrost",
+          "name": "Permafrost",
+          "row": 3,
+          "column": 2,
+          "maxRank": 3,
+          "tags": [
+            "Mod"
+          ],
+          "description": "Your Slows last 1 more round; at 3 ranks the enemy also deals 9% less damage while slowed (3% per rank)",
+          "effects": [
+            {
+              "type": "Custom",
+              "what": "Slows last longer and weaken the enemy"
+            }
+          ]
+        },
+        {
+          "id": "mag_ice_block",
+          "name": "Ice Block",
+          "row": 4,
+          "column": 0,
+          "maxRank": 1,
+          "tags": [
+            "Spell"
+          ],
+          "description": "New spell: immune to all damage and CC for 1 round, removes debuffs. You can't act that round. Once per fight.",
+          "effects": [
+            {
+              "type": "GrantSpell",
+              "spell": "Ice Block"
+            }
+          ]
+        },
+        {
+          "id": "mag_shatter",
+          "name": "Shatter",
+          "row": 4,
+          "column": 1,
+          "maxRank": 5,
+          "tags": [
+            "Mod"
+          ],
+          "description": "+50% crit chance vs Frozen targets (10% per rank). Works with Ice Lance.",
+          "effects": [
+            {
+              "type": "Chance",
+              "stat": "Crit",
+              "value": "r*10",
+              "targetHas": "Frozen"
+            }
+          ]
+        },
+        {
+          "id": "mag_ice_barrier",
+          "name": "Ice Barrier",
+          "row": 5,
+          "column": 0,
+          "maxRank": 1,
+          "requires": "mag_ice_block",
+          "tags": [
+            "Spell"
+          ],
+          "description": "New spell: absorb shield (SP based) for 5 rounds. 6-round cooldown.",
+          "effects": [
+            {
+              "type": "GrantSpell",
+              "spell": "Ice Barrier"
+            }
+          ]
+        },
+        {
+          "id": "mag_brain_freeze",
+          "name": "Brain Freeze",
+          "row": 5,
+          "column": 1,
+          "maxRank": 2,
+          "tags": [
+            "QTE"
+          ],
+          "description": "Perfect press on Frostbolt freezes the target (fallback 10/20%)",
+          "effects": [
+            {
+              "type": "QteBonus",
+              "spells": [
+                "Frostbolt"
+              ],
+              "action": "ApplyCc",
+              "fallback": [
+                10,
+                20
+              ],
+              "cc": "Frozen",
+              "value": 1
+            }
+          ]
+        },
+        {
+          "id": "mag_winter_s_chill",
+          "name": "Winter's Chill",
+          "row": 6,
+          "column": 0,
+          "maxRank": 5,
+          "tags": [
+            "Proc"
+          ],
+          "description": "Frost spells add a stack: +2% crit taken by target per stack, max 5 (1 rank per 20% apply chance)",
+          "effects": [
+            {
+              "type": "Custom",
+              "what": "Frost spells stack crit taken on the target"
+            }
+          ]
+        },
+        {
+          "id": "mag_cold_heart",
+          "name": "Cold Heart",
+          "row": 6,
+          "column": 1,
+          "maxRank": 1,
+          "relic": true,
+          "tags": [
+            "Mod"
+          ],
+          "description": "Cold Snap also heals 15% max HP.",
+          "effects": [
+            {
+              "type": "SpellMod",
+              "spells": [
+                "Cold Snap"
+              ],
+              "field": "HealMaxHpPct",
+              "value": 15
+            }
+          ]
+        },
+        {
+          "id": "mag_icy_veins",
+          "name": "Icy Veins",
+          "row": 7,
+          "column": 0,
+          "maxRank": 1,
+          "tags": [
+            "Spell"
+          ],
+          "description": "New spell: for 4 rounds, Frost spells are priority moves and Frostbolt always slows. 12-round cooldown.",
+          "effects": [
+            {
+              "type": "GrantSpell",
+              "spell": "Icy Veins"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -103,13 +103,17 @@ public class ReactionHookTests
     }
 
     [Theory]
-    [InlineData(ReactionKind.Attack, ReactionResult.Perfect, 100, 112)]
-    [InlineData(ReactionKind.Attack, ReactionResult.Good, 100, 105)]
-    [InlineData(ReactionKind.Heal, ReactionResult.Perfect, 100, 112)]
-    [InlineData(ReactionKind.Defense, ReactionResult.Perfect, 100, 82)]
-    [InlineData(ReactionKind.Defense, ReactionResult.Good, 100, 93)]
-    [InlineData(ReactionKind.Defense, ReactionResult.Miss, 100, 100)]
-    [InlineData(ReactionKind.Attack, ReactionResult.Miss, 100, 100)]
-    public void Rules_MatchThePlan(ReactionKind kind, ReactionResult result, int before, int after)
-        => Assert.Equal(after, ReactionRules.Apply(kind, result, before));
+    [InlineData(ReactionKind.Attack, ReactionResult.Perfect, QteSize.Quick, 100, 120)]
+    [InlineData(ReactionKind.Attack, ReactionResult.Good, QteSize.Quick, 100, 108)]
+    [InlineData(ReactionKind.Heal, ReactionResult.Perfect, QteSize.Quick, 100, 120)]
+    [InlineData(ReactionKind.Defense, ReactionResult.Perfect, QteSize.Quick, 100, 70)]
+    [InlineData(ReactionKind.Defense, ReactionResult.Good, QteSize.Quick, 100, 88)]
+    [InlineData(ReactionKind.Attack, ReactionResult.Perfect, QteSize.Big, 100, 135)]
+    [InlineData(ReactionKind.Attack, ReactionResult.Good, QteSize.Big, 100, 114)]
+    [InlineData(ReactionKind.Defense, ReactionResult.Perfect, QteSize.Big, 100, 50)]
+    [InlineData(ReactionKind.Defense, ReactionResult.Good, QteSize.Big, 100, 80)]
+    [InlineData(ReactionKind.Defense, ReactionResult.Miss, QteSize.Big, 100, 100)]
+    [InlineData(ReactionKind.Attack, ReactionResult.Miss, QteSize.Quick, 100, 100)]
+    public void Rules_MatchThePlan(ReactionKind kind, ReactionResult result, QteSize size, int before, int after)
+        => Assert.Equal(after, ReactionRules.Apply(kind, result, before, size));
 }

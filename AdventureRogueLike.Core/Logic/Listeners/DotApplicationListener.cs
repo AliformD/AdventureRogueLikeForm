@@ -36,6 +36,10 @@ namespace AdventureRogueLikeForm.Logic.Listeners
                 dotDmg = (spell.Damage ?? 10) / spell.DotDamageDuration.Value;
             }
 
+            // Talents like Serrated Blades or Shadow Mastery (set on the fight's copy of the spell).
+            if (spell.TalentDotDamagePct != 0)
+                dotDmg = Math.Max(1, (int)Math.Round(dotDmg * (1.0 + spell.TalentDotDamagePct / 100.0)));
+
             var effect = new ActiveEffect(
                 $"{spell.SpellName} DoT", "dot", dotDmg,
                 spell.DotDamageDuration.Value, false);
