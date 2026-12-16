@@ -62,23 +62,18 @@
   {
     "spellName": "Moonkin Form",
     "ClassType": "Druid",
-    "requiredForm": "Caster",
+    "requiredForm": "Any",
     "spellType": "Buff",
     "spellRange": "Ranged",
     "school": "Arcane",
     "description": "Become a Moonkin. Armor +100%, crit +5%, Arcane and Nature damage +10%. You cannot cast heals while in this form. Stays until you change form.",
     "unlockLevel": 1,
-    "manaCost": 20,
+    "manaCost": 0,
     "isSelfCast": true,
-    "spellIsBuff": true,
-    "buffDuration": 99,
-    "buffEffectName": "Moonkin Form",
-    "buffPercentArmor": 100,
-    "buffPercentCrit": 5,
-    "buffDamPercent": 10,
     "scalingModifier": 0.5,
     "talentGranted": true,
-    "grantedBy": "dru_moonkin_form"
+    "grantedBy": "dru_moonkin_form",
+    "shiftsToForm": "Moonkin"
   },
   {
     "spellName": "Feral Charge",

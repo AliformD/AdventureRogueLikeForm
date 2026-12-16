@@ -90,7 +90,7 @@ public class DotCritAndScalingTests
     [Fact]
     public void WarlockSpells_FollowTheirRoles()
     {
-        var spells = SpellLoader.LoadSpellsFromJsonFile(FindDataFile("spells.json")).ToDictionary(s => s.SpellName);
+        var spells = SpellLoader.LoadSpellsFromJsonFile(FindDataFile("spells.json")).Where(s => s.SpellClass == "Warlock").ToDictionary(s => s.SpellName);
         var corruption = spells["Corruption"];
         var immolate = spells["Immolate"];
         var shadowBolt = spells["Shadow Bolt"];

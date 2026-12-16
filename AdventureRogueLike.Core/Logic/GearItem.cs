@@ -81,12 +81,11 @@ namespace AdventureRogueLikeForm.Logic
         // ── Material-tier restriction lookup ───────────────────────────────
         // Defines the highest material tier each class is permitted to equip.
         // Cloth=0, Leather=1, Chainmail=2, Plate=3.
-        // Note: Druid (Leather tier) can be added here when the class is introduced.
         private static readonly Dictionary<string, int> ClassMaxMaterialTier =
             new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase)
             {
                 { "Mage",    0 }, { "Priest",  0 }, { "Warlock", 0 },
-                { "Rogue",   1 }, { "Monk",    1 },
+                { "Rogue",   1 }, { "Monk",    1 }, { "Druid",   1 },
                 { "Hunter",  2 }, { "Shaman",  2 },
                 { "Warrior", 3 }, { "Paladin", 3 }
             };

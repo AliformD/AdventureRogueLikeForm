@@ -15,7 +15,7 @@ namespace AdventureRogueLikeForm.Logic
         /// <summary>Classes always available at the start of a fresh profile/session.</summary>
         public static readonly List<string> BaseUnlockedClasses = new List<string>
         {
-            "Monk", "Warrior", "Mage","Shaman","Warlock"
+            "Monk", "Warrior", "Mage","Shaman","Warlock", "Druid"
 
         };
 
@@ -276,6 +276,11 @@ namespace AdventureRogueLikeForm.Logic
                         c.MaxHp = 160; c.Hp = 160; c.MaxMana = 100; c.Mana = 100;
                         c.Armor = 10;  c.Speed = 14f;
                         break;
+                    case "Druid":
+                        c.ResourceType = ResourceType.Mana;
+                        c.MaxHp = 96;  c.Hp = 96;  c.MaxMana = 140; c.Mana = 140;
+                        c.Armor = 5;   c.Speed = 12f;
+                        break;
                     default: // Monk
                         c.ResourceType = ResourceType.Energy;
                         c.MaxHp = 140; c.Hp = 140; c.MaxMana = 115; c.Mana = 115;
@@ -326,6 +331,7 @@ namespace AdventureRogueLikeForm.Logic
                 "Warrior" => "A heavily armored fighter. High health and armor, lower spell power.",
                 "Mage"    => "A master of arcane arts. High burst damage and mana, but fragile.",
                 "Rogue"   => "A swift assassin. High critical strike chance and speed, moderate health.",
+                "Druid"   => "A shapeshifter of the wild. Casts nature magic, then turns into a bear to take hits or a cat to shred.",
                 _         => "An unknown class.",
             };
         }

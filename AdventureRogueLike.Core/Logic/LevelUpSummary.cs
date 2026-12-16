@@ -67,6 +67,7 @@ namespace AdventureRogueLikeForm.Logic
             "Paladin" => new[] { "Health", "Strength", "Spell Power", "Armor" },
             "Rogue" or "Hunter" => new[] { "Health", "Dexterity", "Attack Power", "Crit Rating" },
             "Monk" => new[] { "Health", "Dexterity", "Attack Power", "Dodge Rating" },
+            "Druid" => new[] { "Health", "Intellect", "Spell Power", "Dexterity" },
             "Mage" or "Warlock" or "Priest" or "Shaman" => new[] { "Health", "Intellect", "Spell Power", "Mana" },
             _ => null,
         };

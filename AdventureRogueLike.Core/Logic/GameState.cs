@@ -28,6 +28,7 @@ namespace AdventureRogueLikeForm.Logic
             "Warrior",
             "Mage",
             "Shaman",
+            "Druid",
         };
     }
 

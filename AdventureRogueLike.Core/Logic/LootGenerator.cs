@@ -56,6 +56,7 @@ namespace AdventureRogueLikeForm.Logic
             { "Warlock", "Cloth" },
             { "Rogue",   "Leather" },
             { "Monk",    "Leather" },
+            { "Druid",   "Leather" },
             { "Shaman",  "Chainmail" },
             { "Hunter",  "Chainmail" },
             { "Paladin", "Plate" },
@@ -73,7 +74,8 @@ namespace AdventureRogueLikeForm.Logic
             { "Shaman",  new[] { "Mace" } },
             { "Warrior", new[] { "Two-Handed Axe", "Sword and Shield" } },
             { "Paladin", new[] { "Sword and Shield", "Two-Handed Sword" } },
-            { "Monk",    new[] { "Polearm" } }
+            { "Monk",    new[] { "Polearm" } },
+            { "Druid",   new[] { "Staff", "Mace" } }
         };
 
         // ── Stat weight table per class ─────────────────────────────────
@@ -85,6 +87,7 @@ namespace AdventureRogueLikeForm.Logic
             { "Mage",    new[] {               5,  1,  1,  1,  3,  5,  1,  1,  1,  2,  1,  1,  1,  1 } },
             { "Rogue",   new[] {               1,  1,  5,  5,  5,  1,  4,  2,  1,  5,  1,  2,  3,  4 } },
             { "Monk",    new[] {               1,  1,  4,  1,  2,  2,  5,  3,  2,  6,  4,  2,  3,  3 } },
+            { "Druid",   new[] {               4,  1,  3,  2,  3,  1,  2,  2,  2,  6,  3,  3,  2,  2 } },
             { "Priest",  new[] {               4,  1,  1,  1,  2,  2,  2,  3,  1,  5,  5,  2,  1,  1 } },
             { "Shaman",  new[] {               3,  3,  3,  1,  3,  2,  2,  5,  3,  6,  2,  3,  2,  2 } },
             { "Hunter",  new[] {               1,  2,  5,  1,  3,  2,  3,  3,  5,  5,  2,  3,  2,  4 } },
@@ -96,7 +99,7 @@ namespace AdventureRogueLikeForm.Logic
         private static readonly Dictionary<string, string[]> MaterialClasses = new Dictionary<string, string[]>
         {
             { "Cloth",     new[] { "Mage", "Priest", "Warlock" } },
-            { "Leather",   new[] { "Rogue", "Monk" } },
+            { "Leather",   new[] { "Rogue", "Monk", "Druid" } },
             { "Chainmail", new[] { "Shaman", "Hunter" } },
             { "Plate",     new[] { "Paladin", "Warrior" } }
         };
@@ -109,7 +112,7 @@ namespace AdventureRogueLikeForm.Logic
 
         private static readonly string[] ClassNames =
             { "Any", "Mage", "Priest", "Warlock", "Hunter", "Rogue",
-              "Shaman", "Warrior", "Paladin", "Monk" };
+              "Shaman", "Warrior", "Paladin", "Monk", "Druid" };   // one hex digit each in item ids (Druid = A)
 
         // ── Naming word lists ────────────────────────────────────────────
 
@@ -680,7 +683,7 @@ namespace AdventureRogueLikeForm.Logic
             if (allowedClasses != null && allowedClasses.Count == 1)
                 classIndex = Array.IndexOf(ClassNames, allowedClasses[0]);
             if (classIndex < 0) classIndex = 0;
-            sb.Append(classIndex);
+            sb.Append(classIndex.ToString("X1"));   // hex: 0-9 as before, Druid = A
 
             sb.Append(gemSlots);
 
@@ -720,7 +723,7 @@ namespace AdventureRogueLikeForm.Logic
                 int materialIdx = int.Parse(itemId.Substring(pos, 1)); pos += 1;
                 int slotIdx = int.Parse(itemId.Substring(pos, 1)); pos += 1;
                 int weaponIdx = int.Parse(itemId.Substring(pos, 2), NumberStyles.HexNumber); pos += 2;
-                int classIdx = int.Parse(itemId.Substring(pos, 1)); pos += 1;
+                int classIdx = Convert.ToInt32(itemId.Substring(pos, 1), 16); pos += 1;
                 int gemSlots = int.Parse(itemId.Substring(pos, 1)); pos += 1;
 
                 // Validate indices

@@ -178,6 +178,29 @@ namespace AdventureRogueLikeForm.Logic
 
         // ── Spells ──────────────────────────────────────────────────────
 
+        /// <summary>
+        /// The resource a spell is paid with. Druid spells name their own (Bear spells cost Anger, Cat spells
+        /// Energy, the rest Mana); every other class pays with its one resource.
+        /// </summary>
+        public static string CostResource(Spell spell, string playerResource)
+            => !string.IsNullOrEmpty(spell.RequiredForm) || !string.IsNullOrEmpty(spell.ShiftsToForm)
+                ? (string.IsNullOrEmpty(spell.ResourceType) ? "Mana" : spell.ResourceType)
+                : playerResource;
+
+        /// <summary>Druid: which form the spell needs, and combo point rules. Null for everything else.</summary>
+        public static string? FormLine(Spell spell)
+        {
+            var parts = new List<string>();
+            if (!string.IsNullOrEmpty(spell.ShiftsToForm)) parts.Add($"Changes you into {spell.ShiftsToForm} Form");
+            else if (!string.IsNullOrEmpty(spell.RequiredForm) && !string.Equals(spell.RequiredForm, "Any", StringComparison.OrdinalIgnoreCase))
+                parts.Add(spell.RequiredForm == "Caster" ? "Caster form (shifts you back if needed)" : $"{spell.RequiredForm} Form (shifts you in if needed)");
+            else if (!string.IsNullOrEmpty(spell.RequiredForm)) parts.Add("Works in any form");
+            if ((spell.ComboPointsGenerated ?? 0) > 0) parts.Add($"+{spell.ComboPointsGenerated} combo point");
+            if (spell.SpendsComboPoints) parts.Add("Finisher: spends all combo points");
+            if (spell.OpenerOnly) parts.Add("Opener: first round only");
+            return parts.Count == 0 ? null : string.Join("  ·  ", parts);
+        }
+
         /// <summary>Hover text for a spell button: numbers first, then the spell's own description.</summary>
         public static string DescribeSpell(Spell spell, string resourceName)
         {
@@ -186,12 +209,15 @@ namespace AdventureRogueLikeForm.Logic
             sb.AppendLine(spell.TagLine);
 
             var numbers = new List<string>();
-            if (spell.ResourceCost > 0) numbers.Add($"Cost {spell.ResourceCost} {resourceName}");
+            if (spell.ResourceCost > 0) numbers.Add($"Cost {spell.ResourceCost} {CostResource(spell, resourceName)}");
             numbers.Add(spell.Cooldown > 0 ? $"Cooldown {spell.Cooldown} round{(spell.Cooldown == 1 ? "" : "s")}" : "No cooldown");
             if (spell.StrikesFirst) numbers.Add("Priority: always goes first");
+            if (spell.ActsLast) numbers.Add("Slow cast: always goes last");
             if (!spell.CanSpellMiss) numbers.Add("Can't miss");
             sb.AppendLine(string.Join("  ·  ", numbers));
 
+            string? form = FormLine(spell);
+            if (form != null) sb.AppendLine(form);
             if ((spell.Damage ?? 0) > 0) sb.AppendLine($"Base damage {spell.Damage}{DirectScaling(spell)}");
             if ((spell.DotDamage ?? 0) > 0 && (spell.DotDamageDuration ?? 0) > 0)
                 sb.AppendLine($"Damage over time: {spell.DotDamage}{DotScaling(spell)} per round for {spell.DotDamageDuration} rounds");

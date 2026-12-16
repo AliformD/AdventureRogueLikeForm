@@ -313,6 +313,9 @@ namespace AdventureRogueLikeForm.Logic
 
             if (profile.UnlockedClasses.Count == 0)
                 profile.UnlockedClasses = new List<string>(GameRun.BaseUnlockedClasses);
+            // A class added to the starting pool later (Druid, 2026-12-16) shows up in old profiles too.
+            foreach (var cls in GameRun.BaseUnlockedClasses)
+                if (!profile.UnlockedClasses.Contains(cls)) profile.UnlockedClasses.Add(cls);
 
             foreach (var spell in allSpells)
             {

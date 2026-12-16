@@ -98,7 +98,7 @@ public partial class SpellBookScreen : Screen
     }
 
     private static string Describe(Spell spell, Character p) => CombatInfo.DescribeSpell(spell, p.ResourceName);
-    private static string Cost(Spell spell, Character p) => spell.ResourceCost > 0 ? $"{spell.ResourceCost} {p.ResourceName}" : "Free";
+    private static string Cost(Spell spell, Character p) => spell.ResourceCost > 0 ? $"{spell.ResourceCost} {CombatInfo.CostResource(spell, p.ResourceName)}" : "Free";
 
     private void Learn(Spell spell, int price)
     {
