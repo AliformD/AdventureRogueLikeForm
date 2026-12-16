@@ -35,4 +35,22 @@ public class LevelUpSummaryTests
         var p = GameRun.CreatePlayerForClass("Warrior");
         Assert.Empty(LevelUpSummary.Rows(p, 0));
     }
+
+    [Fact]
+    public void MainRows_ShowsTheClassKeyStats_AndTopsUpToFour()
+    {
+        var all = new List<LevelUpSummary.Row>
+        {
+            new("Health", 95, 103), new("Energy", 100, 102), new("Strength", 3, 4), new("Dexterity", 10, 13),
+            new("Intellect", 2, 3), new("Attack Power", 10, 13), new("Spell Power", 2, 3), new("Armor", 5, 7),
+            new("Dodge Rating", 7, 10), new("Haste", 3, 5),
+        };
+        Assert.Equal(new[] { "Health", "Dexterity", "Attack Power", "Dodge Rating" },
+            LevelUpSummary.MainRows(all, "Monk").Select(r => r.Stat).ToArray());
+        // Mage key stats without Mana in the list: the biggest other gain fills the 4th spot.
+        var caster = new List<LevelUpSummary.Row> { new("Health", 80, 86), new("Strength", 2, 3), new("Intellect", 10, 14), new("Spell Power", 10, 14), new("Haste", 1, 3) };
+        Assert.Equal(new[] { "Health", "Intellect", "Spell Power", "Haste" }, LevelUpSummary.MainRows(caster, "Mage").Select(r => r.Stat).ToArray());
+        Assert.Equal(4, LevelUpSummary.MainRows(all, "Druid").Count);
+        Assert.Equal("Health", LevelUpSummary.MainRows(all, "Druid")[0].Stat);
+    }
 }

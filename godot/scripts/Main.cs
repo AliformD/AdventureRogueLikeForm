@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Linq;
 using AdventureRogueLikeForm.Logic;
 using AdventureRogueLikeForm.Logic.Session;
 using AdventureRogueLikeGodot.Platform;
@@ -40,6 +41,17 @@ public partial class Main : Control
     {
         foreach (var arg in OS.GetCmdlineUserArgs())
         {
+            if (arg.StartsWith("--test-victory="))
+            {
+                // A won fight that levels the hero up (and maybe drops loot), to check the victory screen.
+                Session.StartNewRun(0, arg["--test-victory=".Length..], "Tester", null);
+                var foe = EnemyGenerator.GenerateEnemy(1, Session.Run!.Player);
+                Session.Run.Player.XP = Session.Run.Player.XPToNextLevel - 1;
+                var reward = Session.FightWon(foe);
+                var log = string.Join("\n", System.Linq.Enumerable.Range(1, 60).Select(i => $"Round {i}: a line of the combat log."));
+                ShowScreen(new VictoryScreen(reward, log, backToMap: true));
+                return true;
+            }
             if (!arg.StartsWith("--test-fight=")) continue;
             var parts = arg["--test-fight=".Length..].Split(':');
             Session.StartNewRun(0, parts[0], "Tester", "test");
