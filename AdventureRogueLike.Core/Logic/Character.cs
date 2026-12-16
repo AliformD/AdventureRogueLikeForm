@@ -250,7 +250,7 @@ namespace AdventureRogueLikeForm.Logic
         private static readonly HashSet<string> DexterityAttackClasses =
             new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "Rogue", "Hunter", "Monk", "Druid" };
 
-        /// <summary>True for Rogue, Hunter, Monk (and Druid, once it exists).</summary>
+        /// <summary>True for Rogue, Hunter, Monk and Druid (Bear and Cat attacks use Dexterity).</summary>
         public bool UsesDexterityForAttackPower =>
             ClassType != null && DexterityAttackClasses.Contains(ClassType);
 

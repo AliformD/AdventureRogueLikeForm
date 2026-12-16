@@ -16,7 +16,10 @@ public static class FightSimulator
     public const int MaxRounds = 60;
 
     public static readonly string[] Classes =
-        { "Warrior", "Paladin", "Hunter", "Rogue", "Monk", "Shaman", "Priest", "Mage", "Warlock" };
+        { "Warrior", "Paladin", "Hunter", "Rogue", "Monk", "Shaman", "Priest", "Mage", "Warlock", "Druid" };
+
+    /// <summary>Extra rows for the full simulator run: a Druid that stays in Bear, and one that stays in Cat.</summary>
+    public static readonly string[] DruidVariants = { "Druid/Bear", "Druid/Cat" };
 
     public class Result
     {
@@ -92,8 +95,31 @@ public static class FightSimulator
         return result;
     }
 
-    private static Character CreatePlayer(string className, int level, List<Spell> allSpells, out List<Spell> loadout)
+    /// <summary>
+    /// "Druid/Bear" or "Druid/Cat" plays a Druid that sticks to one animal form (plus Any-form buffs and one
+    /// caster heal), like a Feral player would. Plain "Druid" plays a caster (Balance/Restoration).
+    /// </summary>
+    private static (string cls, string? form) SplitVariant(string className)
     {
+        int slash = className.IndexOf('/');
+        return slash < 0 ? (className, null) : (className[..slash], className[(slash + 1)..]);
+    }
+
+    private static List<Spell> DruidSpells(List<Spell> unlocked, string? form)
+    {
+        form ??= "Caster";
+        var mine = unlocked.Where(s => string.Equals(s.RequiredForm, form, StringComparison.OrdinalIgnoreCase)).ToList();
+        if (mine.Count == 0) form = "Caster";   // the form isn't learned yet at this level
+        if (form == "Caster") return unlocked.Where(s => s.RequiredForm is "Caster" or "Any" && string.IsNullOrEmpty(s.ShiftsToForm)).ToList();
+        // Animal forms: their attacks, plus the best caster heal for emergencies.
+        var heal = unlocked.Where(s => s.RequiredForm == "Caster" && (s.HealAmount.HasValue || s.HealPercentMaxHp.HasValue))
+            .OrderByDescending(s => (s.HealAmount ?? 0) + (s.HealPercentMaxHp ?? 0) * 5).Take(1);
+        return mine.Concat(heal).ToList();
+    }
+
+    private static Character CreatePlayer(string variant, int level, List<Spell> allSpells, out List<Spell> loadout)
+    {
+        var (className, form) = SplitVariant(variant);
         var player = GameRun.CreatePlayerForClass(className);
         while (player.Level < level) player.LevelUp();
         player.UpdateCombatStats();
@@ -106,7 +132,9 @@ public static class FightSimulator
         // buffs and utility, which made some classes look much weaker than they are.)
         loadout = level <= 1
             ? RunFlowController.StarterSpells(className, allSpells)
-            : PickLoadout(allSpells.Where(s => s.SpellClass == className && s.UnlockLevel <= level).ToList());
+            : PickLoadout(className == "Druid"
+                ? DruidSpells(allSpells.Where(s => s.SpellClass == className && s.UnlockLevel <= level).ToList(), form)
+                : allSpells.Where(s => s.SpellClass == className && s.UnlockLevel <= level).ToList());
         player.EquippedSpells = loadout;
         return player;
     }
@@ -142,11 +170,16 @@ public static class FightSimulator
         {
             var spell = loadout[slot];
             if (engine.SpellCooldowns[slot] > 0) continue;
-            if (player.Mana < spell.ResourceCost) continue;
+            if (!engine.CanAffordSpell(spell)) continue;
             if (!engine.AreConditionsMet(spell, true)) continue;
 
             bool heals = spell.HealAmount.HasValue || spell.HealPercentMaxHp.HasValue;
             double score = Score(spell);
+            // Druid finishers: worth more with more combo points, so wait for a few.
+            if (spell.SpendsComboPoints)
+                score = engine.ComboPoints < 3 ? 1 : score + engine.ComboPoints *
+                    ((spell.DamagePerComboPoint ?? 0) + (spell.AttackPowerPerComboPoint ?? 0f) * 20
+                     + (spell.DotDamagePerComboPoint ?? 0) * (spell.DotDamageDuration ?? 0));
             // Like a real player: don't keep re-casting a DoT that is still ticking.
             if ((spell.DotDamage ?? 0) > 0 && engine.EnemyEffects.Any(e => e.Name == $"{spell.SpellName} DoT" && e.TurnsLeft > 1))
                 score -= (spell.DotDamage ?? 0) * (spell.DotDamageDuration ?? 0);
@@ -164,6 +197,11 @@ public static class FightSimulator
         double damage = (spell.Damage ?? 0) + (spell.AttackPowerModifier ?? spell.SpellPowerModifier ?? 0f) * 20;
         double dot = (spell.DotDamage ?? 0) * (spell.DotDamageDuration ?? 0);
         double control = string.IsNullOrEmpty(spell.CrowdControlEffect) ? 0 : 10;
+        // Druid finishers: judge them at 3 combo points. Openers only work once, so they count for less.
+        if (spell.SpendsComboPoints)
+            damage += 3 * ((spell.DamagePerComboPoint ?? 0) + (spell.AttackPowerPerComboPoint ?? 0f) * 20
+                           + (spell.DotDamagePerComboPoint ?? 0) * (spell.DotDamageDuration ?? 0));
+        if (spell.OpenerOnly) return Math.Max(1, (damage + dot + control) / 3);
         return Math.Max(1, damage + dot + control);
     }
 

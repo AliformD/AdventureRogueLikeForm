@@ -30,7 +30,7 @@ namespace AdventureRogueLikeForm.Logic
         /// <summary>Shifting into an animal form costs this share of your max Mana (Classic "powershifting" limit).</summary>
         public const double ShiftManaPercent = 0.08;
         public const int BearStartAnger = 20;
-        public const int CatStartEnergy = 60;
+        public const int CatStartEnergy = 100;   // tuning: a full bar, like a Rogue starts a fight with (design said 40)
         public const int FormResourceMax = 100;
         public const int MaxComboPoints = 5;
 
@@ -38,6 +38,8 @@ namespace AdventureRogueLikeForm.Logic
         public const int BearArmorPercent = 80;
         public const int BearMaxHpPercent = 15;
         public const int CatCritPercent = 5;
+        /// <summary>Tuning (2026-12-16 simulator): cats had no defense at all and lost too often past level 30.</summary>
+        public const int CatDodgePercent = 5;
         public const int CatPhysicalDamagePercent = 10;
         public const float CatSpeedMultiplier = 1.15f;
         public const int MoonkinArmorPercent = 100;
@@ -253,8 +255,11 @@ namespace AdventureRogueLikeForm.Logic
                     Player.ResourceType = ResourceType.Energy;
                     Player.MaxMana = DruidForms.FormResourceMax;
                     Player.Mana = DruidForms.CatStartEnergy;
-                    AddFormEffect(new ActiveEffect("Cat Form", "buff", DruidForms.CatPhysicalDamagePercent, 99, true) { CritModPercent = DruidForms.CatCritPercent,
-                        Description = $"Cat Form: +{DruidForms.CatCritPercent}% crit, +{DruidForms.CatPhysicalDamagePercent}% physical damage, faster. Uses Energy and combo points." });
+                    AddFormEffect(new ActiveEffect("Cat Form", "buff", DruidForms.CatPhysicalDamagePercent, 99, true)
+                    {
+                        CritModPercent = DruidForms.CatCritPercent, DodgeModPercent = DruidForms.CatDodgePercent,
+                        Description = $"Cat Form: +{DruidForms.CatCritPercent}% crit, +{DruidForms.CatDodgePercent}% dodge, +{DruidForms.CatPhysicalDamagePercent}% physical damage, faster. Uses Energy and combo points.",
+                    });
                     break;
                 case DruidForms.Moonkin:
                     AddFormEffect(new ActiveEffect("Moonkin Form", "buff", DruidForms.MoonkinDamagePercent, 99, true)

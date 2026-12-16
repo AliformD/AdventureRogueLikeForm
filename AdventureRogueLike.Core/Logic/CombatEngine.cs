@@ -1162,7 +1162,7 @@ namespace AdventureRogueLikeForm.Logic
 
                 }
 
-                if (spell.HealAmount.HasValue && spell.HealAmount > 0)
+                if (spell.HealAmount.HasValue && spell.HealAmount > 0 && !spell.HealOverTimeOnly)
                 {
                     int heal = GetPlayerHealAmount(spell);
                     // Like Classic, direct heals can crit for 50% more.
@@ -2568,6 +2568,14 @@ namespace AdventureRogueLikeForm.Logic
 
                 case "PerSpellCastStreakAtLeast":
                     return casterMemory.GetSpellStreak(condition.Description) >= (int)condition.Value;
+
+                case "TargetIsFamily":
+                {
+                    // e.g. Hibernate: "Beast, Dragonkin". Families come from EnemyFrame (Beast, Undead, Humanoid...).
+                    string family = casterIsPlayer ? EnemyFrame.FamilyOf(Enemy.Type) : "Humanoid";
+                    return (condition.Description ?? "").Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries)
+                        .Any(f => string.Equals(f, family, StringComparison.OrdinalIgnoreCase));
+                }
 
                 case "CasterHasChiStacks":
                     var casterEffects = casterIsPlayer ? PlayerEffects : EnemyEffects;

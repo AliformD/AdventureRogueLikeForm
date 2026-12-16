@@ -60,7 +60,7 @@ public class Phase4ESimulatorTests
         if (!string.IsNullOrEmpty(simSeed)) GameRandom.Begin(simSeed);
         try
         {
-            foreach (var className in FightSimulator.Classes)
+            foreach (var className in FightSimulator.Classes.Concat(FightSimulator.DruidVariants))
                 foreach (int level in levels)
                     results.Add(FightSimulator.Simulate(className, level, fights, spells, seed: level * 1000 + className.Length));
         }

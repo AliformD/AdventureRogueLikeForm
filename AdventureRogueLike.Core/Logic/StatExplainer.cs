@@ -80,7 +80,7 @@ namespace AdventureRogueLikeForm.Logic
             {
                 l.Add($"A {p.ClassType} gets Attack Power from Strength, not Dexterity,");
                 l.Add("so Dexterity does not raise your damage.");
-                l.Add("Rogues, Hunters and Monks use it instead.");
+                l.Add("Rogues, Hunters, Monks and Druids use it instead.");
             }
             return Join(l);
         }

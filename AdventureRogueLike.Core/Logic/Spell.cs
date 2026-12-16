@@ -116,6 +116,8 @@ namespace AdventureRogueLikeForm.Logic
         public int? HealAmount { get; set; }  // Nullable int for healing (optional)
         public int? HealPercentMaxHp { get; set; }  // Heal as % of caster max HP (e.g. 50 = 50%)
         public bool IsHealOverTime { get; set; }  // Flag for HoT
+        /// <summary>Pure heal over time (Rejuvenation): no instant heal, healAmount is spread over the rounds.</summary>
+        public bool HealOverTimeOnly { get; set; }
         public int? HotHealDuration { get; set; }  // Duration in turns for HoT
 
         // Buffs for Caster or Target
