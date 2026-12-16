@@ -37,6 +37,7 @@ public partial class Main : Control
     /// For testing art and effects: start Godot with <c>-- --test-fight=Mage:Yeti</c> (class:creature) to jump
     /// straight into a fight against that creature, without touching any save slot.
     /// Add a level and spells to try a higher-level kit: <c>--test-fight=Druid:Wolf:20:Maul,Claw,Wrath</c>.
+    /// <c>-- --test-talents=Warrior:30</c> opens the talent screen for that class at that level.
     /// </summary>
     private bool TryStartTestFight()
     {
@@ -51,6 +52,25 @@ public partial class Main : Control
                 var reward = Session.FightWon(foe);
                 var log = string.Join("\n", System.Linq.Enumerable.Range(1, 60).Select(i => $"Round {i}: a line of the combat log."));
                 ShowScreen(new VictoryScreen(reward, log, backToMap: true));
+                return true;
+            }
+            if (arg.StartsWith("--test-hero="))
+            {
+                // A hero with a bag full of sample gear (every armor type and rarity), potions and materials,
+                // to check the item icons and the hero screen.
+                Session.StartNewRun(0, arg["--test-hero=".Length..], "Tester", "test");
+                FillTestBag(Session.Run!.Player);
+                ShowScreen(new Screens.HeroScreen(() => new Screens.HubScreen()));
+                return true;
+            }
+            if (arg.StartsWith("--test-talents="))
+            {
+                // The talent screen for a class at a level, e.g. --test-talents=Warrior:30
+                var t = arg["--test-talents=".Length..].Split(':');
+                Session.StartNewRun(0, t[0], "Tester", "test");
+                int level = t.Length > 1 && int.TryParse(t[1], out int l) ? l : 20;
+                while (Session.Run!.Player.Level < level) Session.Run.Player.LevelUp();
+                ShowScreen(new TalentScreen(() => new HubScreen()));
                 return true;
             }
             if (!arg.StartsWith("--test-fight=")) continue;
@@ -78,6 +98,31 @@ public partial class Main : Control
             return true;
         }
         return false;
+    }
+
+    private static void FillTestBag(Character p)
+    {
+        p.Level = Math.Max(p.Level, 6);
+        string[] rarities = { "Common", "Uncommon", "Rare", "Epic", "Legendary" };
+        string[] materials = { "Cloth", "Leather", "Chainmail", "Plate" };
+        var gen = new LootGenerator(new Random(5));
+        for (int i = 0; i < 24; i++)
+        {
+            var g = gen.Generate(p);
+            g.Rarity = rarities[i % rarities.Length];
+            if (!g.IsWeapon && g.Slot != "Ring") g.Material = materials[i % materials.Length];
+            InventoryHelper.TryAddItem(p, g);
+        }
+        foreach (var g in p.Bag.OfType<GearItem>().Where(g => g.CanEquip(p)).GroupBy(g => g.Slot).Select(x => x.First()).Take(4).ToList())
+            InventoryHelper.EquipGearItem(p, g);
+        foreach (var name in new[] { "Lesser Health Potion", "Lesser Mana Potion", "Health Potion" })
+        {
+            var potion = ConsumableDefinitions.CreateByName(name)!;
+            potion.StackCount = 3;
+            InventoryHelper.TryAddConsumable(p, potion);
+        }
+        CraftingLibrary.AddMaterial(p, CraftingLibrary.Scrap, 12);
+        CraftingLibrary.AddMaterial(p, CraftingLibrary.Essence, 3);
     }
 
     /// <summary>
@@ -139,8 +184,8 @@ public partial class Main : Control
                 Key.F1 => new Screens.HubScreen("Dev: town (F1)."),
                 Key.F2 => new Screens.CampScreen(heals: true, backToMap: false),
                 Key.F3 => new Screens.SpellBookScreen(() => new Screens.HubScreen()),
-                Key.F4 => new Screens.CharacterScreen(() => new Screens.HubScreen(), bag: true),
-                Key.F5 => new Screens.CharacterScreen(() => new Screens.HubScreen()),
+                Key.F4 => new Screens.HeroScreen(() => new Screens.HubScreen()),
+                Key.F5 => new Screens.HeroScreen(() => new Screens.HubScreen()),
                 _ => null,
             };
             if (jump != null) { ShowScreen(jump); GetViewport().SetInputAsHandled(); return; }

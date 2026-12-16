@@ -48,7 +48,9 @@ public partial class SpellBookScreen : Screen
         var mine = Session.AllSpells
             .Where(s => s.SpellClass == p.ClassType && s.UnlockLevel <= p.Level)
             .OrderBy(s => s.UnlockLevel).ThenBy(s => s.SpellName).ToList();
-        var owned = mine.Where(s => SaveSystem.IsSpellUsableForPlayer(s, p, Session.Profile) || loadout.Contains(s)).ToList();
+        var owned = mine.Where(s => SaveSystem.IsSpellUsableForPlayer(s, p, Session.Profile) || loadout.Contains(s))
+            .Concat(TalentSpells.Owned(p))   // spells your talents give you
+            .ToList();
         var forSale = mine.Except(owned).ToList();
 
         ListRows.Header(list, $"Loadout ({loadout.Count}/6)");
@@ -65,15 +67,15 @@ public partial class SpellBookScreen : Screen
         }
 
         ListRows.Header(list, "Owned spells");
-        foreach (var spell in owned.Where(s => !loadout.Contains(s)))
+        foreach (var spell in owned.Where(s => !loadout.Any(l => l.SpellName == s.SpellName)))
         {
             var row = ListRows.Row(list, Describe(spell, p));
-            ListRows.Cell(row, spell.SpellName, 0, Look.Text);
-            ListRows.Cell(row, $"Level {spell.UnlockLevel}", 120, Look.TextDim, 18);
+            ListRows.Cell(row, spell.SpellName, 0, spell.TalentGranted ? Look.WowYellow : Look.Text);
+            ListRows.Cell(row, spell.TalentGranted ? "Talent" : $"Level {spell.UnlockLevel}", 120, Look.TextDim, 18);
             ListRows.Cell(row, Cost(spell, p), 150, Look.TextDim, 18);
             ListRows.Button(row, "Equip", () => Refresh(_book.ToggleSpell(p, spell) ? null : "Your loadout is full (6). Remove a spell first."), 130, loadout.Count < 6);
         }
-        if (owned.All(loadout.Contains)) list.AddChild(Look.Label("All your spells are in your loadout.", 19, Look.TextDim));
+        if (owned.All(s => loadout.Any(l => l.SpellName == s.SpellName))) list.AddChild(Look.Label("All your spells are in your loadout.", 19, Look.TextDim));
 
         if (forSale.Count > 0)
         {

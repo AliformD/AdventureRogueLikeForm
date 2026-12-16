@@ -29,9 +29,9 @@ public partial class CampScreen : Screen
             22, _heals ? Look.HpGreen : Look.TextDim, align: HorizontalAlignment.Center, wrap: true));
         var tools = Look.Row(12, BoxContainer.AlignmentMode.Center);
         tools.AddChild(Look.Button("Spell Book", () => Game.ShowScreen(new SpellBookScreen(() => new CampScreen(_heals, _backToMap))), 260, 52, 20));
-        tools.AddChild(Look.Button("Inventory", () => Game.ShowScreen(new CharacterScreen(() => new CampScreen(_heals, _backToMap), bag: true)), 260, 52, 20));
+        tools.AddChild(Look.Button("Character & Bag", () => Game.ShowScreen(new HeroScreen(() => new CampScreen(_heals, _backToMap))), 260, 52, 20));
         var tools2 = Look.Row(12, BoxContainer.AlignmentMode.Center);
-        tools2.AddChild(Look.Button("Talents", () => Game.ShowScreen(new TalentScreen(() => new CampScreen(_heals, _backToMap))), 260, 52, 20));
+        tools2.AddChild(Look.Button(TalentButtonText(), () => Game.ShowScreen(new TalentScreen(() => new CampScreen(_heals, _backToMap))), 260, 52, 20));
         tools2.AddChild(Look.Button("Craft", () => Game.ShowScreen(new CraftScreen(() => new CampScreen(_heals, _backToMap))), 260, 52, 20));
         box.AddChild(tools);
         box.AddChild(tools2);

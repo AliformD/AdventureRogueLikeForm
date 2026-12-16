@@ -503,62 +503,6 @@
         "stat": "MaxHp",
         "perRank": 12
       }
-    ],
-    "Druid": [
-      {
-        "id": "dru_natures_focus",
-        "name": "Nature's Focus",
-        "description": "+2 Intellect per rank",
-        "tier": 0,
-        "maxRank": 3,
-        "stat": "Intellect",
-        "perRank": 2
-      },
-      {
-        "id": "dru_feral_instinct",
-        "name": "Feral Instinct",
-        "description": "+2 Dexterity per rank",
-        "tier": 0,
-        "maxRank": 3,
-        "stat": "Dexterity",
-        "perRank": 2
-      },
-      {
-        "id": "dru_thick_hide",
-        "name": "Thick Hide",
-        "description": "+5 Armor per rank",
-        "tier": 1,
-        "maxRank": 3,
-        "stat": "Armor",
-        "perRank": 5
-      },
-      {
-        "id": "dru_moonglow",
-        "name": "Moonglow",
-        "description": "+10 max Mana per rank",
-        "tier": 1,
-        "maxRank": 3,
-        "stat": "MaxMana",
-        "perRank": 10
-      },
-      {
-        "id": "dru_sharpened_claws",
-        "name": "Sharpened Claws",
-        "description": "+3 Crit per rank",
-        "tier": 2,
-        "maxRank": 3,
-        "stat": "Crit",
-        "perRank": 3
-      },
-      {
-        "id": "dru_heart_of_the_wild",
-        "name": "Heart of the Wild",
-        "description": "+12 max HP per rank",
-        "tier": 2,
-        "maxRank": 3,
-        "stat": "MaxHp",
-        "perRank": 12
-      }
     ]
   }
 }

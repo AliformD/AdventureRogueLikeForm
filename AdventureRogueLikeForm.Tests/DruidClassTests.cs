@@ -110,10 +110,15 @@ public class DruidClassTests
     }
 
     [Fact]
-    public void Druid_HasOldStyleTalents_UntilTheNewTreesArrive()
+    public void Druid_TalentSpells_UseTheFormEngine_AndAreNotBaseline()
     {
-        string path = FightSimulator.FindDataFile("talents.json");
-        Assert.Contains("\"Druid\"", File.ReadAllText(path));
+        var talentSpells = JsonConvert.DeserializeObject<List<Spell>>(File.ReadAllText(FightSimulator.FindDataFile("talent_spells.json")))!;
+        var moonkin = talentSpells.Single(s => s.SpellName == "Moonkin Form");
+        Assert.Equal("Moonkin", moonkin.ShiftsToForm);   // a real form, not a plain buff
+
+        var baseline = JsonConvert.DeserializeObject<List<Spell>>(File.ReadAllText(FightSimulator.FindDataFile("spells.json")))!
+            .Where(s => s.SpellClass == "Druid").Select(s => s.SpellName).ToHashSet();
+        Assert.DoesNotContain(talentSpells.Where(s => s.SpellClass == "Druid"), s => baseline.Contains(s.SpellName));
     }
 
     [Fact]
