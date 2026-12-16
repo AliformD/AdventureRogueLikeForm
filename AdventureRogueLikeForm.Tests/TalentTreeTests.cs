@@ -245,4 +245,41 @@ public class TalentTreeTests
         Assert.Equal(0, gated.ValueAt(4));
         Assert.Equal(-1, gated.ValueAt(5));
     }
+
+    [Fact]
+    public void HoverText_WorksForEveryTalentAtEveryRank()
+    {
+        LoadRealTalents();
+        foreach (var cls in Classes)
+            foreach (var t in TalentLibrary.GetTalents(cls))
+            {
+                var c = NewHero(cls, 0);
+                for (int r = 0; r <= t.MaxRank; r++)
+                {
+                    c.TalentRanks[t.Id] = r;
+                    var lines = TalentText.Describe(c, t, relicsUnlocked: true);
+                    Assert.StartsWith(t.Name, lines[0]);
+                    Assert.Contains($"Rank {r}/{t.MaxRank}", lines[1]);
+                }
+            }
+    }
+
+    [Fact]
+    public void HoverText_ShowsNowAndNextRank()
+    {
+        LoadRealTalents();
+        var c = NewHero("Warrior", 5);
+        Spend(c, "war_deflection", 2);
+        var lines = TalentText.Describe(c, TalentLibrary.Find("war_deflection")!, false);
+        Assert.Contains(lines, l => l.Contains("Now: Parry +2%") && l.Contains("Next rank: Parry +3%"));
+    }
+
+    [Fact]
+    public void NeededTalents_SitInTheSameColumn_SoTheLineIsStraight()
+    {
+        LoadRealTalents();
+        foreach (var cls in Classes)
+            foreach (var t in TalentLibrary.GetTalents(cls).Where(t => t.Requires != null))
+                Assert.Equal(TalentLibrary.Find(t.Requires!)!.Column, t.Column);
+    }
 }

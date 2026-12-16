@@ -36,6 +36,7 @@ public partial class Main : Control
     /// <summary>
     /// For testing art and effects: start Godot with <c>-- --test-fight=Mage:Yeti</c> (class:creature) to jump
     /// straight into a fight against that creature, without touching any save slot.
+    /// <c>-- --test-talents=Warrior:30</c> opens the talent screen for that class at that level.
     /// </summary>
     private bool TryStartTestFight()
     {
@@ -50,6 +51,16 @@ public partial class Main : Control
                 var reward = Session.FightWon(foe);
                 var log = string.Join("\n", System.Linq.Enumerable.Range(1, 60).Select(i => $"Round {i}: a line of the combat log."));
                 ShowScreen(new VictoryScreen(reward, log, backToMap: true));
+                return true;
+            }
+            if (arg.StartsWith("--test-talents="))
+            {
+                // The talent screen for a class at a level, e.g. --test-talents=Warrior:30
+                var t = arg["--test-talents=".Length..].Split(':');
+                Session.StartNewRun(0, t[0], "Tester", "test");
+                int level = t.Length > 1 && int.TryParse(t[1], out int l) ? l : 20;
+                while (Session.Run!.Player.Level < level) Session.Run.Player.LevelUp();
+                ShowScreen(new TalentScreen(() => new HubScreen()));
                 return true;
             }
             if (!arg.StartsWith("--test-fight=")) continue;
