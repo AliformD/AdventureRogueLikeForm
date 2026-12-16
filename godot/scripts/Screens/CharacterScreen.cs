@@ -79,6 +79,7 @@ public partial class CharacterScreen : Screen
         foreach (var g in worn)
         {
             var row = ListRows.Row(list, ItemText.Tooltip(g, p));
+            ListRows.Item(row, g);
             ListRows.Cell(row, g.Slot.ToString(), 110, Look.TextDim, 18);
             ListRows.Cell(row, g.ItemName, 0, Look.RarityColor(g.Rarity));
             ListRows.Button(row, "Unequip", () => Act(() => _inv.UnequipGear(p, g), SoundRole.EquipGear, $"Took off {g.ItemName}."), 130);
@@ -128,6 +129,7 @@ public partial class CharacterScreen : Screen
         foreach (var g in gear)
         {
             var row = ListRows.Row(list, ItemText.Tooltip(g, p));
+            ListRows.Item(row, g, p);
             ListRows.Cell(row, g.ItemName, 0, Look.RarityColor(g.Rarity));
             ListRows.Cell(row, $"{g.Rarity} {g.Slot}", 260, Look.TextDim, 18);
             string? why = g.CannotEquipReason(p);
@@ -141,6 +143,7 @@ public partial class CharacterScreen : Screen
         foreach (var c in items)
         {
             var row = ListRows.Row(list, $"{c.ItemName}\n{c.Description}");
+            ListRows.Item(row, c);
             ListRows.Cell(row, c.DisplayName, 0, c.ItemType == ConsumableType.HealthPotion ? Look.HpGreen : Look.ManaBlue);
             ListRows.Cell(row, c.Description, 420, Look.TextDim, 18);
             ListRows.Button(row, "Use", () => Act(() => _inv.UseConsumable(p, c), SoundRole.UseConsumable, $"Used {c.ItemName}."), 120);
