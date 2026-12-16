@@ -1,0 +1,825 @@
+{
+  "class": "Paladin",
+  "trees": [
+    {
+      "id": "pal_holy",
+      "name": "Holy",
+      "description": "Heals, Holy Shock, defensive spells.",
+      "talents": [
+        {
+          "id": "pal_divine_intellect",
+          "name": "Divine Intellect",
+          "row": 1,
+          "column": 0,
+          "maxRank": 5,
+          "tags": [
+            "Stat"
+          ],
+          "description": "+10% Intellect (2% per rank)",
+          "effects": [
+            {
+              "type": "Stat",
+              "stat": "IntellectPct",
+              "value": "r*2"
+            }
+          ]
+        },
+        {
+          "id": "pal_spiritual_focus",
+          "name": "Spiritual Focus",
+          "row": 1,
+          "column": 1,
+          "maxRank": 5,
+          "tags": [
+            "Mod"
+          ],
+          "description": "Heals can't be interrupted (100% at 5; 20% each)",
+          "effects": [
+            {
+              "type": "Custom",
+              "what": "Heals can't be interrupted"
+            }
+          ]
+        },
+        {
+          "id": "pal_improved_word_of_glory",
+          "name": "Improved Word of Glory",
+          "row": 2,
+          "column": 0,
+          "maxRank": 3,
+          "tags": [
+            "Mod"
+          ],
+          "description": "Word of Glory heals +15% (5% per rank)",
+          "effects": [
+            {
+              "type": "SpellMod",
+              "spells": [
+                "Word of Glory"
+              ],
+              "field": "HealPct",
+              "value": "r*5"
+            }
+          ]
+        },
+        {
+          "id": "pal_healing_light",
+          "name": "Healing Light",
+          "row": 2,
+          "column": 1,
+          "maxRank": 3,
+          "tags": [
+            "Stat"
+          ],
+          "description": "+12% healing (4% per rank)",
+          "effects": [
+            {
+              "type": "Healing",
+              "value": "r*4"
+            }
+          ]
+        },
+        {
+          "id": "pal_illumination",
+          "name": "Illumination",
+          "row": 3,
+          "column": 0,
+          "maxRank": 5,
+          "tags": [
+            "Proc"
+          ],
+          "description": "Heal crits refund 60% of their mana (12% per rank)",
+          "effects": [
+            {
+              "type": "Proc",
+              "trigger": "OnHealCrit",
+              "action": "RefundCostPct",
+              "chance": 100,
+              "value": "r*12"
+            }
+          ]
+        },
+        {
+          "id": "pal_improved_lay_on_hands",
+          "name": "Improved Lay on Hands",
+          "row": 3,
+          "column": 1,
+          "maxRank": 2,
+          "tags": [
+            "Mod"
+          ],
+          "description": "Lay on Hands also gives +30% Armor for 3 rounds (15% per rank)",
+          "effects": [
+            {
+              "type": "SpellMod",
+              "spells": [
+                "Lay on Hands"
+              ],
+              "field": "AddArmorBuff",
+              "value": "r*15",
+              "rounds": 3
+            }
+          ]
+        },
+        {
+          "id": "pal_divine_favor",
+          "name": "Divine Favor",
+          "row": 4,
+          "column": 0,
+          "maxRank": 1,
+          "tags": [
+            "Spell"
+          ],
+          "description": "New spell: next heal or Holy Shock crits. 6-round cooldown.",
+          "effects": [
+            {
+              "type": "GrantSpell",
+              "spell": "Divine Favor"
+            }
+          ]
+        },
+        {
+          "id": "pal_unyielding_faith",
+          "name": "Unyielding Faith",
+          "row": 4,
+          "column": 1,
+          "maxRank": 2,
+          "tags": [
+            "Stat"
+          ],
+          "description": "10% resist Fear and Disorient (5% per rank)",
+          "effects": [
+            {
+              "type": "Chance",
+              "stat": "CcResist",
+              "value": "r*5",
+              "cc": [
+                "Fear",
+                "Disorient"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "pal_holy_power",
+          "name": "Holy Power",
+          "row": 5,
+          "column": 0,
+          "maxRank": 5,
+          "tags": [
+            "Stat"
+          ],
+          "description": "+5% crit for Holy spells (1% per rank)",
+          "effects": [
+            {
+              "type": "Chance",
+              "stat": "Crit",
+              "value": "r*1",
+              "school": "Holy"
+            }
+          ]
+        },
+        {
+          "id": "pal_light_timing",
+          "name": "Light Timing",
+          "row": 5,
+          "column": 1,
+          "maxRank": 2,
+          "tags": [
+            "QTE"
+          ],
+          "description": "Perfect press on Holy Shock heals you for the same amount (fallback 10/20%)",
+          "effects": [
+            {
+              "type": "QteBonus",
+              "spells": [
+                "Holy Shock"
+              ],
+              "action": "HealSameAmount",
+              "fallback": [
+                10,
+                20
+              ]
+            }
+          ]
+        },
+        {
+          "id": "pal_holy_shock_mastery",
+          "name": "Holy Shock Mastery",
+          "row": 6,
+          "column": 0,
+          "maxRank": 3,
+          "tags": [
+            "Mod"
+          ],
+          "description": "Holy Shock cooldown 1 round shorter (at 3 ranks), +10% damage and healing (3/6/10%)",
+          "effects": [
+            {
+              "type": "SpellMod",
+              "spells": [
+                "Holy Shock"
+              ],
+              "field": "DamagePct",
+              "value": [
+                3,
+                6,
+                10
+              ]
+            },
+            {
+              "type": "SpellMod",
+              "spells": [
+                "Holy Shock"
+              ],
+              "field": "HealPct",
+              "value": [
+                3,
+                6,
+                10
+              ]
+            },
+            {
+              "type": "SpellMod",
+              "spells": [
+                "Holy Shock"
+              ],
+              "field": "Cooldown",
+              "value": -1,
+              "minRank": 3
+            }
+          ]
+        },
+        {
+          "id": "pal_blessing_of_light",
+          "name": "Blessing of Light",
+          "row": 6,
+          "column": 1,
+          "maxRank": 1,
+          "relic": true,
+          "tags": [
+            "Mod"
+          ],
+          "description": "Divine Shield also heals 20% max HP when it ends.",
+          "effects": [
+            {
+              "type": "Custom",
+              "what": "Divine Shield heals when it ends"
+            }
+          ]
+        },
+        {
+          "id": "pal_beacon_of_light",
+          "name": "Beacon of Light",
+          "row": 7,
+          "column": 0,
+          "maxRank": 1,
+          "tags": [
+            "Spell"
+          ],
+          "description": "New spell: for 5 rounds, 40% of the damage you deal heals you.",
+          "effects": [
+            {
+              "type": "GrantSpell",
+              "spell": "Beacon of Light"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "pal_protection",
+      "name": "Protection",
+      "description": "Block, Holy Shield, endurance.",
+      "talents": [
+        {
+          "id": "pal_improved_devotion",
+          "name": "Improved Devotion",
+          "row": 1,
+          "column": 0,
+          "maxRank": 5,
+          "tags": [
+            "Stat"
+          ],
+          "description": "+15% Armor from items (3% per rank)",
+          "effects": [
+            {
+              "type": "Stat",
+              "stat": "ArmorPct",
+              "value": "r*3"
+            }
+          ]
+        },
+        {
+          "id": "pal_redoubt",
+          "name": "Redoubt",
+          "row": 1,
+          "column": 1,
+          "maxRank": 5,
+          "tags": [
+            "Proc"
+          ],
+          "description": "After you are crit, +30% Block for 3 blocks (6% per rank)",
+          "effects": [
+            {
+              "type": "Proc",
+              "trigger": "OnCritTaken",
+              "action": "BlockBuff",
+              "chance": 100,
+              "rounds": 3,
+              "value": "r*6"
+            }
+          ]
+        },
+        {
+          "id": "pal_precision",
+          "name": "Precision",
+          "row": 2,
+          "column": 0,
+          "maxRank": 3,
+          "tags": [
+            "Stat"
+          ],
+          "description": "+3% Hit (1% per rank)",
+          "effects": [
+            {
+              "type": "Chance",
+              "stat": "Hit",
+              "value": "r*1"
+            }
+          ]
+        },
+        {
+          "id": "pal_guardian_s_favor",
+          "name": "Guardian's Favor",
+          "row": 2,
+          "column": 1,
+          "maxRank": 2,
+          "tags": [
+            "Mod"
+          ],
+          "description": "Blessing of Protection cooldown 3 rounds shorter, Hammer of Justice 1 shorter.",
+          "effects": [
+            {
+              "type": "SpellMod",
+              "spells": [
+                "Blessing of Protection"
+              ],
+              "field": "Cooldown",
+              "value": "r*-1.5"
+            },
+            {
+              "type": "SpellMod",
+              "spells": [
+                "Hammer of Justice"
+              ],
+              "field": "Cooldown",
+              "value": -1,
+              "minRank": 2
+            }
+          ]
+        },
+        {
+          "id": "pal_toughness",
+          "name": "Toughness",
+          "row": 3,
+          "column": 0,
+          "maxRank": 5,
+          "tags": [
+            "Stat"
+          ],
+          "description": "+10% Armor (2% per rank)",
+          "effects": [
+            {
+              "type": "Stat",
+              "stat": "ArmorPct",
+              "value": "r*2"
+            }
+          ]
+        },
+        {
+          "id": "pal_improved_hammer_of_justice",
+          "name": "Improved Hammer of Justice",
+          "row": 3,
+          "column": 1,
+          "maxRank": 3,
+          "tags": [
+            "Mod"
+          ],
+          "description": "Hammer of Justice cooldown 1 round shorter (at 3), and target takes +6% Holy (2% per rank)",
+          "effects": [
+            {
+              "type": "SpellMod",
+              "spells": [
+                "Hammer of Justice"
+              ],
+              "field": "Cooldown",
+              "value": -1,
+              "minRank": 3
+            }
+          ]
+        },
+        {
+          "id": "pal_blessing_of_kings",
+          "name": "Blessing of Kings",
+          "row": 4,
+          "column": 0,
+          "maxRank": 1,
+          "tags": [
+            "Spell"
+          ],
+          "description": "New spell: +10% all stats for the fight.",
+          "effects": [
+            {
+              "type": "GrantSpell",
+              "spell": "Blessing of Kings"
+            }
+          ]
+        },
+        {
+          "id": "pal_shield_specialization",
+          "name": "Shield Specialization",
+          "row": 4,
+          "column": 1,
+          "maxRank": 3,
+          "tags": [
+            "Proc"
+          ],
+          "description": "Blocks restore 3% mana (1% per rank)",
+          "effects": [
+            {
+              "type": "Proc",
+              "trigger": "OnBlock",
+              "action": "GainResourcePct",
+              "chance": 100,
+              "value": "r*1"
+            }
+          ]
+        },
+        {
+          "id": "pal_holy_shield",
+          "name": "Holy Shield",
+          "row": 5,
+          "column": 0,
+          "maxRank": 1,
+          "tags": [
+            "Spell"
+          ],
+          "description": "New spell: +30% Block for 4 rounds; each block deals Holy damage.",
+          "effects": [
+            {
+              "type": "GrantSpell",
+              "spell": "Holy Shield"
+            }
+          ]
+        },
+        {
+          "id": "pal_guard_timing",
+          "name": "Guard Timing",
+          "row": 5,
+          "column": 1,
+          "maxRank": 2,
+          "tags": [
+            "QTE"
+          ],
+          "description": "Perfect press when hit makes it a block (fallback 10/20%)",
+          "effects": [
+            {
+              "type": "QteBonus",
+              "spells": [],
+              "action": "FullBlock",
+              "fallback": [
+                10,
+                20
+              ],
+              "defense": true
+            }
+          ]
+        },
+        {
+          "id": "pal_ardent_defender",
+          "name": "Ardent Defender",
+          "row": 6,
+          "column": 0,
+          "maxRank": 5,
+          "tags": [
+            "Rule"
+          ],
+          "description": "Below 35% HP, take 30% less damage (6% per rank)",
+          "effects": [
+            {
+              "type": "Rule",
+              "rule": "LowHpDamageTaken",
+              "belowPct": 35,
+              "value": "r*6"
+            }
+          ]
+        },
+        {
+          "id": "pal_reckoning",
+          "name": "Reckoning",
+          "row": 6,
+          "column": 1,
+          "maxRank": 5,
+          "relic": true,
+          "tags": [
+            "Proc"
+          ],
+          "description": "When crit, 50% chance (10% per rank) your next attack hits twice.",
+          "effects": [
+            {
+              "type": "Custom",
+              "what": "Next attack hits twice after being crit"
+            }
+          ]
+        },
+        {
+          "id": "pal_avenger_s_shield",
+          "name": "Avenger's Shield",
+          "row": 7,
+          "column": 0,
+          "maxRank": 1,
+          "tags": [
+            "Spell"
+          ],
+          "description": "New spell: shield throw that hits the enemy and summon, Silences 1 round. 4-round cooldown.",
+          "effects": [
+            {
+              "type": "GrantSpell",
+              "spell": "Avenger's Shield"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "pal_retribution",
+      "name": "Retribution",
+      "description": "Holy weapon power.",
+      "talents": [
+        {
+          "id": "pal_improved_blessing_of_might",
+          "name": "Improved Blessing of Might",
+          "row": 1,
+          "column": 0,
+          "maxRank": 5,
+          "tags": [
+            "Mod"
+          ],
+          "description": "Crusader Strike +10% damage (2% per rank)",
+          "effects": [
+            {
+              "type": "SpellMod",
+              "spells": [
+                "Crusader Strike"
+              ],
+              "field": "DamagePct",
+              "value": "r*2"
+            }
+          ]
+        },
+        {
+          "id": "pal_benediction",
+          "name": "Benediction",
+          "row": 1,
+          "column": 1,
+          "maxRank": 5,
+          "tags": [
+            "Stat"
+          ],
+          "description": "Judgment and Consecration cost 15% less (3% per rank)",
+          "effects": [
+            {
+              "type": "Cost",
+              "value": "r*3",
+              "spells": [
+                "Judgment",
+                "Consecration"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "pal_improved_judgment",
+          "name": "Improved Judgment",
+          "row": 2,
+          "column": 0,
+          "maxRank": 2,
+          "tags": [
+            "Mod"
+          ],
+          "description": "Judgment cooldown 2 rounds shorter (1 per rank)",
+          "effects": [
+            {
+              "type": "SpellMod",
+              "spells": [
+                "Judgment"
+              ],
+              "field": "Cooldown",
+              "value": "r*-1"
+            }
+          ]
+        },
+        {
+          "id": "pal_deflection",
+          "name": "Deflection",
+          "row": 2,
+          "column": 1,
+          "maxRank": 5,
+          "tags": [
+            "Stat"
+          ],
+          "description": "+5% Parry (1% per rank)",
+          "effects": [
+            {
+              "type": "Chance",
+              "stat": "Parry",
+              "value": "r*1"
+            }
+          ]
+        },
+        {
+          "id": "pal_seal_of_command",
+          "name": "Seal of Command",
+          "row": 3,
+          "column": 0,
+          "maxRank": 1,
+          "tags": [
+            "Spell"
+          ],
+          "description": "New spell: for 5 rounds, hits have 30% chance to deal extra Holy damage.",
+          "effects": [
+            {
+              "type": "GrantSpell",
+              "spell": "Seal of Command"
+            }
+          ]
+        },
+        {
+          "id": "pal_pursuit_of_justice",
+          "name": "Pursuit of Justice",
+          "row": 3,
+          "column": 1,
+          "maxRank": 2,
+          "tags": [
+            "Stat"
+          ],
+          "description": "10% resist Slow/Root (5% per rank) and +5% act first.",
+          "effects": [
+            {
+              "type": "Chance",
+              "stat": "CcResist",
+              "value": "r*5",
+              "cc": [
+                "Slow",
+                "Root"
+              ]
+            },
+            {
+              "type": "Chance",
+              "stat": "ActFirst",
+              "value": "r*2.5"
+            }
+          ]
+        },
+        {
+          "id": "pal_conviction",
+          "name": "Conviction",
+          "row": 4,
+          "column": 0,
+          "maxRank": 5,
+          "tags": [
+            "Stat"
+          ],
+          "description": "+5% Crit (1% per rank)",
+          "effects": [
+            {
+              "type": "Chance",
+              "stat": "Crit",
+              "value": "r*1"
+            }
+          ]
+        },
+        {
+          "id": "pal_eye_for_an_eye",
+          "name": "Eye for an Eye",
+          "row": 4,
+          "column": 1,
+          "maxRank": 2,
+          "tags": [
+            "Proc"
+          ],
+          "description": "When an enemy crits you, deal back 30% of it (15% per rank)",
+          "effects": [
+            {
+              "type": "Proc",
+              "trigger": "OnCritTaken",
+              "action": "ReflectPctOfHit",
+              "chance": 100,
+              "value": "r*15"
+            }
+          ]
+        },
+        {
+          "id": "pal_vindication",
+          "name": "Vindication",
+          "row": 5,
+          "column": 0,
+          "maxRank": 3,
+          "tags": [
+            "Proc"
+          ],
+          "description": "Your hits have 15% chance (5% per rank) to lower enemy Strength/Intellect by 10% for 3 rounds.",
+          "effects": [
+            {
+              "type": "Custom",
+              "what": "Hits weaken the enemy"
+            }
+          ]
+        },
+        {
+          "id": "pal_zeal_timing",
+          "name": "Zeal Timing",
+          "row": 5,
+          "column": 1,
+          "maxRank": 2,
+          "tags": [
+            "QTE"
+          ],
+          "description": "Perfect press on Crusader Strike adds a Judgment hit (fallback 10/20%)",
+          "effects": [
+            {
+              "type": "Custom",
+              "what": "Perfect press on Crusader Strike adds a Judgment hit"
+            }
+          ]
+        },
+        {
+          "id": "pal_two_handed_weapon_specialization",
+          "name": "Two-Handed Weapon Specialization",
+          "row": 6,
+          "column": 0,
+          "maxRank": 3,
+          "tags": [
+            "Stat"
+          ],
+          "description": "+6% damage with two-handed weapons (2% per rank)",
+          "effects": [
+            {
+              "type": "Damage",
+              "value": "r*2",
+              "weapon": "TwoHand"
+            }
+          ]
+        },
+        {
+          "id": "pal_sanctified_wrath",
+          "name": "Sanctified Wrath",
+          "row": 6,
+          "column": 1,
+          "maxRank": 2,
+          "relic": true,
+          "tags": [
+            "Mod"
+          ],
+          "description": "Avenging Wrath lasts 1 more round (1 rank), cooldown 4 rounds shorter (2nd)",
+          "effects": [
+            {
+              "type": "SpellMod",
+              "spells": [
+                "Avenging Wrath"
+              ],
+              "field": "Duration",
+              "value": 1
+            },
+            {
+              "type": "SpellMod",
+              "spells": [
+                "Avenging Wrath"
+              ],
+              "field": "Cooldown",
+              "value": -4,
+              "minRank": 2
+            }
+          ]
+        },
+        {
+          "id": "pal_repentance",
+          "name": "Repentance",
+          "row": 7,
+          "column": 0,
+          "maxRank": 1,
+          "tags": [
+            "Spell"
+          ],
+          "description": "New spell: Incapacitate 3 rounds (breaks on damage). Not on bosses. 12-round cooldown.",
+          "effects": [
+            {
+              "type": "GrantSpell",
+              "spell": "Repentance"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
