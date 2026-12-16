@@ -134,6 +134,8 @@ namespace AdventureRogueLikeForm.Logic
     public class CombatSnapshot
     {
         public int PlayerHp, PlayerMaxHp, PlayerResource, PlayerMaxResource;
+        /// <summary>The player's resource at that moment (a Druid's bar changes with its form).</summary>
+        public ResourceType PlayerResourceType;
         public int EnemyHp, EnemyMaxHp, EnemyResource;
     }
 
@@ -242,6 +244,12 @@ namespace AdventureRogueLikeForm.Logic
 
         /// <summary>Shield: damage this effect can still absorb. At 0 the shield is gone.</summary>
         public int AbsorbRemaining;
+
+        /// <summary>Thorns: Nature damage dealt back to an enemy that hits you in melee.</summary>
+        public int ThornsDamage;
+
+        /// <summary>DoTs: Bleed, Poison or Magic, so cleanses (Abolish Poison) know what to remove.</summary>
+        public DotKind DotKind = DotKind.None;
 
         /// <summary>Buffs like Thrill of the Hunt: extra crit chance in % points while active.</summary>
         public int CritModPercent;
@@ -493,6 +501,7 @@ namespace AdventureRogueLikeForm.Logic
             _enemyCcDr.Clear();
             _enemySpellCooldowns.Clear();
             _bossScriptIndex = 0;
+            StartForms();
             TalentsStartCombat();
 
             // Initialize Shaman totem manager if applicable
@@ -668,12 +677,9 @@ namespace AdventureRogueLikeForm.Logic
                         log.Add(new LogEntry($"  ✗ {ccReason}", LogLevel.CC));
                         return false;
                     }
-                    if (Player.Mana < spell.ResourceCost)
+                    if (!CanAffordSpell(spell, out string costReason))
                     {
-                        string resName = Player.ResourceName.ToLower();
-                        log.Add(new LogEntry(
-                            $"  ✗ Not enough {resName} to cast {spell.SpellName}! ({Player.Mana}/{spell.ResourceCost} {resName} needed)",
-                            LogLevel.Resource));
+                        log.Add(new LogEntry($"  ✗ {costReason}", LogLevel.Resource));
                         return false;
                     }
                     return true;
@@ -692,7 +698,10 @@ namespace AdventureRogueLikeForm.Logic
 
         /// <summary>Speed with slows applied: a slowed side counts as half speed.</summary>
         private float PlayerSpeedThisRound()
-            => IsSlowed(PlayerEffects) ? Player.EffectiveSpeed / 2f : Player.EffectiveSpeed;
+        {
+            float speed = Player.EffectiveSpeed * FormSpeedMultiplier();
+            return IsSlowed(PlayerEffects) ? speed / 2f : speed;
+        }
 
         private float EnemySpeedThisRound()
             => IsSlowed(EnemyEffects) ? Enemy.Spd / 2f : Enemy.Spd;
@@ -729,6 +738,9 @@ namespace AdventureRogueLikeForm.Logic
                 case PlayerActionKind.CastSpell when PlayerLoadout[action.SlotIndex].StrikesFirst:
                     reason = $"  ⚡ {PlayerLoadout[action.SlotIndex].SpellName} is a priority move — you strike first!";
                     return true;
+                case PlayerActionKind.CastSpell when PlayerLoadout[action.SlotIndex].ActsLast:
+                    reason = $"  🐢 {PlayerLoadout[action.SlotIndex].SpellName} is a slow cast — you act last.";
+                    return false;
             }
 
             // Talents: Initiative (first action of the fight), Flurry (after a crit).
@@ -758,6 +770,7 @@ namespace AdventureRogueLikeForm.Logic
             CombatActive = false;
             result.CombatEnded = true;
             result.Victory = EnemyCurrentHP <= 0 && Player.Hp > 0;
+            EndForms();
             return true;
         }
 
@@ -820,7 +833,7 @@ namespace AdventureRogueLikeForm.Logic
         public CombatSnapshot TakeSnapshot() => new CombatSnapshot
         {
             PlayerHp = Player.Hp, PlayerMaxHp = Player.MaxHp,
-            PlayerResource = Player.Mana, PlayerMaxResource = Player.MaxMana,
+            PlayerResource = Player.Mana, PlayerMaxResource = Player.MaxMana, PlayerResourceType = Player.ResourceType,
             EnemyHp = EnemyCurrentHP, EnemyMaxHp = EnemyMaxHP,
             EnemyResource = EnemyCurrentResource
         };
@@ -873,12 +886,11 @@ namespace AdventureRogueLikeForm.Logic
             var spell = PlayerLoadout[slotIndex];
 
             // Resource may have changed since the choice was made (e.g. drained by the enemy).
-            // Talents can make it cheaper right now (Clearcasting, Elemental Focus).
-            int cost = TalentCostNow(spell);
-            if (Player.Mana < cost)
+            // Talents can make it cheaper right now (Clearcasting, Elemental Focus): CanAffordSpell uses TalentCostNow.
+            if (!CanAffordSpell(spell))
             {
                 result.Log.Add(new LogEntry(
-                    $"  ✗ Not enough {Player.ResourceName.ToLower()} — {spell.SpellName} fizzles!", LogLevel.Resource));
+                    $"  ✗ Not enough {(PlayerForm != null ? "resource" : Player.ResourceName.ToLower())} — {spell.SpellName} fizzles!", LogLevel.Resource));
                 return;
             }
 
@@ -890,7 +902,17 @@ namespace AdventureRogueLikeForm.Logic
                 return;
             }
 
-            Player.Mana -= cost;
+            // Druid: change form first if the spell needs it ("shift and act", same round).
+            ShiftForSpell(spell, result.Log);
+            if (!string.IsNullOrEmpty(spell.ShiftsToForm))
+            {
+                PlayerMemory.RecordSpellCast(spell.GetStableKey());
+                if (spell.Cooldown > 0) { SpellCooldowns[slotIndex] = spell.Cooldown; _cooldownStartedThisRound[slotIndex] = true; }
+                return;
+            }
+
+            string costText = CostLogText(spell);
+            PayForSpell(spell);
             PlayerMemory.RecordSpellCast(spell.GetStableKey());
             TalentsSpellPaid(result.Log);
 
@@ -917,7 +939,7 @@ namespace AdventureRogueLikeForm.Logic
                 Engine = this
             };
 
-            result.Log.Add(new LogEntry($"  ⚡ You cast {spell.SpellName}!  [-{cost} {Player.ResourceName.ToLower()}]", LogLevel.Damage));
+            result.Log.Add(new LogEntry($"  ⚡ You cast {spell.SpellName}!  [{costText}]", LogLevel.Damage));
             TalentsOnCast(spell, result.Log);
             EmitCombatEvent(result, new CombatEvent { Type = CombatEventType.SpellCastStarted, ActorIsPlayer = true, TargetIsPlayer = false, Spell = spell, Context = ctx });
 
@@ -980,6 +1002,7 @@ namespace AdventureRogueLikeForm.Logic
             }
 
             EmitCombatEvent(result, new CombatEvent { Type = CombatEventType.AfterHitResolved, ActorIsPlayer = true, TargetIsPlayer = false, Spell = spell, Context = ctx });
+            if (spell.SpendsComboPoints) ctx.ComboPointsSpent = ComboPoints;
 
             if (!ctx.IsHit)
             {
@@ -1004,6 +1027,7 @@ namespace AdventureRogueLikeForm.Logic
                         scaledDamage += (int)(spell.SpellPowerModifier.Value * Player.SpellPower);
                     else if (!ctx.IsPhysical)
                         scaledDamage += (int)(spell.ScalingModifier * Player.SpellPower);
+                    scaledDamage += ComboPointBonusDamage(spell, ctx);   // finishers (Ferocious Bite)
                     ctx.BaseDamage = scaledDamage;
 
                     if (DevMode)
@@ -1291,8 +1315,11 @@ namespace AdventureRogueLikeForm.Logic
                     }
                 }
 
+                CleanseOwnDots(spell, result.Log);
+
                 // SpellCastCompleted — DoT listener handles DoT application from here
                 EmitCombatEvent(result, new CombatEvent { Type = CombatEventType.SpellCastCompleted, ActorIsPlayer = true, TargetIsPlayer = false, Spell = spell, Context = ctx });
+                HandleComboPoints(spell, ctx, result.Log);
             }
 
             if (spell.Cooldown > 0)
@@ -1355,6 +1382,7 @@ namespace AdventureRogueLikeForm.Logic
             if (_rng.NextDouble() < fleeChance)
             {
                 CombatActive = false;
+                EndForms();
                 result.Fled = true;
                 result.CombatEnded = true;
                 result.Log.Add(new LogEntry("  ↩  You successfully fled from battle!", LogLevel.Heal));
@@ -1489,6 +1517,7 @@ namespace AdventureRogueLikeForm.Logic
                             $"  ⚡ {Enemy.Name} attacks for {dmg} damage!{crit}{blockStr}{disarmStr}", LogLevel.EnemyAttack));
                         OnDamaged(toPlayer: true, dmg, result.Log);
                         ApplyEnemyOnHitEffects(result.Log);
+                        ApplyThorns(result.Log);
                         EmitCombatEvent(result, new CombatEvent { Type = CombatEventType.DamageTaken, ActorIsPlayer = false, TargetIsPlayer = true, Amount = dmg, IsCritical = isCrit, SourceEngine = this });
                         // Log anger gained (warrior only)
                         if (Player.ResourceType == ResourceType.Anger && Player.Mana != angerBefore)
@@ -1748,6 +1777,7 @@ namespace AdventureRogueLikeForm.Logic
                 var dot = new ActiveEffect($"{spell.SpellName} DoT", "dot", perTurn, spell.DotDamageDuration.Value, false)
                 {
                     School = spell.School,
+                    DotKind = spell.DotType,
                     Description = spell.Description ?? string.Empty
                 };
                 var active = ApplyOrRefreshEffect(PlayerEffects, dot, result.Log);
@@ -1914,7 +1944,7 @@ namespace AdventureRogueLikeForm.Logic
             {
                 var spell = PlayerLoadout[i];
                 bool ready = i >= SpellCooldowns.Length || SpellCooldowns[i] <= 0;
-                if (ready && AreConditionsMet(spell, true) && Player.Mana >= spell.ResourceCost &&
+                if (ready && AreConditionsMet(spell, true) && CanAffordSpell(spell) &&
                     GetPlayerCcBlockReason(spell) == null)
                     usable.Add(i);
             }
@@ -2075,6 +2105,7 @@ namespace AdventureRogueLikeForm.Logic
             }
 
             int spiritBonus = (Player.Spirit / 6) * 3;
+            RegenStoredMana(spiritBonus, result.Log);
             int effectiveManaRegen = TalentRegen(GetPassiveResourceRegen(Player, spiritBonus));
             int effectiveHpRegen = Player.HpRegen + spiritBonus;
 

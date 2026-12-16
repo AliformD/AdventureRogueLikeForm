@@ -66,6 +66,7 @@ namespace AdventureRogueLikeForm.Logic.Listeners
 
         private static void Enrage(CombatEngine engine, System.Collections.Generic.List<LogEntry> log)
         {
+            if (engine.PlayerForm != null) return;   // a Druid's Bear Form builds Anger, but Enraged is the Warrior's
             var enrageEffect = new ActiveEffect("Enraged", "buff", 35, 3, isBuff: true);
             enrageEffect.SkipNextTick = true;
             engine.ApplyOrRefreshEffect(engine.PlayerEffects, enrageEffect, log);

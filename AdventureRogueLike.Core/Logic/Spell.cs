@@ -187,6 +187,44 @@ namespace AdventureRogueLikeForm.Logic
         /// </summary>
         public bool RemovesOwnCC { get; set; }
 
+        // ── Druid shapeshift forms, combo points and slow casts (2026-12-16) ──
+        /// <summary>
+        /// The form you must be in to use this: "Caster", "Bear", "Cat", "Moonkin", "Any", or "Bear or Cat".
+        /// Empty for every non-Druid spell. Picking a spell for another form shifts you first, in the same round.
+        /// </summary>
+        public string? RequiredForm { get; set; }
+
+        /// <summary>Form spells (Bear Form, Cat Form...): casting it only changes your form.</summary>
+        public string? ShiftsToForm { get; set; }
+
+        /// <summary>A slow cast (Starfire, Healing Touch): you always act after the enemy this round.</summary>
+        public bool ActsLast { get; set; }
+
+        /// <summary>Builders (Claw, Shred...): combo points gained when the attack hits (max 5).</summary>
+        public int? ComboPointsGenerated { get; set; }
+
+        /// <summary>Finishers (Rip, Ferocious Bite): need at least 1 combo point and spend them all on a hit.</summary>
+        public bool SpendsComboPoints { get; set; }
+        /// <summary>Finisher hit: extra base damage for each combo point spent.</summary>
+        public int? DamagePerComboPoint { get; set; }
+        /// <summary>Finisher hit: extra attack power scaling for each combo point spent.</summary>
+        public float? AttackPowerPerComboPoint { get; set; }
+        /// <summary>Finisher DoT (Rip): extra damage per round for each combo point spent.</summary>
+        public int? DotDamagePerComboPoint { get; set; }
+        /// <summary>Finisher DoT (Rip): extra attack power scaling per round for each combo point spent.</summary>
+        public float? DotAttackPowerPerComboPoint { get; set; }
+
+        /// <summary>Openers (Ravage, Pounce): only in the first round of a fight, while you are still hidden.</summary>
+        public bool OpenerOnly { get; set; }
+
+        /// <summary>Thorns: while this buff lasts, an enemy that hits you in melee takes this much Nature damage.</summary>
+        public int? ThornsDamage { get; set; }
+        /// <summary>Thorns: spell power scaling of that damage.</summary>
+        public float? ThornsSpellPowerModifier { get; set; }
+
+        /// <summary>Removes damage over time effects of this kind from you ("Poison", "Magic", "Bleed").</summary>
+        public string? CleansesDotKind { get; set; }
+
         public string CrowdControlEffect { get; set; } = default!;  // Example: "Stun", "Fear", etc.
         public int? CrowdControlDuration { get; set; }  // Duration in turns for CC
         public int? CrowdControlChance { get; set; }    // 0-100. When set, the CC only lands on a successful roll (e.g. Ice Lance 20%)

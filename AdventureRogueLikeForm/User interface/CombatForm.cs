@@ -928,7 +928,7 @@ namespace AdventureRogueLikeForm
                     _spellCDLabels[i].Text = "";
 
                     bool canAfford = _engine.Player == null
-                        || _engine.Player.Mana >= spell.ResourceCost;
+                        || _engine.CanAffordSpell(spell);
 
                     bool hasConditions = spell.Conditions != null && spell.Conditions.Count > 0;
                     bool conditionsMet = !hasConditions || (_engine.Enemy != null && _engine.AreConditionsMet(spell, true));

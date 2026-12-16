@@ -238,9 +238,23 @@ namespace AdventureRogueLikeForm.Logic
         {
             bool youFirst = engine.PlayerIsFasterThisRoundPreview(out float yourSpeed, out float theirSpeed);
             string speeds = $"speed {yourSpeed:F0} vs {theirSpeed:F0}";
-            return youFirst
+            string order = youFirst
                 ? $"▶ YOU ACT FIRST  ({speeds})"
                 : $"▶ {engine.Enemy.Name.ToUpper()} ACTS FIRST  ({speeds})\nPriority moves and items still go first.";
+            string form = DescribeForm(engine);
+            return form.Length == 0 ? order : form + "\n" + order;
+        }
+
+        /// <summary>Druid only: "🐾 Cat Form · Combo points 3/5 · Mana 90/140 kept aside". Empty for other classes.</summary>
+        public static string DescribeForm(CombatEngine engine)
+        {
+            if (engine.PlayerForm == null) return "";
+            var parts = new List<string> { $"🐾 {DruidForms.DisplayName(engine.PlayerForm)}" };
+            if (engine.PlayerForm == DruidForms.Cat)
+                parts.Add($"Combo points {engine.ComboPoints}/{DruidForms.MaxComboPoints}");
+            if (!DruidForms.UsesManaBar(engine.PlayerForm))
+                parts.Add($"Mana {engine.StoredMana}/{engine.DruidMaxMana} kept aside");
+            return string.Join("  ·  ", parts);
         }
     }
 }

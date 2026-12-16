@@ -35,6 +35,7 @@ namespace AdventureRogueLikeForm.Logic.Listeners
             {
                 dotDmg = (spell.Damage ?? 10) / spell.DotDamageDuration.Value;
             }
+            dotDmg += CombatEngine.ComboPointBonusDot(spell, ctx);   // Rip: more per combo point
 
             // Talents like Serrated Blades or Shadow Mastery (set on the fight's copy of the spell).
             if (spell.TalentDotDamagePct != 0)
@@ -55,6 +56,7 @@ namespace AdventureRogueLikeForm.Logic.Listeners
                 effect.MaxStacks = spell.MaxDotStackSize.Value;
 
             effect.School = spell.School;
+            effect.DotKind = spell.DotType;
 
             // Haunt: grows with every other DoT on the target.
             effect.BonusPerOtherDotPercent = spell.DotBonusPerOtherDotPercent ?? 0;

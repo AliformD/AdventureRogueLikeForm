@@ -536,7 +536,7 @@ public partial class CombatScreen : Screen
     private void SetBars(CombatSnapshot s, bool animate)
     {
         var p = _engine.Player;
-        _hero.SetBars(s.PlayerHp, s.PlayerMaxHp, s.PlayerResource, s.PlayerMaxResource, p.ResourceName, CombatColors.Resource(p.ResourceType), animate);
+        _hero.SetBars(s.PlayerHp, s.PlayerMaxHp, s.PlayerResource, s.PlayerMaxResource, s.PlayerResourceType.ToString(), CombatColors.Resource(s.PlayerResourceType), animate);
         _foe.SetBars(s.EnemyHp, s.EnemyMaxHp, s.EnemyResource, 100, _enemy.ResourceName, CombatColors.Resource(_enemy.ResourceType), animate);
     }
 
@@ -559,10 +559,10 @@ public partial class CombatScreen : Screen
             if (i >= _engine.PlayerLoadout.Count) { b.Text = $"{i + 1}  (empty)"; b.Disabled = true; _spellTips[i] = ""; continue; }
             var spell = _engine.PlayerLoadout[i];
             int cd = i < _engine.SpellCooldowns.Length ? _engine.SpellCooldowns[i] : 0;
-            bool afford = p.Mana >= spell.ResourceCost;
+            bool afford = _engine.CanAffordSpell(spell);
             bool conditions = _engine.AreConditionsMet(spell, true);
             string? ccBlock = _engine.CombatActive ? _engine.PlayerCcBlockReason(spell) : null;
-            string cost = spell.ResourceCost > 0 ? $"{spell.ResourceCost} {p.ResourceName}" : "free";
+            string cost = _engine.SpellCostText(spell);
             string state = cd > 0 ? $"  ·  {cd} round{(cd == 1 ? "" : "s")}" : ccBlock != null ? "  ·  blocked" : !afford ? "  ·  not enough" : "";
             b.Text = $"{i + 1}  {spell.SpellName}\n{cost}{state}";
             b.Disabled = !canAct || cd > 0 || !afford || !conditions || ccBlock != null;
@@ -697,7 +697,7 @@ public partial class UnitCard : PanelContainer
     public void SetBars(int hp, int maxHp, int res, int maxRes, string resName, Color resColor, bool animate)
     {
         _res.SetColor(resColor);
-        if (animate) { _hp.AnimateTo(hp, maxHp); _res.AnimateTo(res, maxRes); }
+        if (animate) { _hp.AnimateTo(hp, maxHp); _res.AnimateTo(res, maxRes, name: resName); }
         else { _hp.Set(hp, maxHp, "HP"); _res.Set(res, maxRes, resName); }
     }
 
