@@ -151,6 +151,7 @@ public partial class TalentScreen : Screen
         bool maxed = rank >= t.MaxRank;
         bool canBuy = why == null;
         bool working = TalentEffects.IsWorking(t);
+        bool partly = TalentEffects.IsPartlyWorking(t);
 
         Color border = maxed ? Look.WowYellow : rank > 0 ? Look.HpGreen : canBuy ? Look.Gold : Look.Rgb(70, 62, 52);
         Color bg = rowOpen ? Look.Panel2 : Look.Rgb(22, 19, 16);
@@ -175,7 +176,7 @@ public partial class TalentScreen : Screen
         col.AddChild(name);
         if (!working)
         {
-            var soon = Look.Label("not in game yet", 10, Look.TextDim, align: HorizontalAlignment.Center);
+            var soon = Look.Label(partly ? "partly in game" : "not in game yet", 10, Look.TextDim, align: HorizontalAlignment.Center);
             soon.MouseFilter = MouseFilterEnum.Ignore;
             col.AddChild(soon);
         }
@@ -238,7 +239,7 @@ public partial class TalentScreen : Screen
         if (_boughtThisVisit.Contains(t.Id)) lines.Add("Right click: take back a rank you bought just now.");
         for (int i = 0; i < lines.Count; i++)
         {
-            Color c = i == 0 ? Look.GoldLight : i == 1 ? Look.TextDim : lines[i].StartsWith("Not in the game") ? Look.HpOrange
+            Color c = i == 0 ? Look.GoldLight : i == 1 ? Look.TextDim : lines[i].StartsWith("Not in the game") || lines[i].StartsWith("Partly") ? Look.HpOrange
                     : lines[i].StartsWith("Needs") || lines[i].StartsWith("Relic") || lines[i].StartsWith("No Talent") ? Look.RedLight
                     : lines[i].StartsWith("Now") || lines[i].StartsWith("Next") ? Look.HpGreen : Look.Text;
             _info.AddChild(Look.Label(lines[i], i == 0 ? 22 : 17, c, title: i == 0, wrap: true));

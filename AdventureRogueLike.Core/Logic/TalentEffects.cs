@@ -20,8 +20,17 @@ namespace AdventureRogueLikeForm.Logic
         /// </summary>
         public static readonly HashSet<string> SupportedTypes = new(StringComparer.OrdinalIgnoreCase)
         {
-            "Stat",
+            "Stat", "Chance", "Damage", "Healing", "CritDamage", "Cost", "SpellMod",
         };
+
+        /// <summary>
+        /// Names of every spell in the game (filled in by GameData.LoadAll). A spell upgrade talent only
+        /// works when one of its spells exists. Empty = don't check (tests).
+        /// </summary>
+        public static HashSet<string> KnownSpellNames { get; set; } = new(StringComparer.OrdinalIgnoreCase);
+
+        private static bool SpellsExist(TalentEffect e)
+            => e.Spells == null || e.Spells.Count == 0 || KnownSpellNames.Count == 0 || e.Spells.Any(KnownSpellNames.Contains);
 
         /// <summary>Stats the layer can raise, and the Character stat each one changes.</summary>
         private static readonly Dictionary<string, string> LayerStats = new(StringComparer.OrdinalIgnoreCase)
@@ -39,12 +48,26 @@ namespace AdventureRogueLikeForm.Logic
         public static bool IsWorking(Talent talent)
             => talent.Effects.Count > 0 && talent.Effects.All(IsWorking);
 
+        /// <summary>True when some, but not all, of the talent's effects work.</summary>
+        public static bool IsPartlyWorking(Talent talent)
+            => talent.Effects.Any(IsWorking) && !IsWorking(talent);
+
         public static bool IsWorking(TalentEffect effect)
         {
             if (!SupportedTypes.Contains(effect.Type)) return false;
-            if (effect.Type.Equals("Stat", StringComparison.OrdinalIgnoreCase))
-                return effect.Stat != null && (LayerStats.ContainsKey(effect.Stat) || PowerStats.Contains(effect.Stat));
-            return true;
+            switch (effect.Type)
+            {
+                case "Stat":
+                    return effect.Stat != null && (LayerStats.ContainsKey(effect.Stat) || PowerStats.Contains(effect.Stat));
+                case "Chance":
+                    return effect.Stat != null && TalentCombat.SupportedChances.Contains(effect.Stat) && SpellsExist(effect);
+                case "Cost":
+                    return effect.WhenResourceBelow == null && SpellsExist(effect);
+                case "SpellMod":
+                    return effect.Field != null && TalentCombat.SupportedSpellFields.Contains(effect.Field) && SpellsExist(effect);
+                default:
+                    return SpellsExist(effect);
+            }
         }
 
         /// <summary>Stats worked out inside Character.UpdateCombatStats (they are rebuilt there each time).</summary>
@@ -59,9 +82,9 @@ namespace AdventureRogueLikeForm.Logic
             if (player == null || player.TalentRanks.Count == 0) yield break;
             foreach (var (talent, rank) in TalentLibrary.Owned(player))
             {
-                if (!IsWorking(talent)) continue;
+                // Each effect that works counts, even when another effect of the same talent isn't in the game yet.
                 foreach (var e in talent.Effects)
-                    if (e.Type.Equals(type, StringComparison.OrdinalIgnoreCase))
+                    if (e.Type.Equals(type, StringComparison.OrdinalIgnoreCase) && IsWorking(e))
                     {
                         double v = e.ValueAt(rank);
                         if (v != 0 || e.Value == null) yield return (e, v, talent, rank);
