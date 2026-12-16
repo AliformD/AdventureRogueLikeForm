@@ -36,6 +36,7 @@ public partial class Main : Control
     /// <summary>
     /// For testing art and effects: start Godot with <c>-- --test-fight=Mage:Yeti</c> (class:creature) to jump
     /// straight into a fight against that creature, without touching any save slot.
+    /// Add a level and spells to try a higher-level kit: <c>--test-fight=Druid:Wolf:20:Maul,Claw,Wrath</c>.
     /// </summary>
     private bool TryStartTestFight()
     {
@@ -55,6 +56,18 @@ public partial class Main : Control
             if (!arg.StartsWith("--test-fight=")) continue;
             var parts = arg["--test-fight=".Length..].Split(':');
             Session.StartNewRun(0, parts[0], "Tester", "test");
+            // Optional: a level and a comma list of spells, e.g. --test-fight=Druid:Wolf:20:Maul,Claw,Wrath
+            if (parts.Length > 2 && int.TryParse(parts[2], out int level))
+            {
+                var hero = Session.Run!.Player;
+                while (hero.Level < level) hero.LevelUp();
+                hero.Hp = hero.MaxHp;
+                if (hero.ResourceType != ResourceType.Anger) hero.Mana = hero.MaxMana;
+                if (parts.Length > 3)
+                    hero.EquippedSpells = parts[3].Split(',')
+                        .Select(n => Session.AllSpells.FirstOrDefault(sp => sp.SpellClass == hero.ClassType && sp.SpellName == n.Trim()))
+                        .Where(sp => sp != null).Select(sp => sp!).Take(6).ToList();
+            }
             var enemy = EnemyGenerator.GenerateEnemy(Math.Max(1, Session.Run!.Player.Level), Session.Run.Player);
             if (parts.Length > 1 && parts[1].Length > 0)
             {
