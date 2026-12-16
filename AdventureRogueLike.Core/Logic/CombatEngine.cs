@@ -794,7 +794,7 @@ namespace AdventureRogueLikeForm.Logic
                 RoundSoFar = _currentRound,
             };
             var answer = Reactions.React(request);
-            int after = ReactionRules.Apply(kind, answer, amount);
+            int after = ReactionRules.Apply(kind, answer, amount, request.Size);
             _pendingReactions.Add(new ReactionRecord(kind, answer, amount, after));
             if (after != amount)
                 log.Add(new LogEntry(ReactionRules.Describe(kind, answer, amount, after),
