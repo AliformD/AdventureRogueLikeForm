@@ -808,7 +808,7 @@ namespace AdventureRogueLikeForm.Logic
             };
             var answer = Reactions.React(request);
             _talent.LastReaction = answer;   // quick-time talents look at the last press
-            int after = ReactionRules.Apply(kind, answer, amount);
+            int after = ReactionRules.Apply(kind, answer, amount, request.Size);
             _pendingReactions.Add(new ReactionRecord(kind, answer, amount, after));
             if (after != amount)
                 log.Add(new LogEntry(ReactionRules.Describe(kind, answer, amount, after),
