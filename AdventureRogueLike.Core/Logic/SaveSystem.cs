@@ -47,6 +47,9 @@ namespace AdventureRogueLikeForm.Logic
 
     public class CharacterStateDto
     {
+        /// <summary>Talent save format written today (see <see cref="TalentFormat"/>).</summary>
+        public const int CurrentTalentFormat = 2;
+
         public int Level { get; set; }
         public int MaxLevel { get; set; }
         public string Name { get; set; } = string.Empty;
@@ -55,8 +58,18 @@ namespace AdventureRogueLikeForm.Logic
         public int XP { get; set; }
         public int XPToNextLevel { get; set; }
 
-        public int TalenPoints { get; set; }
+        public int TalentPoints { get; set; }
+        /// <summary>
+        /// Old saves spelled this "TalenPoints". Reading it still works; it is never written again.
+        /// </summary>
+        [JsonProperty("TalenPoints")]
+        private int LegacyTalenPoints { set { if (value > 0 && TalentPoints == 0) TalentPoints = value; } get => 0; }
+        public bool ShouldSerializeLegacyTalenPoints() => false;
+        /// <summary>Talent id to rank. Talent bonuses are NOT in the stats below: they are worked out from these.</summary>
         public Dictionary<string, int> TalentRanks { get; set; } = new();
+        public int TalentRespecs { get; set; }
+        /// <summary>2 = stats are saved without talent bonuses (the talent trees). 0/1 = older saves.</summary>
+        public int TalentFormat { get; set; }
         public Dictionary<string, int> Materials { get; set; } = new();
 
         public int GoldCoins { get; set; }
@@ -375,8 +388,10 @@ namespace AdventureRogueLikeForm.Logic
                 ClassType = c.ClassType,
                 XP = c.XP,
                 XPToNextLevel = c.XPToNextLevel,
-                TalenPoints = c.TalenPoints,
+                TalentPoints = c.TalentPoints,
                 TalentRanks = new Dictionary<string, int>(c.TalentRanks),
+                TalentRespecs = c.TalentRespecs,
+                TalentFormat = CharacterStateDto.CurrentTalentFormat,
                 Materials = new Dictionary<string, int>(c.Materials),
                 GoldCoins = c.GoldCoins,
                 SilverCoins = c.SilverCoins,
@@ -386,14 +401,14 @@ namespace AdventureRogueLikeForm.Logic
                 EquippedGearItemIds = (c.EquippedGear ?? new List<GearItem>()).Select(g => g.ItemId).ToList(),
                 EquippedSpellKeys = (c.EquippedSpells ?? new List<Spell>()).Select(s => s.GetStableKey()).ToList(),
                 Hp = c.Hp,
-                MaxHp = c.MaxHp,
+                MaxHp = c.MaxHp - TalentEffects.LayerAmount(c, nameof(Character.MaxHp)),
                 ResourceType = c.ResourceType,
                 Mana = c.Mana,
-                MaxMana = c.MaxMana,
+                MaxMana = c.MaxMana - TalentEffects.LayerAmount(c, nameof(Character.MaxMana)),
                 ManaRegen = c.ManaRegen,
                 HpRegen = c.HpRegen,
-                Spirit = c.Spirit,
-                Armor            = c.Armor,
+                Spirit = c.Spirit - TalentEffects.LayerAmount(c, nameof(Character.Spirit)),
+                Armor = c.Armor - TalentEffects.LayerAmount(c, nameof(Character.Armor)),
                 DodgeRating      = c.DodgeRating,
                 ParryRating      = c.ParryRating,
                 Block            = c.Block,
@@ -405,9 +420,9 @@ namespace AdventureRogueLikeForm.Logic
                 Versatility      = c.Versatility,
                 Speed            = c.Speed,
                 Leech = c.Leech,
-                Intellect = c.Intellect,
+                Intellect = c.Intellect - TalentEffects.LayerAmount(c, nameof(Character.Intellect)),
                 Strength = c.Strength,
-                Dexterity = c.Dexterity,
+                Dexterity = c.Dexterity - TalentEffects.LayerAmount(c, nameof(Character.Dexterity)),
                 BonusSpellPower = c.BonusSpellPower,
                 BonusAttackPower = c.BonusAttackPower,
                 SpellPower = c.SpellPower,
@@ -460,8 +475,9 @@ namespace AdventureRogueLikeForm.Logic
                     ? dto.XP * Character.XpScale
                     : dto.XP,
                 XPToNextLevel = Character.XpNeededForLevel(dto.Level),
-                TalenPoints = dto.TalenPoints,
+                TalentPoints = dto.TalentPoints,
                 TalentRanks = dto.TalentRanks ?? new Dictionary<string, int>(),
+                TalentRespecs = dto.TalentRespecs,
                 Materials = dto.Materials ?? new Dictionary<string, int>(),
                 GoldCoins = dto.GoldCoins,
                 SilverCoins = dto.SilverCoins,
@@ -539,9 +555,18 @@ namespace AdventureRogueLikeForm.Logic
 
             c.ClassSpells = allSpells.Where(s => s.SpellClass == c.ClassType).ToList();
 
+            // Old saves (before the talent trees) had talent bonuses inside the stats:
+            // take them out and refund the points. Ranks for talents that no longer exist are refunded too.
+            if (TalentLibrary.IsLoaded)
+                TalentLibrary.MigrateOldRanks(c, oldFormat: dto.TalentFormat < CharacterStateDto.CurrentTalentFormat);
+
             // Recompute Attack/Spell Power so saves made before a formula change
-            // (e.g. Dexterity → Attack Power) pick up the current rules.
+            // (e.g. Dexterity → Attack Power) pick up the current rules. This also puts the
+            // talent stat bonuses back on (they are worked out from the ranks, never saved).
             c.UpdateCombatStats();
+            // Loading must not heal you: keep the saved HP and resource (capped at the max).
+            c.Hp = Math.Clamp(dto.Hp, 0, c.MaxHp);
+            c.Mana = Math.Clamp(dto.Mana, 0, c.MaxMana);
 
             return c;
         }

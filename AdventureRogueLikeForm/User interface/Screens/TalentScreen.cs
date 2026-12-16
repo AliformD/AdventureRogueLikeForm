@@ -66,27 +66,26 @@ namespace AdventureRogueLikeForm.Screens
             int y = 0;
 
             ScreenHelpers.Add(_pnlList,
-                $"Talent Points: {player.TalenPoints}   (spent: {TalentLibrary.PointsSpent(player)})",
-                0, y, 900, 30, new Font("Segoe UI", 12f, FontStyle.Italic), UITheme.COL_GOLD);
+                $"Talent Points: {player.TalentPoints}   (spent: {TalentLibrary.PointsSpent(player)})   " +
+                "The Godot version has the full three-tree talent screen.",
+                0, y, 1500, 30, new Font("Segoe UI", 12f, FontStyle.Italic), UITheme.COL_GOLD);
             y += 40;
 
-            var talents = TalentLibrary.GetTalents(player.ClassType);
-            if (talents.Count == 0)
+            var trees = TalentLibrary.GetTrees(player.ClassType);
+            if (trees.Count == 0)
             {
                 ScreenHelpers.Add(_pnlList, "This class has no talents yet.", 0, y, 700, 28,
                     new Font("Segoe UI", 12f, FontStyle.Italic), UITheme.COL_TEXT_DIM);
                 return;
             }
 
-            foreach (var tier in talents.GroupBy(t => t.Tier).OrderBy(g => g.Key))
+            // A simple list: each tree, row by row (the WinForms game is being retired).
+            foreach (var tree in trees)
             {
-                int needed = tier.Key * TalentLibrary.PointsPerTier;
-                string header = needed == 0 ? "Row 1" : $"Row {tier.Key + 1}  (needs {needed} points spent)";
-                ScreenHelpers.Add(_pnlList, header, 0, y, 900, 28,
-                    new Font("Segoe UI", 11f, FontStyle.Italic), UITheme.COL_TEXT_DIM);
-                y += 30;
-
-                foreach (var talent in tier)
+                ScreenHelpers.Add(_pnlList, $"{tree.Name}  ({TalentLibrary.PointsInTree(player, tree)} points)  {tree.Description}",
+                    0, y, 1500, 30, new Font("Segoe UI", 13f, FontStyle.Bold), UITheme.COL_GOLD);
+                y += 34;
+                foreach (var talent in tree.Talents.OrderBy(t => t.Row).ThenBy(t => t.Column))
                 {
                     AddTalentRow(player, talent, y);
                     y += RowH + RowGap;
@@ -106,19 +105,20 @@ namespace AdventureRogueLikeForm.Screens
             };
             _pnlList.Controls.Add(row);
 
-            ScreenHelpers.Add(row, $"{talent.Name}   {rank}/{talent.MaxRank}",
+            ScreenHelpers.Add(row, $"Row {talent.Row}  {talent.Name}   {rank}/{talent.MaxRank}",
                 12, 6, 500, 24, new Font("Segoe UI", 12f, FontStyle.Bold), UITheme.COL_GOLD);
             ScreenHelpers.Add(row, talent.Description,
                 12, 32, 800, 22, new Font("Segoe UI", 9.5f), UITheme.COL_TEXT_DIM);
 
-            string? why = TalentLibrary.WhyCannotSpend(player, talent);
+            bool relics = _run!.WorldBossesDefeated > 0;
+            string? why = TalentLibrary.WhyCannotSpend(player, talent, relics);
             if (why == null)
             {
                 var btn = UITheme.MakeActionButton("+ Rank", RowW - 170, 8, 150, 44,
                     UITheme.COL_GOLD, UITheme.COL_PANEL2);
                 btn.Click += (s, e) =>
                 {
-                    TalentLibrary.TrySpend(player, talent.Id);
+                    TalentLibrary.TrySpend(player, talent.Id, relics);
                     Refresh();
                 };
                 row.Controls.Add(btn);

@@ -25,27 +25,27 @@ public partial class TalentScreen : Screen
         var (panel, box) = Look.Window(10, 28);
         panel.CustomMinimumSize = new Vector2(1300, 920);
         box.AddChild(Title("Talents"));
-        box.AddChild(Look.Label($"Talent Points: {p.TalenPoints}   (spent: {TalentLibrary.PointsSpent(p)})", 24, Look.WowYellow, align: HorizontalAlignment.Center));
+        box.AddChild(Look.Label($"Talent Points: {p.TalentPoints}   (spent: {TalentLibrary.PointsSpent(p)})", 24, Look.WowYellow, align: HorizontalAlignment.Center));
+        bool relics = run.WorldBossesDefeated > 0;
 
         var (scroll, list) = ListRows.Scroll();
         box.AddChild(scroll);
-        var talents = TalentLibrary.GetTalents(p.ClassType);
-        if (talents.Count == 0) list.AddChild(Look.Label("This class has no talents yet.", 20, Look.TextDim));
-        foreach (var tier in talents.GroupBy(t => t.Tier).OrderBy(g => g.Key))
+        var trees = TalentLibrary.GetTrees(p.ClassType);
+        if (trees.Count == 0) list.AddChild(Look.Label("This class has no talents yet.", 20, Look.TextDim));
+        foreach (var tree in trees)
         {
-            int needed = tier.Key * TalentLibrary.PointsPerTier;
-            ListRows.Header(list, needed == 0 ? "Row 1" : $"Row {tier.Key + 1}  (needs {needed} points spent)");
-            foreach (var talent in tier)
+            ListRows.Header(list, $"{tree.Name}  ({TalentLibrary.PointsInTree(p, tree)} points)  {tree.Description}");
+            foreach (var talent in tree.Talents.OrderBy(t => t.Row).ThenBy(t => t.Column))
             {
                 int rank = TalentLibrary.GetRank(p, talent.Id);
                 var row = ListRows.Row(list, $"{talent.Name}\n{talent.Description}");
-                ListRows.Cell(row, $"{talent.Name}   {rank}/{talent.MaxRank}", 360, rank > 0 ? Look.GoldLight : Look.Text);
+                ListRows.Cell(row, $"Row {talent.Row}  {talent.Name}   {rank}/{talent.MaxRank}", 420, rank > 0 ? Look.GoldLight : Look.Text);
                 ListRows.Cell(row, talent.Description, 0, Look.TextDim, 18);
-                string? why = TalentLibrary.WhyCannotSpend(p, talent);
+                string? why = TalentLibrary.WhyCannotSpend(p, talent, relics);
                 if (why == null)
                     ListRows.Button(row, "+ Rank", () =>
                     {
-                        TalentLibrary.TrySpend(p, talent.Id);
+                        TalentLibrary.TrySpend(p, talent.Id, relics);
                         Platform.GameAudio.Instance?.Play(SoundRole.EquipGear);
                         Game.ShowScreen(new TalentScreen(_back));
                     }, 150);
