@@ -25,7 +25,7 @@
 
   <!-- Game data files. They are copied into a "Data" folder next to any program that uses Core. -->
   <ItemGroup>
-    <None Update="Data\*.json">
+    <None Update="Data\**\*.json">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </None>
     <!-- Music and sound files (audio_config.json points at them). -->

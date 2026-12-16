@@ -73,6 +73,14 @@ namespace AdventureRogueLikeForm.Logic
         public string SpellName { get; set; } = default!;
         [JsonProperty("ClassType")]
         public string SpellClass { get; set; } = default!;
+
+        /// <summary>True for spells only a talent gives (Data/talent_spells.json): never sold in the shop.</summary>
+        [JsonProperty("talentGranted")]
+        public bool TalentGranted { get; set; }
+
+        /// <summary>Id of the talent that gives this spell (talent spells only).</summary>
+        [JsonProperty("grantedBy")]
+        public string? GrantedBy { get; set; }
         public string SpellType { get; set; } = default!;
         public string SpellRange { get; set; } = default!; // Melee or Ranged
         /// <summary>Spell school (Fire, Frost, Shadow…). Physical for weapon attacks.</summary>
@@ -262,6 +270,35 @@ namespace AdventureRogueLikeForm.Logic
 
         // Minimum character level required to unlock / display this spell
         public int UnlockLevel { get; set; } = 1;
+
+        // ── Talent changes (set on the fight's copy of the spell by TalentCombat, never saved) ──
+        /// <summary>Extra % damage from talents on direct hits.</summary>
+        [JsonIgnore] public double TalentDamagePct { get; set; }
+        /// <summary>Extra % damage from talents on damage-over-time ticks.</summary>
+        [JsonIgnore] public double TalentDotDamagePct { get; set; }
+        /// <summary>Extra % healing from talents.</summary>
+        [JsonIgnore] public double TalentHealPct { get; set; }
+        /// <summary>Extra crit chance from talents, in % points.</summary>
+        [JsonIgnore] public double TalentCritPct { get; set; }
+        /// <summary>Extra crit damage from talents, in % (added to the crit multiplier: 50 = x1.5 becomes x2.0).</summary>
+        [JsonIgnore] public double TalentCritDamagePct { get; set; }
+        /// <summary>Extra hit chance from talents, in % points.</summary>
+        [JsonIgnore] public double TalentHitPct { get; set; }
+
+        /// <summary>A copy for one fight, so talents can change it without touching the spell book.</summary>
+        public Spell CloneForCombat()
+        {
+            var copy = (Spell)MemberwiseClone();
+            copy.Effects = Effects.Select(e => new SpellEffectData
+            {
+                EffectType = e.EffectType, Target = e.Target, Stat = e.Stat, Magnitude = e.Magnitude,
+                MagnitudeType = e.MagnitudeType, DurationTurns = e.DurationTurns, StackingRule = e.StackingRule,
+            }).ToList();
+            copy.Conditions = new List<SpellConditionData>(Conditions);
+            copy.PassiveModifiers = new List<SpellPassiveModifierData>(PassiveModifiers);
+            copy.Bonuses = new List<SpellBonusData>(Bonuses);
+            return copy;
+        }
 
         // Constructor
         public Spell()

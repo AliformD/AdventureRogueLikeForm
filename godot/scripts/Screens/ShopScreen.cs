@@ -60,6 +60,7 @@ public partial class ShopScreen : Screen
         foreach (var potion in shop.ShopPotions)
         {
             var row = ListRows.Row(list, $"{potion.ItemName}\n{potion.Description}");
+            ListRows.Item(row, potion);
             ListRows.Cell(row, potion.ItemName, 320, Look.Text);
             ListRows.Cell(row, potion.Description, 0, Look.TextDim, 18);
             ListRows.Cell(row, $"{potion.BuyPrice} gold", 120, Look.WowYellow);
@@ -70,6 +71,7 @@ public partial class ShopScreen : Screen
         foreach (var gear in shop.ShopGear)
         {
             var row = ListRows.Row(list, ItemText.Tooltip(gear, run.Player));
+            ListRows.Item(row, gear, run.Player);
             ListRows.Cell(row, gear.ItemName, 0, Look.RarityColor(gear.Rarity));
             ListRows.Cell(row, $"{gear.Rarity} {gear.Slot}", 260, Look.TextDim, 18);
             string? why = gear.CannotEquipReason(run.Player);
@@ -89,6 +91,7 @@ public partial class ShopScreen : Screen
         foreach (var gear in gearInBag)
         {
             var row = ListRows.Row(list, ItemText.Tooltip(gear, run.Player));
+            ListRows.Item(row, gear, run.Player);
             ListRows.Cell(row, gear.ItemName, 0, Look.RarityColor(gear.Rarity));
             ListRows.Cell(row, $"{gear.Rarity} {gear.Slot}", 260, Look.TextDim, 18);
             ListRows.Cell(row, $"{gear.SellPrice} gold", 120, Look.WowYellow);
@@ -99,6 +102,7 @@ public partial class ShopScreen : Screen
         foreach (var item in items)
         {
             var row = ListRows.Row(list, $"{item.ItemName}\n{item.Description}");
+            ListRows.Item(row, item);
             ListRows.Cell(row, $"{item.ItemName}  x{item.StackCount}", 0, Look.Text);
             ListRows.Cell(row, $"{item.SellPrice} gold each", 180, Look.WowYellow);
             ListRows.Button(row, "Sell 1", () => Sold(shop.SellConsumable(run, item), item.ItemName, item.SellPrice), 120);

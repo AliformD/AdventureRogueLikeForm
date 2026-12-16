@@ -86,6 +86,7 @@ namespace AdventureRogueLikeForm.Screens
 
             var purchased = levelAvailable
                 .Where(s => SaveSystem.IsSpellUsableForPlayer(s, run.Player, profile))
+                .Concat(TalentSpells.Owned(run.Player))   // spells your talents give you
                 .ToList();
             var forSale = levelAvailable
                 .Where(s => !SaveSystem.IsSpellUsableForPlayer(s, run.Player, profile))

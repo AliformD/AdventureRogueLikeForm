@@ -166,7 +166,7 @@ namespace AdventureRogueLikeForm.Logic
 
             if (PaidWithMana(spell))
             {
-                if (mana < spell.ResourceCost) { reason = $"Not enough mana to cast {spell.SpellName}! ({mana}/{spell.ResourceCost} mana needed)"; return false; }
+                if (mana < TalentCostNow(spell)) { reason = $"Not enough mana to cast {spell.SpellName}! ({mana}/{TalentCostNow(spell)} mana needed)"; return false; }
                 return true;
             }
 
@@ -177,10 +177,10 @@ namespace AdventureRogueLikeForm.Logic
                 null => Player.Mana,
                 _ => 0,
             };
-            if (bar < spell.ResourceCost)
+            if (bar < TalentCostNow(spell))
             {
                 string res = formAfter == DruidForms.Bear ? "anger" : "energy";
-                reason = $"Not enough {res} to cast {spell.SpellName}! ({bar}/{spell.ResourceCost} {res} needed)";
+                reason = $"Not enough {res} to cast {spell.SpellName}! ({bar}/{TalentCostNow(spell)} {res} needed)";
                 return false;
             }
             return true;
@@ -197,16 +197,16 @@ namespace AdventureRogueLikeForm.Logic
                 return false;
             }
             if (PlayerForm != null) return DruidCanAfford(spell, out reason);
-            reason = Player.Mana >= spell.ResourceCost ? ""
-                : $"Not enough {Player.ResourceName.ToLower()} to cast {spell.SpellName}! ({Player.Mana}/{spell.ResourceCost} {Player.ResourceName.ToLower()} needed)";
-            return Player.Mana >= spell.ResourceCost;
+            reason = Player.Mana >= TalentCostNow(spell) ? ""
+                : $"Not enough {Player.ResourceName.ToLower()} to cast {spell.SpellName}! ({Player.Mana}/{TalentCostNow(spell)} {Player.ResourceName.ToLower()} needed)";
+            return Player.Mana >= TalentCostNow(spell);
         }
 
         /// <summary>For the combat screen: "15 Anger", "Bear · 15 Anger", "11 Mana", "free".</summary>
         public string SpellCostText(Spell spell)
         {
             if (PlayerForm == null)
-                return spell.ResourceCost > 0 ? $"{spell.ResourceCost} {Player.ResourceName}" : "free";
+                return TalentCostNow(spell) > 0 ? $"{TalentCostNow(spell)} {Player.ResourceName}" : "free";
 
             if (!string.IsNullOrEmpty(spell.ShiftsToForm))
             {
@@ -214,7 +214,7 @@ namespace AdventureRogueLikeForm.Logic
                 return c > 0 ? $"{c} Mana" : "free";
             }
             string res = PaidWithMana(spell) ? "Mana" : (spell.ResourceType ?? "Mana");
-            string cost = spell.ResourceCost > 0 ? $"{spell.ResourceCost} {res}" : "free";
+            string cost = TalentCostNow(spell) > 0 ? $"{TalentCostNow(spell)} {res}" : "free";
             string? target = FormNeededFor(spell);
             return target == null ? cost : $"{target} · {cost}";
         }
@@ -317,18 +317,18 @@ namespace AdventureRogueLikeForm.Logic
         {
             if (!string.IsNullOrEmpty(spell.ShiftsToForm)) return;   // the shift itself was the cost
             if (PlayerForm != null && PaidWithMana(spell) && !DruidForms.UsesManaBar(PlayerForm))
-                StoredMana = Math.Max(0, StoredMana - spell.ResourceCost);
+                StoredMana = Math.Max(0, StoredMana - TalentCostNow(spell));
             else
-                Player.Mana -= spell.ResourceCost;
+                Player.Mana -= TalentCostNow(spell);
         }
 
         /// <summary>Text for the cast line, e.g. "-15 anger".</summary>
         private string CostLogText(Spell spell)
         {
             if (!string.IsNullOrEmpty(spell.ShiftsToForm)) return "form change";
-            if (spell.ResourceCost <= 0) return "free";
+            if (TalentCostNow(spell) <= 0) return "free";
             string res = PlayerForm != null && PaidWithMana(spell) ? "mana" : Player.ResourceName.ToLower();
-            return $"-{spell.ResourceCost} {res}";
+            return $"-{TalentCostNow(spell)} {res}";
         }
 
         /// <summary>Builders add combo points; finishers spend them. Called after a hit lands.</summary>

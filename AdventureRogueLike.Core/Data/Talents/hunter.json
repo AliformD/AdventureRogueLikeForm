@@ -1,0 +1,828 @@
+{
+  "class": "Hunter",
+  "trees": [
+    {
+      "id": "hun_beast_mastery",
+      "name": "Beast Mastery",
+      "description": "The pet.",
+      "talents": [
+        {
+          "id": "hun_improved_aspect_of_the_badger",
+          "name": "Improved Aspect of the Badger",
+          "row": 1,
+          "column": 0,
+          "maxRank": 5,
+          "tags": [
+            "Mod"
+          ],
+          "description": "Badger gives 30% more (6% per rank)",
+          "effects": [
+            {
+              "type": "SpellMod",
+              "spells": [
+                "Aspect of the Badger"
+              ],
+              "field": "BuffPct",
+              "value": "r*6"
+            }
+          ]
+        },
+        {
+          "id": "hun_endurance_training",
+          "name": "Endurance Training",
+          "row": 1,
+          "column": 1,
+          "maxRank": 5,
+          "tags": [
+            "Stat"
+          ],
+          "description": "Pet +15% HP, you +5% (3% / 1%)",
+          "effects": [
+            {
+              "type": "SpellMod",
+              "spells": [
+                "Summon Beast"
+              ],
+              "field": "AbsorbPct",
+              "value": "r*3"
+            },
+            {
+              "type": "Stat",
+              "stat": "MaxHpPct",
+              "value": "r*1"
+            }
+          ]
+        },
+        {
+          "id": "hun_thick_hide",
+          "name": "Thick Hide",
+          "row": 2,
+          "column": 0,
+          "maxRank": 3,
+          "tags": [
+            "Stat"
+          ],
+          "description": "Pet +30% Armor (10% per rank)",
+          "effects": [
+            {
+              "type": "SpellMod",
+              "spells": [
+                "Summon Beast"
+              ],
+              "field": "AbsorbPct",
+              "value": "r*10"
+            }
+          ]
+        },
+        {
+          "id": "hun_improved_summon_beast",
+          "name": "Improved Summon Beast",
+          "row": 2,
+          "column": 1,
+          "maxRank": 2,
+          "tags": [
+            "Mod"
+          ],
+          "description": "Summon Beast costs 50% less, lasts 2 more rounds.",
+          "effects": [
+            {
+              "type": "SpellMod",
+              "spells": [
+                "Summon Beast"
+              ],
+              "field": "CostPct",
+              "value": [
+                -25,
+                -50
+              ]
+            },
+            {
+              "type": "SpellMod",
+              "spells": [
+                "Summon Beast"
+              ],
+              "field": "Duration",
+              "value": "r*1"
+            }
+          ]
+        },
+        {
+          "id": "hun_pathfinding",
+          "name": "Pathfinding",
+          "row": 3,
+          "column": 0,
+          "maxRank": 2,
+          "tags": [
+            "Mod"
+          ],
+          "description": "Aspect of the Cheetah also +10% chance to act first (5% per rank)",
+          "effects": [
+            {
+              "type": "Custom",
+              "what": "Cheetah helps you act first"
+            }
+          ]
+        },
+        {
+          "id": "hun_unleashed_fury",
+          "name": "Unleashed Fury",
+          "row": 3,
+          "column": 1,
+          "maxRank": 5,
+          "tags": [
+            "Stat"
+          ],
+          "description": "Pet damage +20% (4% per rank)",
+          "effects": [
+            {
+              "type": "SpellMod",
+              "spells": [
+                "Summon Beast"
+              ],
+              "field": "BuffPct",
+              "value": "r*4"
+            }
+          ]
+        },
+        {
+          "id": "hun_ferocity",
+          "name": "Ferocity",
+          "row": 4,
+          "column": 0,
+          "maxRank": 5,
+          "tags": [
+            "Stat"
+          ],
+          "description": "Pet crit +10% (2% per rank)",
+          "effects": [
+            {
+              "type": "Custom",
+              "what": "Pet crit (pet has no own attacks yet)"
+            }
+          ]
+        },
+        {
+          "id": "hun_intimidation",
+          "name": "Intimidation",
+          "row": 4,
+          "column": 1,
+          "maxRank": 1,
+          "tags": [
+            "Spell"
+          ],
+          "description": "New spell: pet stuns the enemy 1 round. 8-round cooldown.",
+          "effects": [
+            {
+              "type": "GrantSpell",
+              "spell": "Intimidation"
+            }
+          ]
+        },
+        {
+          "id": "hun_bestial_discipline",
+          "name": "Bestial Discipline",
+          "row": 5,
+          "column": 0,
+          "maxRank": 2,
+          "tags": [
+            "Proc"
+          ],
+          "description": "Pet attacks twice when it crits (1 rank: 50%)",
+          "effects": [
+            {
+              "type": "Custom",
+              "what": "Pet attacks twice on a crit"
+            }
+          ]
+        },
+        {
+          "id": "hun_kill_command_timing",
+          "name": "Kill Command Timing",
+          "row": 5,
+          "column": 1,
+          "maxRank": 2,
+          "tags": [
+            "QTE"
+          ],
+          "description": "Perfect press on a pet attack doubles it (fallback 10/20%)",
+          "effects": [
+            {
+              "type": "Custom",
+              "what": "Perfect press on a pet attack doubles it"
+            }
+          ]
+        },
+        {
+          "id": "hun_frenzy",
+          "name": "Frenzy",
+          "row": 6,
+          "column": 0,
+          "maxRank": 5,
+          "tags": [
+            "Proc"
+          ],
+          "description": "Pet crits give it +30% chance to act first for 2 rounds (6% per rank)",
+          "effects": [
+            {
+              "type": "Custom",
+              "what": "Pet crits help it act first"
+            }
+          ]
+        },
+        {
+          "id": "hun_spirit_bond",
+          "name": "Spirit Bond",
+          "row": 6,
+          "column": 1,
+          "maxRank": 2,
+          "relic": true,
+          "tags": [
+            "Rule"
+          ],
+          "description": "You and pet heal 2% max HP each round (1% per rank)",
+          "effects": [
+            {
+              "type": "Rule",
+              "rule": "HealPerRound",
+              "value": "r*1"
+            }
+          ]
+        },
+        {
+          "id": "hun_bestial_wrath",
+          "name": "Bestial Wrath",
+          "row": 7,
+          "column": 0,
+          "maxRank": 1,
+          "tags": [
+            "Spell"
+          ],
+          "description": "New spell: pet +50% damage and CC-immune for 3 rounds. 12-round cooldown.",
+          "effects": [
+            {
+              "type": "GrantSpell",
+              "spell": "Bestial Wrath"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hun_marksmanship",
+      "name": "Marksmanship",
+      "description": "Shots and crits.",
+      "talents": [
+        {
+          "id": "hun_improved_arcane_shot",
+          "name": "Improved Arcane Shot",
+          "row": 1,
+          "column": 0,
+          "maxRank": 5,
+          "tags": [
+            "Mod"
+          ],
+          "description": "Arcane Shot cooldown -1 round at 5 ranks; +3% damage per rank.",
+          "effects": [
+            {
+              "type": "SpellMod",
+              "spells": [
+                "Arcane Shot"
+              ],
+              "field": "DamagePct",
+              "value": "r*3"
+            },
+            {
+              "type": "SpellMod",
+              "spells": [
+                "Arcane Shot"
+              ],
+              "field": "Cooldown",
+              "value": -1,
+              "minRank": 5
+            }
+          ]
+        },
+        {
+          "id": "hun_lethal_shots",
+          "name": "Lethal Shots",
+          "row": 1,
+          "column": 1,
+          "maxRank": 5,
+          "tags": [
+            "Stat"
+          ],
+          "description": "+5% Crit (1% per rank)",
+          "effects": [
+            {
+              "type": "Chance",
+              "stat": "Crit",
+              "value": "r*1"
+            }
+          ]
+        },
+        {
+          "id": "hun_efficiency",
+          "name": "Efficiency",
+          "row": 2,
+          "column": 0,
+          "maxRank": 5,
+          "tags": [
+            "Stat"
+          ],
+          "description": "Shots cost 10% less Focus (2% per rank)",
+          "effects": [
+            {
+              "type": "Cost",
+              "value": "r*2",
+              "spells": [
+                "Arcane Shot",
+                "Suppressing Fire",
+                "Viper Shot",
+                "Aimed Shot",
+                "Steady Shot",
+                "Explosive Shot",
+                "Tranquilizing Shot",
+                "Replenishing Shot"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "hun_improved_daze",
+          "name": "Improved Daze",
+          "row": 2,
+          "column": 1,
+          "maxRank": 2,
+          "tags": [
+            "Mod"
+          ],
+          "description": "Daze lasts 1 more round (2 ranks)",
+          "effects": [
+            {
+              "type": "SpellMod",
+              "spells": [
+                "Daze"
+              ],
+              "field": "CcDuration",
+              "value": 1,
+              "minRank": 2
+            }
+          ]
+        },
+        {
+          "id": "hun_aimed_shot_mastery",
+          "name": "Aimed Shot Mastery",
+          "row": 3,
+          "column": 0,
+          "maxRank": 3,
+          "tags": [
+            "Mod"
+          ],
+          "description": "Aimed Shot +15% damage (5% per rank)",
+          "effects": [
+            {
+              "type": "SpellMod",
+              "spells": [
+                "Aimed Shot"
+              ],
+              "field": "DamagePct",
+              "value": "r*5"
+            }
+          ]
+        },
+        {
+          "id": "hun_mortal_shots",
+          "name": "Mortal Shots",
+          "row": 3,
+          "column": 1,
+          "maxRank": 5,
+          "tags": [
+            "Stat"
+          ],
+          "description": "Ranged crit damage +30% (6% per rank)",
+          "effects": [
+            {
+              "type": "CritDamage",
+              "value": "r*6",
+              "weapon": "Ranged"
+            }
+          ]
+        },
+        {
+          "id": "hun_scatter_shot",
+          "name": "Scatter Shot",
+          "row": 4,
+          "column": 0,
+          "maxRank": 1,
+          "tags": [
+            "Spell"
+          ],
+          "description": "New spell: Disorient 2 rounds (breaks on damage). 8-round cooldown.",
+          "effects": [
+            {
+              "type": "GrantSpell",
+              "spell": "Scatter Shot"
+            }
+          ]
+        },
+        {
+          "id": "hun_barrage",
+          "name": "Barrage",
+          "row": 4,
+          "column": 1,
+          "maxRank": 3,
+          "tags": [
+            "Mod"
+          ],
+          "description": "Explosive Shot and Suppressing Fire +15% damage (5% per rank)",
+          "effects": [
+            {
+              "type": "SpellMod",
+              "spells": [
+                "Explosive Shot",
+                "Suppressing Fire"
+              ],
+              "field": "DamagePct",
+              "value": "r*5"
+            }
+          ]
+        },
+        {
+          "id": "hun_ranged_weapon_specialization",
+          "name": "Ranged Weapon Specialization",
+          "row": 5,
+          "column": 0,
+          "maxRank": 5,
+          "tags": [
+            "Stat"
+          ],
+          "description": "+5% ranged damage (1% per rank)",
+          "effects": [
+            {
+              "type": "Damage",
+              "value": "r*1",
+              "weapon": "Ranged"
+            }
+          ]
+        },
+        {
+          "id": "hun_steady_timing",
+          "name": "Steady Timing",
+          "row": 5,
+          "column": 1,
+          "maxRank": 2,
+          "tags": [
+            "QTE"
+          ],
+          "description": "Perfect press on Steady Shot gives 10 Focus (fallback 15/30%)",
+          "effects": [
+            {
+              "type": "QteBonus",
+              "spells": [
+                "Steady Shot"
+              ],
+              "action": "GainResource",
+              "fallback": [
+                15,
+                30
+              ],
+              "value": 10
+            }
+          ]
+        },
+        {
+          "id": "hun_target_lock_mastery",
+          "name": "Target Lock Mastery",
+          "row": 6,
+          "column": 0,
+          "maxRank": 2,
+          "tags": [
+            "Mod"
+          ],
+          "description": "Target Lock also makes the target take +5% damage (3%, then 5%)",
+          "effects": [
+            {
+              "type": "Custom",
+              "what": "Target Lock makes the target take more damage"
+            }
+          ]
+        },
+        {
+          "id": "hun_careful_aim",
+          "name": "Careful Aim",
+          "row": 6,
+          "column": 1,
+          "maxRank": 2,
+          "relic": true,
+          "tags": [
+            "Stat"
+          ],
+          "description": "+15% crit on targets above 80% HP (7.5% per rank)",
+          "effects": [
+            {
+              "type": "Chance",
+              "stat": "Crit",
+              "value": [
+                7.5,
+                15
+              ],
+              "targetAbovePct": 80
+            }
+          ]
+        },
+        {
+          "id": "hun_trueshot_aura",
+          "name": "Trueshot Aura",
+          "row": 7,
+          "column": 0,
+          "maxRank": 1,
+          "tags": [
+            "Rule"
+          ],
+          "description": "Passive: +10% Attack Power and your first shot each fight always crits.",
+          "effects": [
+            {
+              "type": "Stat",
+              "stat": "AttackPowerPct",
+              "value": 10
+            },
+            {
+              "type": "Rule",
+              "rule": "FirstActionCrit",
+              "value": 100
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hun_survival",
+      "name": "Survival",
+      "description": "Traps, melee, dodge.",
+      "talents": [
+        {
+          "id": "hun_monster_slaying",
+          "name": "Monster Slaying",
+          "row": 1,
+          "column": 0,
+          "maxRank": 3,
+          "tags": [
+            "Stat"
+          ],
+          "description": "+3% damage vs beasts, giants, dragonkin (1% per rank)",
+          "effects": [
+            {
+              "type": "Damage",
+              "value": "r*1",
+              "vsCreature": [
+                "Beast",
+                "Giant",
+                "Dragonkin"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "hun_humanoid_slaying",
+          "name": "Humanoid Slaying",
+          "row": 1,
+          "column": 1,
+          "maxRank": 3,
+          "tags": [
+            "Stat"
+          ],
+          "description": "+3% damage vs humanoids (1% per rank)",
+          "effects": [
+            {
+              "type": "Damage",
+              "value": "r*1",
+              "vsCreature": [
+                "Humanoid"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "hun_deflection",
+          "name": "Deflection",
+          "row": 2,
+          "column": 0,
+          "maxRank": 5,
+          "tags": [
+            "Stat"
+          ],
+          "description": "+5% Parry (1% per rank)",
+          "effects": [
+            {
+              "type": "Chance",
+              "stat": "Parry",
+              "value": "r*1"
+            }
+          ]
+        },
+        {
+          "id": "hun_entrapment",
+          "name": "Entrapment",
+          "row": 2,
+          "column": 1,
+          "maxRank": 5,
+          "tags": [
+            "Proc"
+          ],
+          "description": "Traps have 25% chance (5% per rank) to also Root 1 round.",
+          "effects": [
+            {
+              "type": "SpellMod",
+              "spells": [
+                "Freezing Trap"
+              ],
+              "field": "AddCc",
+              "value": "r*5",
+              "cc": "Root",
+              "rounds": 1
+            }
+          ]
+        },
+        {
+          "id": "hun_clever_traps",
+          "name": "Clever Traps",
+          "row": 3,
+          "column": 0,
+          "maxRank": 2,
+          "tags": [
+            "Mod"
+          ],
+          "description": "Freezing Trap 1 round longer and trap cooldowns 2 shorter (1 per rank)",
+          "effects": [
+            {
+              "type": "SpellMod",
+              "spells": [
+                "Freezing Trap"
+              ],
+              "field": "CcDuration",
+              "value": 1
+            },
+            {
+              "type": "SpellMod",
+              "spells": [
+                "Freezing Trap"
+              ],
+              "field": "Cooldown",
+              "value": "r*-1"
+            }
+          ]
+        },
+        {
+          "id": "hun_survivalist",
+          "name": "Survivalist",
+          "row": 3,
+          "column": 1,
+          "maxRank": 5,
+          "tags": [
+            "Stat"
+          ],
+          "description": "+10% max HP (2% per rank)",
+          "effects": [
+            {
+              "type": "Stat",
+              "stat": "MaxHpPct",
+              "value": "r*2"
+            }
+          ]
+        },
+        {
+          "id": "hun_deterrence",
+          "name": "Deterrence",
+          "row": 4,
+          "column": 0,
+          "maxRank": 1,
+          "tags": [
+            "Spell"
+          ],
+          "description": "New spell: +50% Dodge and Parry for 2 rounds. 10-round cooldown.",
+          "effects": [
+            {
+              "type": "GrantSpell",
+              "spell": "Deterrence"
+            }
+          ]
+        },
+        {
+          "id": "hun_surefooted",
+          "name": "Surefooted",
+          "row": 4,
+          "column": 1,
+          "maxRank": 3,
+          "tags": [
+            "Stat"
+          ],
+          "description": "+3% Hit, 15% resist Snare/Root (1% / 5%)",
+          "effects": [
+            {
+              "type": "Chance",
+              "stat": "Hit",
+              "value": "r*1"
+            },
+            {
+              "type": "Chance",
+              "stat": "CcResist",
+              "value": "r*5",
+              "cc": [
+                "Slow",
+                "Root"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "hun_counterattack",
+          "name": "Counterattack",
+          "row": 5,
+          "column": 0,
+          "maxRank": 1,
+          "tags": [
+            "Spell"
+          ],
+          "description": "New spell: usable after you parry. Damage + Root 1 round.",
+          "effects": [
+            {
+              "type": "GrantSpell",
+              "spell": "Counterattack"
+            }
+          ]
+        },
+        {
+          "id": "hun_trap_timing",
+          "name": "Trap Timing",
+          "row": 5,
+          "column": 1,
+          "maxRank": 2,
+          "tags": [
+            "QTE"
+          ],
+          "description": "Perfect press when the enemy triggers a trap makes it crit-damage (fallback 15/30%)",
+          "effects": [
+            {
+              "type": "Custom",
+              "what": "Perfect press when a trap triggers"
+            }
+          ]
+        },
+        {
+          "id": "hun_killer_instinct",
+          "name": "Killer Instinct",
+          "row": 6,
+          "column": 0,
+          "maxRank": 3,
+          "tags": [
+            "Stat"
+          ],
+          "description": "+3% Crit (1% per rank)",
+          "effects": [
+            {
+              "type": "Chance",
+              "stat": "Crit",
+              "value": "r*1"
+            }
+          ]
+        },
+        {
+          "id": "hun_lightning_reflexes",
+          "name": "Lightning Reflexes",
+          "row": 6,
+          "column": 1,
+          "maxRank": 5,
+          "relic": true,
+          "tags": [
+            "Stat"
+          ],
+          "description": "+15% Dexterity (3% per rank)",
+          "effects": [
+            {
+              "type": "Stat",
+              "stat": "DexterityPct",
+              "value": "r*3"
+            }
+          ]
+        },
+        {
+          "id": "hun_wyvern_sting",
+          "name": "Wyvern Sting",
+          "row": 7,
+          "column": 0,
+          "maxRank": 1,
+          "tags": [
+            "Spell"
+          ],
+          "description": "New spell: Sleep 2 rounds; when it ends, a poison DoT for 3 rounds. 10-round cooldown.",
+          "effects": [
+            {
+              "type": "GrantSpell",
+              "spell": "Wyvern Sting"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

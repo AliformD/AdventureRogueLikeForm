@@ -11,10 +11,17 @@ namespace AdventureRogueLikeForm.Logic
         public int MaxLevel { get; set; }
         public string Name { get; set; } = default!;
         public string Description { get; set; } = default!;
-        public string UnspentTalenPoints { get; set; } = default!;
-        public int TalenPoints { get; set; }
-        /// <summary>Talent id to ranks bought (see TalentLibrary). Their stat bonuses are already inside the stats above.</summary>
+        /// <summary>Unspent Talent Points (1 per level). Spent on the Talents screen.</summary>
+        public int TalentPoints { get; set; }
+        /// <summary>Talent id to ranks bought (see TalentLibrary). This is all a save keeps about talents.</summary>
         public Dictionary<string, int> TalentRanks { get; set; } = new();
+        /// <summary>How many times talents were reset this run (the first reset is free, then gold doubles).</summary>
+        public int TalentRespecs { get; set; }
+        /// <summary>
+        /// What stat talents add right now (stat name to amount), already included in the stats below.
+        /// Worked out from <see cref="TalentRanks"/> by TalentEffects.RefreshStatLayer and never saved.
+        /// </summary>
+        public Dictionary<string, int> TalentStatLayer { get; set; } = new();
         /// <summary>Crafting materials (name to count), kept apart from the bag. See CraftingLibrary.</summary>
         public Dictionary<string, int> Materials { get; set; } = new();
         public int GoldCoins { get; set; }
@@ -206,7 +213,7 @@ namespace AdventureRogueLikeForm.Logic
             DebugLogger.Log();
             if (MaxLevel > 0 && Level >= MaxLevel) return;
             Level++;
-            TalenPoints++;
+            TalentPoints++;
 
             if (GrowthTemplate != null)
             {
@@ -262,12 +269,21 @@ namespace AdventureRogueLikeForm.Logic
         /// </summary>
         public void UpdateCombatStats()
         {
+            // Stat talents (max HP %, armor %...) are worked out from the ranks every time.
+            TalentEffects.RefreshStatLayer(this);
+
             // Versatility was removed (Classic-style stats), so it adds nothing here.
             // Agility classes (Rogue, Hunter, Monk) get Attack Power from Dexterity.
             // Everyone else gets it from Strength.
             int primaryAttackStat = UsesDexterityForAttackPower ? Dexterity : Strength;
             AttackPower = primaryAttackStat + BonusAttackPower;
             SpellPower  = Intellect + BonusSpellPower;
+
+            // Talents that raise Attack Power by a percent, or turn Spirit into Spell Power.
+            double apPct = TalentEffects.StatTotal(this, "AttackPowerPct");
+            if (apPct != 0) AttackPower += (int)Math.Round(AttackPower * apPct / 100.0);
+            double spiritToSp = TalentEffects.StatTotal(this, "SpellPowerFromSpiritPct");
+            if (spiritToSp != 0) SpellPower += (int)Math.Round(Spirit * spiritToSp / 100.0);
         }
     }
 }

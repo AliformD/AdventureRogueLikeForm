@@ -1,0 +1,846 @@
+{
+  "class": "Rogue",
+  "trees": [
+    {
+      "id": "rog_assassination",
+      "name": "Assassination",
+      "description": "Poisons, finishers, bursts.",
+      "talents": [
+        {
+          "id": "rog_improved_eviscerate",
+          "name": "Improved Eviscerate",
+          "row": 1,
+          "column": 0,
+          "maxRank": 3,
+          "tags": [
+            "Mod"
+          ],
+          "description": "Eviscerate +15% damage (5% per rank)",
+          "effects": [
+            {
+              "type": "SpellMod",
+              "spells": [
+                "Eviscerate"
+              ],
+              "field": "DamagePct",
+              "value": "r*5"
+            }
+          ]
+        },
+        {
+          "id": "rog_malice",
+          "name": "Malice",
+          "row": 1,
+          "column": 1,
+          "maxRank": 5,
+          "tags": [
+            "Stat"
+          ],
+          "description": "+5% Crit (1% per rank)",
+          "effects": [
+            {
+              "type": "Chance",
+              "stat": "Crit",
+              "value": "r*1"
+            }
+          ]
+        },
+        {
+          "id": "rog_ruthlessness",
+          "name": "Ruthlessness",
+          "row": 2,
+          "column": 0,
+          "maxRank": 3,
+          "tags": [
+            "Proc"
+          ],
+          "description": "Finishers have 60% chance (20% per rank) to refund 10 Energy.",
+          "effects": [
+            {
+              "type": "Proc",
+              "trigger": "OnCast",
+              "action": "GainResource",
+              "chance": "r*20",
+              "spells": [
+                "Eviscerate",
+                "Rupture",
+                "Kidney Shot",
+                "Between the Eyes",
+                "Slice and Dice"
+              ],
+              "value": 10
+            }
+          ]
+        },
+        {
+          "id": "rog_murder",
+          "name": "Murder",
+          "row": 2,
+          "column": 1,
+          "maxRank": 2,
+          "tags": [
+            "Stat"
+          ],
+          "description": "+4% damage vs beasts and humanoids (2% per rank)",
+          "effects": [
+            {
+              "type": "Damage",
+              "value": "r*2",
+              "vsCreature": [
+                "Beast",
+                "Humanoid"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "rog_improved_poisons",
+          "name": "Improved Poisons",
+          "row": 3,
+          "column": 0,
+          "maxRank": 5,
+          "tags": [
+            "Mod"
+          ],
+          "description": "Poisoned Blade applies poison 25% more often (5% per rank)",
+          "effects": [
+            {
+              "type": "SpellMod",
+              "spells": [
+                "Poisoned Blade"
+              ],
+              "field": "ProcChancePct",
+              "value": "r*5"
+            }
+          ]
+        },
+        {
+          "id": "rog_relentless_strikes",
+          "name": "Relentless Strikes",
+          "row": 3,
+          "column": 1,
+          "maxRank": 1,
+          "tags": [
+            "Proc"
+          ],
+          "description": "Finishers have a 25% chance to give 25 Energy.",
+          "effects": [
+            {
+              "type": "Proc",
+              "trigger": "OnCast",
+              "action": "GainResource",
+              "chance": 25,
+              "spells": [
+                "Eviscerate",
+                "Rupture",
+                "Kidney Shot",
+                "Between the Eyes",
+                "Slice and Dice"
+              ],
+              "value": 25
+            }
+          ]
+        },
+        {
+          "id": "rog_lethality",
+          "name": "Lethality",
+          "row": 4,
+          "column": 0,
+          "maxRank": 5,
+          "tags": [
+            "Stat"
+          ],
+          "description": "Crit damage of Sinister Strike, Back Stab, Quick Stab +30% (6% per rank)",
+          "effects": [
+            {
+              "type": "CritDamage",
+              "value": "r*6",
+              "spells": [
+                "Sinister Strike",
+                "Back Stab",
+                "Quick Stab"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "rog_vile_poisons",
+          "name": "Vile Poisons",
+          "row": 4,
+          "column": 1,
+          "maxRank": 5,
+          "tags": [
+            "Mod"
+          ],
+          "description": "Poison damage +20% (4% per rank) and it is 40% harder to dispel (8% per rank)",
+          "effects": [
+            {
+              "type": "Damage",
+              "value": "r*4",
+              "dot": "Poison"
+            }
+          ]
+        },
+        {
+          "id": "rog_cold_blood",
+          "name": "Cold Blood",
+          "row": 5,
+          "column": 0,
+          "maxRank": 1,
+          "tags": [
+            "Spell"
+          ],
+          "description": "New spell: your next attack is a guaranteed crit. Free action, 6-round cooldown.",
+          "effects": [
+            {
+              "type": "GrantSpell",
+              "spell": "Cold Blood"
+            }
+          ]
+        },
+        {
+          "id": "rog_venom_rhythm",
+          "name": "Venom Rhythm",
+          "row": 5,
+          "column": 1,
+          "maxRank": 2,
+          "tags": [
+            "QTE"
+          ],
+          "description": "Perfect press on Poisoned Blade applies 2 poison stacks (fallback 15/30%)",
+          "effects": [
+            {
+              "type": "Custom",
+              "what": "Perfect press on Poisoned Blade adds a poison stack"
+            }
+          ]
+        },
+        {
+          "id": "rog_seal_fate",
+          "name": "Seal Fate",
+          "row": 6,
+          "column": 0,
+          "maxRank": 5,
+          "tags": [
+            "Proc"
+          ],
+          "description": "Crits make your next finisher +20% damage (4% per rank)",
+          "effects": [
+            {
+              "type": "Proc",
+              "trigger": "OnCrit",
+              "action": "NextSpellDamage",
+              "chance": 100,
+              "spells": [
+                "Eviscerate",
+                "Rupture",
+                "Kidney Shot",
+                "Between the Eyes",
+                "Slice and Dice"
+              ],
+              "value": "r*4"
+            }
+          ]
+        },
+        {
+          "id": "rog_deadly_brew",
+          "name": "Deadly Brew",
+          "row": 6,
+          "column": 1,
+          "maxRank": 1,
+          "relic": true,
+          "tags": [
+            "Proc"
+          ],
+          "description": "Your poisons also Slow (enemy acts second) for 1 round.",
+          "effects": [
+            {
+              "type": "Custom",
+              "what": "Poisons also Slow"
+            }
+          ]
+        },
+        {
+          "id": "rog_mutilate",
+          "name": "Mutilate",
+          "row": 7,
+          "column": 0,
+          "maxRank": 1,
+          "tags": [
+            "Spell"
+          ],
+          "description": "New spell: two strikes at once, +50% damage if the target is poisoned. 1-round cooldown.",
+          "effects": [
+            {
+              "type": "GrantSpell",
+              "spell": "Mutilate"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "rog_combat",
+      "name": "Combat",
+      "description": "Steady damage, parries, Energy.",
+      "talents": [
+        {
+          "id": "rog_improved_sinister_strike",
+          "name": "Improved Sinister Strike",
+          "row": 1,
+          "column": 0,
+          "maxRank": 2,
+          "tags": [
+            "Mod"
+          ],
+          "description": "Sinister Strike costs 6 less Energy (3 per rank)",
+          "effects": [
+            {
+              "type": "SpellMod",
+              "spells": [
+                "Sinister Strike"
+              ],
+              "field": "CostFlat",
+              "value": "r*-3"
+            }
+          ]
+        },
+        {
+          "id": "rog_lightning_reflexes",
+          "name": "Lightning Reflexes",
+          "row": 1,
+          "column": 1,
+          "maxRank": 5,
+          "tags": [
+            "Stat"
+          ],
+          "description": "+5% Dodge (1% per rank)",
+          "effects": [
+            {
+              "type": "Chance",
+              "stat": "Dodge",
+              "value": "r*1"
+            }
+          ]
+        },
+        {
+          "id": "rog_precision",
+          "name": "Precision",
+          "row": 2,
+          "column": 0,
+          "maxRank": 5,
+          "tags": [
+            "Stat"
+          ],
+          "description": "+5% Hit (1% per rank)",
+          "effects": [
+            {
+              "type": "Chance",
+              "stat": "Hit",
+              "value": "r*1"
+            }
+          ]
+        },
+        {
+          "id": "rog_improved_sprint",
+          "name": "Improved Sprint",
+          "row": 2,
+          "column": 1,
+          "maxRank": 2,
+          "tags": [
+            "Mod"
+          ],
+          "description": "Sprint also removes Slow and Root (50% at 1 rank)",
+          "effects": [
+            {
+              "type": "Custom",
+              "what": "Sprint removes Slow and Root"
+            }
+          ]
+        },
+        {
+          "id": "rog_riposte",
+          "name": "Riposte",
+          "row": 3,
+          "column": 0,
+          "maxRank": 1,
+          "tags": [
+            "Spell"
+          ],
+          "description": "New spell: usable after you parry. Damage + Disarm 2 rounds (enemy deals 30% less physical damage).",
+          "effects": [
+            {
+              "type": "GrantSpell",
+              "spell": "Riposte"
+            }
+          ]
+        },
+        {
+          "id": "rog_deflection",
+          "name": "Deflection",
+          "row": 3,
+          "column": 1,
+          "maxRank": 5,
+          "tags": [
+            "Stat"
+          ],
+          "description": "+5% Parry (1% per rank)",
+          "effects": [
+            {
+              "type": "Chance",
+              "stat": "Parry",
+              "value": "r*1"
+            }
+          ]
+        },
+        {
+          "id": "rog_dual_wield_specialization",
+          "name": "Dual Wield Specialization",
+          "row": 4,
+          "column": 0,
+          "maxRank": 5,
+          "tags": [
+            "Stat"
+          ],
+          "description": "Off-hand damage +50% (10% per rank)",
+          "effects": [
+            {
+              "type": "Custom",
+              "what": "Off-hand damage (no dual wield yet)"
+            }
+          ]
+        },
+        {
+          "id": "rog_improved_kidney_shot",
+          "name": "Improved Kidney Shot",
+          "row": 4,
+          "column": 1,
+          "maxRank": 3,
+          "tags": [
+            "Mod"
+          ],
+          "description": "Enemy takes +9% damage while stunned by Kidney Shot (3% per rank)",
+          "effects": [
+            {
+              "type": "Custom",
+              "what": "Enemy takes more damage while kidney shot"
+            }
+          ]
+        },
+        {
+          "id": "rog_blade_flurry",
+          "name": "Blade Flurry",
+          "row": 5,
+          "column": 0,
+          "maxRank": 1,
+          "tags": [
+            "Spell"
+          ],
+          "description": "New spell: for 3 rounds you act first and hit the summon/pet too (or +15% damage). 8-round cooldown.",
+          "effects": [
+            {
+              "type": "GrantSpell",
+              "spell": "Blade Flurry"
+            }
+          ]
+        },
+        {
+          "id": "rog_combat_flow",
+          "name": "Combat Flow",
+          "row": 5,
+          "column": 1,
+          "maxRank": 2,
+          "tags": [
+            "QTE"
+          ],
+          "description": "Perfect press on a parry gives a free Riposte (fallback 10/20%)",
+          "effects": [
+            {
+              "type": "Custom",
+              "what": "Perfect press on a parry gives a free Riposte"
+            }
+          ]
+        },
+        {
+          "id": "rog_weapon_expertise",
+          "name": "Weapon Expertise",
+          "row": 6,
+          "column": 0,
+          "maxRank": 2,
+          "tags": [
+            "Stat"
+          ],
+          "description": "+10 max Energy (5 per rank) and +2% Hit (1 per rank)",
+          "effects": [
+            {
+              "type": "Stat",
+              "stat": "MaxResourceFlat",
+              "value": "r*5"
+            },
+            {
+              "type": "Chance",
+              "stat": "Hit",
+              "value": "r*1"
+            }
+          ]
+        },
+        {
+          "id": "rog_aggression",
+          "name": "Aggression",
+          "row": 6,
+          "column": 1,
+          "maxRank": 3,
+          "relic": true,
+          "tags": [
+            "Mod"
+          ],
+          "description": "Sinister Strike and Eviscerate +6% damage (2% per rank)",
+          "effects": [
+            {
+              "type": "SpellMod",
+              "spells": [
+                "Sinister Strike",
+                "Eviscerate"
+              ],
+              "field": "DamagePct",
+              "value": "r*2"
+            }
+          ]
+        },
+        {
+          "id": "rog_adrenaline_rush",
+          "name": "Adrenaline Rush",
+          "row": 7,
+          "column": 0,
+          "maxRank": 1,
+          "tags": [
+            "Spell"
+          ],
+          "description": "New spell: Energy regen doubled for 3 rounds. 12-round cooldown.",
+          "effects": [
+            {
+              "type": "GrantSpell",
+              "spell": "Adrenaline Rush"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "rog_subtlety",
+      "name": "Subtlety",
+      "description": "Openers, stealth, tricks.",
+      "talents": [
+        {
+          "id": "rog_master_of_deception",
+          "name": "Master of Deception",
+          "row": 1,
+          "column": 0,
+          "maxRank": 5,
+          "tags": [
+            "Rule"
+          ],
+          "description": "Your first action each fight has +15% damage (3% per rank)",
+          "effects": [
+            {
+              "type": "Rule",
+              "rule": "FirstActionDamage",
+              "value": "r*3"
+            }
+          ]
+        },
+        {
+          "id": "rog_opportunity",
+          "name": "Opportunity",
+          "row": 1,
+          "column": 1,
+          "maxRank": 5,
+          "tags": [
+            "Mod"
+          ],
+          "description": "Back Stab and Ambush +20% damage (4% per rank)",
+          "effects": [
+            {
+              "type": "SpellMod",
+              "spells": [
+                "Back Stab",
+                "Ambush"
+              ],
+              "field": "DamagePct",
+              "value": "r*4"
+            }
+          ]
+        },
+        {
+          "id": "rog_camouflage",
+          "name": "Camouflage",
+          "row": 2,
+          "column": 0,
+          "maxRank": 3,
+          "tags": [
+            "Mod"
+          ],
+          "description": "Vanish cooldown 3 rounds shorter (1 per rank)",
+          "effects": [
+            {
+              "type": "SpellMod",
+              "spells": [
+                "Vanish"
+              ],
+              "field": "Cooldown",
+              "value": "r*-1"
+            }
+          ]
+        },
+        {
+          "id": "rog_serrated_blades",
+          "name": "Serrated Blades",
+          "row": 2,
+          "column": 1,
+          "maxRank": 5,
+          "tags": [
+            "Mod"
+          ],
+          "description": "Rupture and other bleeds +10% damage (2% per rank)",
+          "effects": [
+            {
+              "type": "Damage",
+              "value": "r*2",
+              "dot": "Bleed"
+            },
+            {
+              "type": "SpellMod",
+              "spells": [
+                "Rupture"
+              ],
+              "field": "DamagePct",
+              "value": "r*2"
+            }
+          ]
+        },
+        {
+          "id": "rog_improved_sap",
+          "name": "Improved Sap",
+          "row": 2,
+          "column": 2,
+          "maxRank": 3,
+          "tags": [
+            "Mod"
+          ],
+          "description": "Sap has 90% chance (30% per rank) to leave you \"hidden\" so you can Ambush next.",
+          "effects": [
+            {
+              "type": "Custom",
+              "what": "Sap leaves you hidden"
+            }
+          ]
+        },
+        {
+          "id": "rog_initiative",
+          "name": "Initiative",
+          "row": 3,
+          "column": 0,
+          "maxRank": 3,
+          "tags": [
+            "Rule"
+          ],
+          "description": "Your first action each fight is always a priority move (needs 3 ranks); +5% crit on it per rank.",
+          "effects": [
+            {
+              "type": "Rule",
+              "rule": "FirstActionPriority",
+              "minRank": 3,
+              "value": 1
+            },
+            {
+              "type": "Rule",
+              "rule": "FirstActionCrit",
+              "value": "r*5"
+            }
+          ]
+        },
+        {
+          "id": "rog_elusiveness",
+          "name": "Elusiveness",
+          "row": 3,
+          "column": 1,
+          "maxRank": 2,
+          "tags": [
+            "Mod"
+          ],
+          "description": "Evasion and Blind cooldowns 2 rounds shorter (1 per rank)",
+          "effects": [
+            {
+              "type": "SpellMod",
+              "spells": [
+                "Evasion",
+                "Blind"
+              ],
+              "field": "Cooldown",
+              "value": "r*-1"
+            }
+          ]
+        },
+        {
+          "id": "rog_heightened_senses",
+          "name": "Heightened Senses",
+          "row": 4,
+          "column": 0,
+          "maxRank": 2,
+          "tags": [
+            "Stat"
+          ],
+          "description": "+4% Dodge and enemies have -2% Hit on you (2% / 1%)",
+          "effects": [
+            {
+              "type": "Chance",
+              "stat": "Dodge",
+              "value": "r*2"
+            },
+            {
+              "type": "Chance",
+              "stat": "EnemyHit",
+              "value": "r*1"
+            }
+          ]
+        },
+        {
+          "id": "rog_sleight_of_hand",
+          "name": "Sleight of Hand",
+          "row": 4,
+          "column": 1,
+          "maxRank": 3,
+          "tags": [
+            "Stat"
+          ],
+          "description": "Enemies have 3% less chance to crit you (1% per rank)",
+          "effects": [
+            {
+              "type": "Chance",
+              "stat": "CritTaken",
+              "value": "r*1"
+            }
+          ]
+        },
+        {
+          "id": "rog_dirty_tricks",
+          "name": "Dirty Tricks",
+          "row": 4,
+          "column": 2,
+          "maxRank": 2,
+          "tags": [
+            "Mod"
+          ],
+          "description": "Blind and Sap last 1 more round (needs 2 ranks), and cost 50% less (25% per rank)",
+          "effects": [
+            {
+              "type": "SpellMod",
+              "spells": [
+                "Blind",
+                "Sap"
+              ],
+              "field": "CcDuration",
+              "value": 1,
+              "minRank": 2
+            },
+            {
+              "type": "SpellMod",
+              "spells": [
+                "Blind",
+                "Sap"
+              ],
+              "field": "CostPct",
+              "value": "r*-25"
+            }
+          ]
+        },
+        {
+          "id": "rog_preparation",
+          "name": "Preparation",
+          "row": 5,
+          "column": 0,
+          "maxRank": 1,
+          "tags": [
+            "Spell"
+          ],
+          "description": "New spell: reset the cooldowns of Evasion, Sprint, Vanish, Blind. Once per fight.",
+          "effects": [
+            {
+              "type": "GrantSpell",
+              "spell": "Preparation"
+            }
+          ]
+        },
+        {
+          "id": "rog_shadow_dance",
+          "name": "Shadow Dance",
+          "row": 5,
+          "column": 1,
+          "maxRank": 2,
+          "tags": [
+            "QTE"
+          ],
+          "description": "Perfect press after Vanish lets you use 2 actions next round (fallback 10/20%)",
+          "effects": [
+            {
+              "type": "Custom",
+              "what": "Perfect press after Vanish gives 2 actions"
+            }
+          ]
+        },
+        {
+          "id": "rog_hemorrhage",
+          "name": "Hemorrhage",
+          "row": 6,
+          "column": 0,
+          "maxRank": 1,
+          "tags": [
+            "Spell"
+          ],
+          "description": "New spell: hit that makes the target take +10% physical damage for 3 rounds.",
+          "effects": [
+            {
+              "type": "GrantSpell",
+              "spell": "Hemorrhage"
+            }
+          ]
+        },
+        {
+          "id": "rog_shadowstep",
+          "name": "Shadowstep",
+          "row": 6,
+          "column": 1,
+          "maxRank": 1,
+          "relic": true,
+          "tags": [
+            "Spell"
+          ],
+          "description": "New spell: priority move, your next attack +20% damage. 5-round cooldown.",
+          "effects": [
+            {
+              "type": "GrantSpell",
+              "spell": "Shadowstep"
+            }
+          ]
+        },
+        {
+          "id": "rog_premeditation",
+          "name": "Premeditation",
+          "row": 7,
+          "column": 0,
+          "maxRank": 1,
+          "tags": [
+            "Spell"
+          ],
+          "description": "New spell: usable while hidden (after Vanish, Sap, or at fight start). Your next finisher counts as fully powered. 8-round cooldown.",
+          "effects": [
+            {
+              "type": "GrantSpell",
+              "spell": "Premeditation"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

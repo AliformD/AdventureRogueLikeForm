@@ -40,6 +40,15 @@ public static class ListRows
         return l;
     }
 
+    /// <summary>A small item picture (rarity frame, armor type) at the start of a row.</summary>
+    public static ItemIcon Item(HBoxContainer row, object item, AdventureRogueLikeForm.Logic.Character? player = null, int size = 46)
+    {
+        var icon = new ItemIcon(size) { Item = AdventureRogueLikeForm.Logic.ItemCatalog.LookOf(item), MouseFilter = Control.MouseFilterEnum.Pass };
+        if (player != null && item is AdventureRogueLikeForm.Logic.GearItem g) icon.Blocked = g.CannotEquipReason(player) != null;
+        row.AddChild(icon);
+        return icon;
+    }
+
     public static Button Button(HBoxContainer row, string text, System.Action onPressed, int width = 150, bool enabled = true)
     {
         var b = Look.Button(text, onPressed, width, 42, 17);
