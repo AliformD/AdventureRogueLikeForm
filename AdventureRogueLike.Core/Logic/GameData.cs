@@ -22,8 +22,9 @@ namespace AdventureRogueLikeForm.Logic
             try { allSpells = SpellLoader.LoadSpellsFromJsonFile(GamePaths.DataFile("spells.json")); }
             catch { allSpells = new List<Spell>(); }
 
+            TalentSpells.Load(GamePaths.DataFile("talent_spells.json"));
             TalentEffects.KnownSpellNames = new HashSet<string>(
-                allSpells.Select(sp => sp.SpellName).Where(n => !string.IsNullOrEmpty(n)), StringComparer.OrdinalIgnoreCase);
+                allSpells.Concat(TalentSpells.All).Select(sp => sp.SpellName).Where(n => !string.IsNullOrEmpty(n)), StringComparer.OrdinalIgnoreCase);
             CraftingLibrary.Load(GamePaths.DataFile("recipes.json"));
             TalentLibrary.LoadFolder(GamePaths.DataFile("Talents"));
             TalentLibrary.LoadLegacy(GamePaths.DataFile("talents_legacy.json"));

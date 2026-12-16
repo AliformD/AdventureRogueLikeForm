@@ -267,9 +267,11 @@ namespace AdventureRogueLikeForm.Logic
             var talent = Find(player.ClassType, talentId);
             if (talent == null || WhyCannotSpend(player, talent, relicsUnlocked) != null) return false;
 
+            var spellsBefore = TalentSpells.Owned(player);
             player.TalentPoints--;
             player.TalentRanks[talent.Id] = GetRank(player, talent.Id) + 1;
             player.UpdateCombatStats();   // stat talents (max HP %, armor %...) show up at once
+            TalentSpells.SyncLoadout(player, spellsBefore);   // a new talent spell goes into a free slot
             return true;
         }
 
@@ -291,6 +293,7 @@ namespace AdventureRogueLikeForm.Logic
             }
             player.TalentPoints++;
             player.UpdateCombatStats();
+            TalentSpells.SyncLoadout(player);   // lose the spell if this was its last rank
             return true;
         }
 
@@ -340,6 +343,7 @@ namespace AdventureRogueLikeForm.Logic
             player.TalentRanks.Clear();
             player.TalentRespecs++;
             player.UpdateCombatStats();
+            TalentSpells.SyncLoadout(player);
             return true;
         }
 

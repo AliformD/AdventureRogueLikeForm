@@ -548,6 +548,8 @@ namespace AdventureRogueLikeForm.Logic
             }
 
             var spellMap = allSpells.ToDictionary(s => s.GetStableKey(), s => s);
+            foreach (var talentSpell in TalentSpells.All)
+                spellMap.TryAdd(talentSpell.GetStableKey(), talentSpell);
             c.EquippedSpells = dto.EquippedSpellKeys
                 .Where(spellMap.ContainsKey)
                 .Select(key => spellMap[key])
@@ -564,6 +566,7 @@ namespace AdventureRogueLikeForm.Logic
             // (e.g. Dexterity → Attack Power) pick up the current rules. This also puts the
             // talent stat bonuses back on (they are worked out from the ranks, never saved).
             c.UpdateCombatStats();
+            TalentSpells.SyncLoadout(c);   // drop talent spells whose talent is gone
             // Loading must not heal you: keep the saved HP and resource (capped at the max).
             c.Hp = Math.Clamp(dto.Hp, 0, c.MaxHp);
             c.Mana = Math.Clamp(dto.Mana, 0, c.MaxMana);

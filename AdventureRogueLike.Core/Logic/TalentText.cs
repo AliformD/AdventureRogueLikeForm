@@ -115,6 +115,21 @@ namespace AdventureRogueLikeForm.Logic
             }
         }
 
+        /// <summary>"New spell: Bloodthirst (30 Anger, 3-round cooldown). It ..." for a talent that gives a spell.</summary>
+        private static string SpellLine(Character player, string name)
+        {
+            var spell = TalentSpells.All.FirstOrDefault(s => string.Equals(s.SpellName, name, StringComparison.OrdinalIgnoreCase)
+                                                         && string.Equals(s.SpellClass, player.ClassType, StringComparison.OrdinalIgnoreCase))
+                        ?? TalentSpells.All.FirstOrDefault(s => string.Equals(s.SpellName, name, StringComparison.OrdinalIgnoreCase));
+            if (spell == null) return $"New spell: {name}.";
+            var bits = new List<string>();
+            if (spell.ManaCost > 0) bits.Add($"{spell.ManaCost} {player.ResourceName}");
+            if (spell.Cooldown >= 99) bits.Add("once per fight");
+            else if (spell.Cooldown > 0) bits.Add($"{spell.Cooldown}-round cooldown");
+            string extra = bits.Count > 0 ? $" ({string.Join(", ", bits)})" : "";
+            return $"New spell: {spell.SpellName}{extra}. {spell.Description} It goes into a free spell slot when you learn it.";
+        }
+
         /// <summary>A few words for an effect that isn't working yet.</summary>
         private static string MissingPart(TalentEffect e) => e.Type switch
         {
@@ -145,6 +160,8 @@ namespace AdventureRogueLikeForm.Logic
             if (now.Count > 0) numbers.Add("Now: " + string.Join(", ", now));
             if (next.Count > 0) numbers.Add("Next rank: " + string.Join(", ", next));
             if (numbers.Count > 0) lines.Add(string.Join("     ", numbers));
+            foreach (var e in t.Effects.Where(e => e.Type == "GrantSpell" && TalentEffects.IsWorking(e)))
+                lines.Add(SpellLine(player, e.Spell!));
             if (TalentEffects.IsPartlyWorking(t))
                 lines.Add("Partly in the game: " + string.Join(", ", t.Effects.Where(e => !TalentEffects.IsWorking(e)).Select(MissingPart)) + " is not working yet.");
             else if (!TalentEffects.IsWorking(t))

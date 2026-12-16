@@ -20,7 +20,7 @@ namespace AdventureRogueLikeForm.Logic
         /// </summary>
         public static readonly HashSet<string> SupportedTypes = new(StringComparer.OrdinalIgnoreCase)
         {
-            "Stat", "Chance", "Damage", "Healing", "CritDamage", "Cost", "SpellMod", "Proc", "Rule", "QteBonus",
+            "Stat", "Chance", "Damage", "Healing", "CritDamage", "Cost", "SpellMod", "Proc", "Rule", "QteBonus", "GrantSpell",
         };
 
         /// <summary>Proc actions, rules and quick-time actions the combat engine runs (CombatEngine.Talents.cs).</summary>
@@ -94,6 +94,8 @@ namespace AdventureRogueLikeForm.Logic
                     return effect.Rule != null && SupportedRules.Contains(effect.Rule);
                 case "QteBonus":
                     return effect.Action != null && SupportedQteActions.Contains(effect.Action) && SpellsExist(effect);
+                case "GrantSpell":
+                    return effect.Spell != null && TalentSpells.All.Any(s => string.Equals(s.SpellName, effect.Spell, StringComparison.OrdinalIgnoreCase));
                 default:
                     return SpellsExist(effect);
             }
