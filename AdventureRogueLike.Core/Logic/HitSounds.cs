@@ -136,6 +136,23 @@ namespace AdventureRogueLikeForm.Logic
             return null;
         }
 
+        /// <summary>
+        /// The name of the spell cast in this step ("You cast Fireball!" → "Fireball"), or null when nothing was cast
+        /// (a plain attack or a DoT tick). The fight screen uses it to find a spell's own effect, if it has one.
+        /// </summary>
+        public static string? CastName(IEnumerable<LogEntry> entries, Enemy enemy)
+        {
+            foreach (var e in entries)
+            {
+                string t = e.Text;
+                int i = t.IndexOf("You cast ", StringComparison.Ordinal);
+                if (i >= 0) return Between(t, i + 9, '!');
+                i = t.IndexOf($"{enemy.Name} casts ", StringComparison.Ordinal);
+                if (i >= 0) return Between(t, i + enemy.Name.Length + 7, '!');
+            }
+            return null;
+        }
+
         private static Spell? FindByName(IEnumerable<Spell>? spells, string name)
             => spells?.FirstOrDefault(s => !string.IsNullOrEmpty(name) &&
                                            (name.EndsWith(s.SpellName, StringComparison.OrdinalIgnoreCase)));

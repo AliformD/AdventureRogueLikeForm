@@ -374,8 +374,9 @@ public partial class CombatScreen : Screen
             HitKind? hit = HitSounds.FromLog(entries, _engine.Player, _engine.PlayerLoadout, _enemy);
             if (effects.Count > 0) PlayStepSound(effects[0], hit);
             int onHero = 0, onFoe = 0;
+            string? cast = HitSounds.CastName(entries, _enemy);
             foreach (var fx in effects)
-                Float(fx, hit, fx.OnPlayer ? onHero++ : onFoe++);
+                Float(fx, hit, fx.OnPlayer ? onHero++ : onFoe++, cast);
             SetBars(beat.Snapshot, animate: true);
             shown = _shown = beat.Snapshot;
 
@@ -578,8 +579,15 @@ public partial class CombatScreen : Screen
     private static string EscapeBb(string s) => s.Replace("[", "[lb]");
 
     /// <summary>A floating number over a card ("-41!", "+20", "Dodge") that rises and fades.</summary>
-    private void Float(BeatFx fx, HitKind? hit, int stack)
+    private void Float(BeatFx fx, HitKind? hit, int stack, string? cast)
     {
+        // The spell effect: one look per kind of damage (see SpellFx), flying from the attacker when it's a thrown spell.
+        if (fx.Kind is FxKind.Damage or FxKind.Heal && stack == 0)
+        {
+            var heroAt = _hero.IconCenter;
+            var foeAt = _foeArt.Center;
+            SpellFx.Play(this, hit, fx.Kind == FxKind.Heal, fx.Crit, fx.OnPlayer ? foeAt : heroAt, fx.OnPlayer ? heroAt : foeAt, cast);
+        }
         var card = fx.OnPlayer ? _hero : _foe;
         var color = fx.Kind switch { FxKind.Heal => Look.HpGreen, FxKind.Miss => Look.TextDim.Lightened(0.3f), _ => fx.Crit ? Look.WowYellow : DamageColor(hit) };
         var label = Look.Label(fx.Crit && fx.Kind == FxKind.Damage ? $"CRITICAL! {fx.Text}" : fx.Text, fx.Crit ? 46 : 36, color, title: true);
