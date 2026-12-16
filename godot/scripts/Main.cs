@@ -59,7 +59,7 @@ public partial class Main : Control
                 // to check the item icons and the hero screen.
                 Session.StartNewRun(0, arg["--test-hero=".Length..], "Tester", "test");
                 FillTestBag(Session.Run!.Player);
-                ShowScreen(new Screens.CharacterScreen(() => new Screens.HubScreen(), bag: true));
+                ShowScreen(new Screens.HeroScreen(() => new Screens.HubScreen()));
                 return true;
             }
             if (arg.StartsWith("--test-talents="))
@@ -171,8 +171,8 @@ public partial class Main : Control
                 Key.F1 => new Screens.HubScreen("Dev: town (F1)."),
                 Key.F2 => new Screens.CampScreen(heals: true, backToMap: false),
                 Key.F3 => new Screens.SpellBookScreen(() => new Screens.HubScreen()),
-                Key.F4 => new Screens.CharacterScreen(() => new Screens.HubScreen(), bag: true),
-                Key.F5 => new Screens.CharacterScreen(() => new Screens.HubScreen()),
+                Key.F4 => new Screens.HeroScreen(() => new Screens.HubScreen()),
+                Key.F5 => new Screens.HeroScreen(() => new Screens.HubScreen()),
                 _ => null,
             };
             if (jump != null) { ShowScreen(jump); GetViewport().SetInputAsHandled(); return; }
