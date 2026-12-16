@@ -21,6 +21,7 @@ public partial class CombatScreen : Screen
     private CombatEngine _engine = null!;
 
     private UnitCard _hero = null!, _foe = null!;
+    private EnemyPortrait _foeArt = null!;
     private Label _narration = null!, _turnOrder = null!;
     private RichTextLabel _log = null!;
     private readonly List<Button> _spellButtons = new();
@@ -69,8 +70,12 @@ public partial class CombatScreen : Screen
         stage.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         columns.AddChild(stage);
 
-        var foeRow = Look.Row(0, BoxContainer.AlignmentMode.End);
+        // Pokémon-style: the creature's picture stands next to its card.
+        var foeRow = Look.Row(20, BoxContainer.AlignmentMode.End);
+        _foeArt = new EnemyPortrait(300);
+        foeRow.AddChild(_foeArt);
         _foe = new UnitCard(enemyCard: true);
+        _foe.SizeFlagsVertical = SizeFlags.ShrinkCenter;
         foeRow.AddChild(_foe);
         stage.AddChild(foeRow);
 
@@ -161,8 +166,9 @@ public partial class CombatScreen : Screen
         // ── Start ──
         _hero.Show(player.Name, $"Level {player.Level} {player.ClassType}", Look.ClassIcon(player.ClassType), Look.ClassColor(player.ClassType), "", Colors.Transparent);
         var frame = EnemyFrame.For(_enemy);
-        _foe.Show(_enemy.Name, $"Level {_enemy.Level} {_enemy.Class}  ·  {frame.Family}", CombatColors.EnemyIcon(_enemy),
+        _foe.Show(_enemy.Name, $"Level {_enemy.Level} {_enemy.Class}  ·  {frame.Family}", _enemy.UsesScript ? "skull" : Look.ClassIcon(_enemy.Class),
             CombatColors.FromRgb(frame.Color), frame.TierLabel, CombatColors.FromRgb(frame.TierColor));
+        _foeArt.Show(_enemy, CombatColors.FromRgb(frame.Color));
         var snap = _engine.TakeSnapshot();
         SetBars(snap, animate: false);
 
@@ -321,8 +327,7 @@ public partial class CombatScreen : Screen
         }
 
         bool defense = request.Kind == ReactionKind.Defense;
-        var card = defense || request.Kind == ReactionKind.Heal ? _hero : _foe;
-        var center = card.IconCenter - GlobalPosition;
+        var center = (defense || request.Kind == ReactionKind.Heal ? _hero.IconCenter : _foeArt.Center) - GlobalPosition;
         var mode = Qte;
         var type = QteTiming.PickPrompt(request.Kind, mode, _qteRng);
         string action = request.Kind switch
@@ -587,7 +592,7 @@ public partial class CombatScreen : Screen
         t.TweenProperty(label, "position:y", label.Position.Y - 50, 0.9f).SetEase(Tween.EaseType.Out);
         t.TweenProperty(label, "modulate:a", 0f, 0.9f).SetDelay(0.35f);
         t.Chain().TweenCallback(Callable.From(label.QueueFree));
-        if (fx.Kind == FxKind.Damage) card.Hit(fx.Crit);
+        if (fx.Kind == FxKind.Damage) { card.Hit(fx.Crit); if (!fx.OnPlayer) _foeArt.Hit(fx.Crit); }
     }
 }
 
