@@ -33,6 +33,9 @@ namespace AdventureRogueLikeForm.Logic
         // Healing
         public int HealAmount { get; set; }
 
+        /// <summary>Combo points a finisher spends on this cast (0 for anything else).</summary>
+        public int ComboPointsSpent { get; set; }
+
         // Listeners can append log entries here
         public List<LogEntry> Log { get; } = new();
 

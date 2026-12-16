@@ -54,6 +54,9 @@ namespace AdventureRogueLikeForm.Logic.Listeners
                 + caster.MaxHp * (spell.AbsorbPercentMaxHp ?? 0) / 100
                 + caster.MaxMana * (spell.AbsorbPercentMaxMana ?? 0) / 100;
 
+            // Thorns: hurt the enemy when it hits you in melee
+            effect.ThornsDamage = (spell.ThornsDamage ?? 0) + (int)((spell.ThornsSpellPowerModifier ?? 0f) * caster.SpellPower);
+
             // Defer the first duration tick so the caster gets full effective turns
             effect.SkipNextTick = true;
 
@@ -77,6 +80,7 @@ namespace AdventureRogueLikeForm.Logic.Listeners
                 if (effect.CritModPercent != 0) parts.Add($"{effect.CritModPercent:+#;-#}% crit chance");
                 if (effect.DodgeModPercent != 0) parts.Add($"{effect.DodgeModPercent:+#;-#}% dodge");
                 if (effect.AbsorbRemaining > 0) parts.Add($"absorbs {effect.AbsorbRemaining} damage");
+                if (effect.ThornsDamage > 0) parts.Add($"melee attackers take {effect.ThornsDamage} Nature damage");
                 if (effect.DamageTakenModPercent < 0) parts.Add($"{effect.DamageTakenModPercent}% damage taken");
                 if (effect.DamageTakenModPercent > 0) parts.Add($"+{effect.DamageTakenModPercent}% damage taken");
                 string summary = parts.Count > 0 ? string.Join(", ", parts) : "effect";
