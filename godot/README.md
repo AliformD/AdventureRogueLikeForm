@@ -28,6 +28,9 @@ All the game rules (combat, spells, enemies, loot, the map, saves) come from the
 | Map (Dev Mode on) | F8: walk to the boss |
 | Outside fights (Dev Mode on) | F1 town, F2 camp (heals), F3 spell book, F4 inventory, F5 character sheet |
 
+**Test a fight quickly:** start Godot with `-- --test-fight=Mage:Yeti` (class, then creature) to jump straight into
+a fight against that creature. It uses no save slot.
+
 ## What's in this build (Phase 5)
 
 New game in a save slot, Create Hero (with seed box), Town, the branching map, fights (fast rounds, speed setting,

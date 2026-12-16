@@ -18,7 +18,7 @@ public static class ListRows
     /// <summary>One row. Returns the row's inner HBox to add cells to.</summary>
     public static HBoxContainer Row(VBoxContainer list, string tooltip = "")
     {
-        var panel = new PanelContainer { TooltipText = tooltip, MouseFilter = Control.MouseFilterEnum.Pass };
+        var panel = new PanelContainer { TooltipText = Look.WrapTip(tooltip), MouseFilter = Control.MouseFilterEnum.Pass };
         panel.AddThemeStyleboxOverride("panel", Look.Box(Look.Panel2.Darkened(0.25f), Look.Border.Darkened(0.4f), 1, 4, 8));
         var row = Look.Row(12);
         row.MouseFilter = Control.MouseFilterEnum.Pass;

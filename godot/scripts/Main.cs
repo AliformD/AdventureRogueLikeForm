@@ -29,7 +29,30 @@ public partial class Main : Control
         GD.Print($"[Main] Data from {GamePaths.DataDir}, saves in {GamePaths.SaveDir}. {Session.AllSpells.Count} spells loaded.");
 
         AddChild(new GameAudio());
-        ShowScreen(new StartScreen());
+        if (!TryStartTestFight()) ShowScreen(new StartScreen());
+    }
+
+    /// <summary>
+    /// For testing art and effects: start Godot with <c>-- --test-fight=Mage:Yeti</c> (class:creature) to jump
+    /// straight into a fight against that creature, without touching any save slot.
+    /// </summary>
+    private bool TryStartTestFight()
+    {
+        foreach (var arg in OS.GetCmdlineUserArgs())
+        {
+            if (!arg.StartsWith("--test-fight=")) continue;
+            var parts = arg["--test-fight=".Length..].Split(':');
+            Session.StartNewRun(0, parts[0], "Tester", "test");
+            var enemy = EnemyGenerator.GenerateEnemy(Math.Max(1, Session.Run!.Player.Level), Session.Run.Player);
+            if (parts.Length > 1 && parts[1].Length > 0)
+            {
+                enemy.Name = enemy.Name.Replace(enemy.Type, parts[1]);
+                enemy.Type = parts[1];
+            }
+            ShowScreen(new CombatScreen(enemy, isElite: false, isBoss: false));
+            return true;
+        }
+        return false;
     }
 
     /// <summary>

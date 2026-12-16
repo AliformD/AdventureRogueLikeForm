@@ -33,6 +33,10 @@ public partial class CombatScreen : Screen
     private List<ConsumableItem> _itemChoices = new();
     private bool _busy;
     private readonly StringBuilder _plainLog = new();
+    private PanelContainer _spellInfo = null!;
+    private Label _spellInfoText = null!;
+    private readonly string[] _spellTips = new string[6];
+    private readonly Dictionary<Button, string> _buttonTips = new();
 
     public CombatScreen(Enemy enemy, bool isElite, bool isBoss)
     {
@@ -92,6 +96,10 @@ public partial class CombatScreen : Screen
             int slot = i;
             var b = Look.Button("", () => Act(PlayerAction.Cast(slot)), 330, 74, 19);
             b.ClipText = true;
+            // Spell details show in a small box over the combat log (see ShowSpellInfo), not as a tooltip by the
+            // mouse: a tooltip there sat right on top of the hero's quick-time ring.
+            b.MouseEntered += () => ShowSpellInfo(slot);
+            b.MouseExited += HideSpellInfo;
             _spellButtons.Add(b);
             grid.AddChild(b);
         }
@@ -113,6 +121,7 @@ public partial class CombatScreen : Screen
         // Keys drive the fight (1-6, W, I, F, Space to speed up), so buttons never take keyboard focus:
         // otherwise holding Space would "press" the last clicked spell again.
         foreach (var b in _spellButtons.Append(_wait).Append(_item).Append(_flee).Append(_speed).Append(_qteButton)) b.FocusMode = FocusModeEnum.None;
+        foreach (var b in new[] { _wait, _speed, _qteButton }) { b.TooltipText = Look.WrapTip(b.TooltipText); _buttonTips[b] = b.TooltipText; }
         moves.AddChild(actions);
         stage.AddChild(movesPanel);
 
@@ -124,6 +133,21 @@ public partial class CombatScreen : Screen
         _log = new RichTextLabel { BbcodeEnabled = true, ScrollFollowing = true, SizeFlagsVertical = SizeFlags.ExpandFill, SelectionEnabled = true };
         logBox.AddChild(_log);
         columns.AddChild(logPanel);
+
+        _spellInfo = new PanelContainer { Visible = false, MouseFilter = MouseFilterEnum.Ignore, ZIndex = 15 };
+        var infoStyle = Look.Box(Look.Bg, Look.Gold, 2, 6, 14);
+        infoStyle.ShadowColor = new Color(0, 0, 0, 0.7f);
+        infoStyle.ShadowSize = 10;
+        _spellInfo.AddThemeStyleboxOverride("panel", infoStyle);
+        _spellInfo.SetAnchorsPreset(LayoutPreset.BottomRight);
+        _spellInfo.GrowHorizontal = GrowDirection.Begin;
+        _spellInfo.GrowVertical = GrowDirection.Begin;
+        _spellInfo.OffsetLeft = _spellInfo.OffsetRight = -46;
+        _spellInfo.OffsetTop = _spellInfo.OffsetBottom = -46;
+        _spellInfoText = Look.Label("", 17, Look.Text, wrap: true);
+        _spellInfoText.CustomMinimumSize = new Vector2(452, 0);
+        _spellInfo.AddChild(_spellInfoText);
+        AddChild(_spellInfo);
 
         _itemMenu = new PopupMenu();
         _itemMenu.IndexPressed += i => { if (i < _itemChoices.Count) Act(PlayerAction.UseItem(_itemChoices[(int)i])); };
@@ -230,6 +254,7 @@ public partial class CombatScreen : Screen
     {
         if (_busy || !_engine.CombatActive) return;
         _busy = true;
+        HideSpellInfo();
         RefreshControls();
 
         _shown = _engine.TakeSnapshot();
@@ -496,10 +521,12 @@ public partial class CombatScreen : Screen
         var p = _engine.Player;
         bool canAct = !_busy && _engine.CombatActive;
         _qteButton.Disabled = _busy;
+        // No tooltips while a round plays: they would pop up over the quick-time rings.
+        foreach (var (button, tip) in _buttonTips) button.TooltipText = _busy ? "" : tip;
         for (int i = 0; i < _spellButtons.Count; i++)
         {
             var b = _spellButtons[i];
-            if (i >= _engine.PlayerLoadout.Count) { b.Text = $"{i + 1}  (empty)"; b.Disabled = true; b.TooltipText = ""; continue; }
+            if (i >= _engine.PlayerLoadout.Count) { b.Text = $"{i + 1}  (empty)"; b.Disabled = true; _spellTips[i] = ""; continue; }
             var spell = _engine.PlayerLoadout[i];
             int cd = i < _engine.SpellCooldowns.Length ? _engine.SpellCooldowns[i] : 0;
             bool afford = p.Mana >= spell.ResourceCost;
@@ -509,12 +536,26 @@ public partial class CombatScreen : Screen
             string state = cd > 0 ? $"  ·  {cd} round{(cd == 1 ? "" : "s")}" : ccBlock != null ? "  ·  blocked" : !afford ? "  ·  not enough" : "";
             b.Text = $"{i + 1}  {spell.SpellName}\n{cost}{state}";
             b.Disabled = !canAct || cd > 0 || !afford || !conditions || ccBlock != null;
-            b.TooltipText = (ccBlock != null ? ccBlock + "\n\n" : "") + CombatInfo.DescribeSpell(spell, p.ResourceName);
+            _spellTips[i] = (ccBlock != null ? ccBlock + "\n\n" : "") + CombatInfo.DescribeSpell(spell, p.ResourceName);
         }
         _wait.Disabled = _item.Disabled = _flee.Disabled = !canAct;
         _turnOrder.Text = _engine.CombatActive ? CombatInfo.DescribeTurnOrder(_engine) : "";
         RefreshAuras();
+        // The mouse may still rest on a spell when the round ends: show its details again.
+        int hovered = _spellButtons.FindIndex(b => b.IsHovered());
+        if (canAct && hovered >= 0) ShowSpellInfo(hovered);
     }
+
+    /// <summary>Shows a spell's details in the box over the bottom of the combat log, far from both QTE rings.</summary>
+    private void ShowSpellInfo(int slot)
+    {
+        if (_busy || (_ring?.Active ?? false) || slot >= _spellTips.Length || string.IsNullOrEmpty(_spellTips[slot])) return;
+        _spellInfoText.Text = _spellTips[slot];
+        _spellInfo.ResetSize();
+        _spellInfo.Visible = true;
+    }
+
+    private void HideSpellInfo() => _spellInfo.Visible = false;
 
     private void FlushLog(List<LogEntry> entries)
     {
@@ -628,7 +669,7 @@ public partial class UnitCard : PanelContainer
         var shown = AuraInfo.Order(effects.Where(e => !CombatInfo.IsHidden(e))).ToList();
         _auras.Text = shown.Count == 0 ? "" : string.Join("   ", shown.Select(e =>
             $"{(e.IsBuff ? "▲" : "▼")} {e.Name}{(e.StackCount > 1 ? $" x{e.StackCount}" : "")} ({e.TurnsLeft})"));
-        _auras.TooltipText = string.Join("\n", shown.Select(CombatInfo.ExplainEffect));
+        _auras.TooltipText = Look.WrapTip(string.Join("\n", shown.Select(CombatInfo.ExplainEffect)));
         _auras.MouseFilter = MouseFilterEnum.Pass;
     }
 
