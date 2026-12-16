@@ -45,28 +45,10 @@
           ]
         },
         {
-          "id": "dru_improved_nature_s_grasp",
-          "name": "Improved Nature's Grasp",
-          "row": 2,
-          "column": 0,
-          "maxRank": 2,
-          "requires": "dru_nature_s_grasp",
-          "tags": [
-            "Mod"
-          ],
-          "description": "Nature's Grasp roots 1 more round per rank.",
-          "effects": [
-            {
-              "type": "Custom",
-              "what": "Nature's Grasp roots longer"
-            }
-          ]
-        },
-        {
           "id": "dru_improved_entangling_roots",
           "name": "Improved Entangling Roots",
           "row": 2,
-          "column": 1,
+          "column": 0,
           "maxRank": 3,
           "tags": [
             "Mod"
@@ -89,6 +71,24 @@
               "field": "CcDuration",
               "value": 1,
               "minRank": 3
+            }
+          ]
+        },
+        {
+          "id": "dru_improved_nature_s_grasp",
+          "name": "Improved Nature's Grasp",
+          "row": 2,
+          "column": 1,
+          "maxRank": 2,
+          "requires": "dru_nature_s_grasp",
+          "tags": [
+            "Mod"
+          ],
+          "description": "Nature's Grasp roots 1 more round per rank.",
+          "effects": [
+            {
+              "type": "Custom",
+              "what": "Nature's Grasp roots longer"
             }
           ]
         },
