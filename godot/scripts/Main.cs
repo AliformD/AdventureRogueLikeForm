@@ -77,10 +77,10 @@ public partial class Main : Control
             var parts = arg["--test-fight=".Length..].Split(':');
             Session.StartNewRun(0, parts[0], "Tester", "test");
             // Optional: a level and a comma list of spells, e.g. --test-fight=Druid:Wolf:20:Maul,Claw,Wrath
-            if (parts.Length > 2 && int.TryParse(parts[2], out int level))
+            if (parts.Length > 2 && int.TryParse(parts[2], out int fightLevel))
             {
                 var hero = Session.Run!.Player;
-                while (hero.Level < level) hero.LevelUp();
+                while (hero.Level < fightLevel) hero.LevelUp();
                 hero.Hp = hero.MaxHp;
                 if (hero.ResourceType != ResourceType.Anger) hero.Mana = hero.MaxMana;
                 if (parts.Length > 3)
