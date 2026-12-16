@@ -26,6 +26,7 @@ public partial class CombatScreen : Screen
     private readonly List<Button> _spellButtons = new();
     private Button _wait = null!, _item = null!, _flee = null!, _speed = null!, _qteButton = null!;
     private readonly QteBridge _qte = new();
+    private readonly System.Random _qteRng = new();   // which prompt type to show; not the fight's dice
     private QteRing _ring = null!;
     private CombatSnapshot _shown = null!;
     private int _played;
@@ -114,9 +115,10 @@ public partial class CombatScreen : Screen
         _speed.TooltipText = "How fast rounds play back (S). Hold Space to go faster for one round; click to skip a step.";
         actions.AddChild(_speed);
         _qteButton = Look.Button(QteText(), CycleQte, 230, 54, 15);
-        _qteButton.TooltipText = "Quick-time presses (Q). When a ring closes on a target, press Space or click.\n"
+        _qteButton.TooltipText = "Quick-time presses (Q). Ring: press Space as it closes. Hold: hold Space, let go on the gold mark. "
+            + "Combo: press the arrows shown (arrow keys or WASD). Dodge: press the arrow the moment it flashes.\n"
             + "Perfect = more damage or healing, or less damage taken. Missing never hurts.\n"
-            + "Assist = wider timing, Hard = tighter timing, Off = no presses.";
+            + "Assist = wider timing and only Ring and Hold, Hard = tighter timing, Off = no presses.";
         actions.AddChild(_qteButton);
         // Keys drive the fight (1-6, W, I, F, Space to speed up), so buttons never take keyboard focus:
         // otherwise holding Space would "press" the last clicked spell again.
@@ -321,29 +323,28 @@ public partial class CombatScreen : Screen
         bool defense = request.Kind == ReactionKind.Defense;
         var card = defense || request.Kind == ReactionKind.Heal ? _hero : _foe;
         var center = card.IconCenter - GlobalPosition;
-        string prompt = request.Kind switch
+        var mode = Qte;
+        var type = QteTiming.PickPrompt(request.Kind, mode, _qteRng);
+        string action = request.Kind switch
         {
-            ReactionKind.Defense when request.IsBigHit => $"BRACE!  {ReactionRules.DefenseName(_engine.Player.ClassType)} with Space",
-            ReactionKind.Defense => $"{ReactionRules.DefenseName(_engine.Player.ClassType)}!  Press Space",
-            ReactionKind.Heal => "Heal!  Press Space",
-            _ => "Strike!  Press Space",
+            ReactionKind.Defense when request.IsBigHit => $"BRACE!  {ReactionRules.DefenseName(_engine.Player.ClassType)}!",
+            ReactionKind.Defense => $"{ReactionRules.DefenseName(_engine.Player.ClassType)}!",
+            ReactionKind.Heal => "Heal!",
+            _ => "Strike!",
         };
         var color = defense ? (request.IsBigHit ? Look.RedLight : Look.Rgb(130, 200, 255)) : request.Kind == ReactionKind.Heal ? Look.HpGreen : Look.GoldLight;
         var audio = Platform.GameAudio.Instance;
         audio?.Play(SoundRole.TooltipHover);   // wind-up cue
 
-        var mode = Qte;
-        double? offset = await _ring.Run(center, prompt, color,
-            QteTiming.RingSeconds(request.Kind, request.IsBigHit), QteTiming.LateLimit(mode, request.IsBigHit));
+        var result = await _ring.Run(type, request.Kind, request.IsBigHit, mode, center, action, color);
         if (!IsInstanceValid(this)) return ReactionResult.None;
-        var result = QteTiming.Judge(offset, mode, request.IsBigHit);
         audio?.Play(result switch
         {
             ReactionResult.Perfect => SoundRole.ConditionalSpellReady,   // chime
             ReactionResult.Good => SoundRole.ButtonHover,
             _ => SoundRole.SpellButtonUnavailable,                        // thud
         });
-        await _ring.ShowResult(result, offset);
+        await _ring.ShowResult(result);
         return result;
     }
 
@@ -440,18 +441,12 @@ public partial class CombatScreen : Screen
 
     public override void _Input(InputEvent e)
     {
-        // The QTE press: Space or a left click while a ring is showing.
-        if (_ring != null && _ring.Active)
+        // Quick-time input (Space, a click, arrow keys or WASD) goes to the prompt while one is showing.
+        if (_ring != null && _ring.Active && _ring.HandleInput(e))
         {
-            bool space = e is InputEventKey { Pressed: true, Echo: false, Keycode: Key.Space };
-            bool click = e is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left };
-            if (space || click)
-            {
-                _ring.Press();
-                if (click) _pressDuringRound = true;
-                GetViewport().SetInputAsHandled();
-                return;
-            }
+            if (e is InputEventMouseButton) _pressDuringRound = true;
+            GetViewport().SetInputAsHandled();
+            return;
         }
         // A left click anywhere while a round plays skips the rest of the current beat.
         // Buttons act when the mouse is let go, so both the press and the release are swallowed here:

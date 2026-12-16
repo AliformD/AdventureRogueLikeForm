@@ -118,6 +118,12 @@ namespace AdventureRogueLikeForm.Logic
         }
     }
 
+    /// <summary>
+    /// The kinds of quick-time prompt. Ring: press as the ring closes. Hold: hold Space and let go on the mark.
+    /// Combo: type the arrow keys shown. Dodge: press the arrow that flashes, fast.
+    /// </summary>
+    public enum QtePrompt { Ring, Hold, Combo, Dodge }
+
     /// <summary>The QTE setting. Off = no presses and no bonus (numbers exactly as before QTEs).</summary>
     public enum QteMode { Off, Assist, Normal, Hard }
 
@@ -156,6 +162,90 @@ namespace AdventureRogueLikeForm.Logic
 
         /// <summary>After the close, how long the ring waits for a late press before it counts as a Miss.</summary>
         public static double LateLimit(QteMode mode, bool bigHit) => Windows(mode, bigHit).good;
+
+        // ── Other prompt types (all judged against the same Perfect / Good windows, so no type is a free win) ──
+
+        /// <summary>Hold-and-release: how long the bar takes to fill from empty to full.</summary>
+        public const double HoldFillSeconds = 1.25;
+
+        /// <summary>Where the gold mark sits on the hold bar (0..1). Random per prompt so it can't be learned by rhythm.</summary>
+        public static double HoldTarget(System.Random rng) => 0.62 + rng.NextDouble() * 0.23;
+
+        /// <summary>
+        /// Judges a hold-and-release. release = how full the bar was when let go (0..1), null = never held.
+        /// The distance from the mark is turned back into seconds so it uses the normal timing windows.
+        /// </summary>
+        public static ReactionResult JudgeHold(double? release, double target, QteMode mode, bool bigHit)
+        {
+            if (mode == QteMode.Off) return ReactionResult.None;
+            if (release == null) return ReactionResult.Miss;
+            return Judge((release.Value - target) * HoldFillSeconds, mode, bigHit);
+        }
+
+        /// <summary>Combo: how many arrow keys to press, and how long you get for all of them.</summary>
+        public static int ComboLength(QteMode mode) => mode == QteMode.Hard ? 4 : 3;
+        public static double ComboSeconds(QteMode mode) => mode switch
+        {
+            QteMode.Assist => 3.0,
+            QteMode.Hard => 1.7,
+            _ => 2.2,
+        };
+
+        /// <summary>
+        /// Judges a combo. A wrong key or running out of time is a Miss. Finishing with at least
+        /// 40% of the time left is Perfect, otherwise Good.
+        /// </summary>
+        public static ReactionResult JudgeCombo(bool allCorrect, double secondsUsed, QteMode mode)
+        {
+            if (mode == QteMode.Off) return ReactionResult.None;
+            double limit = ComboSeconds(mode);
+            if (!allCorrect || secondsUsed > limit) return ReactionResult.Miss;
+            return secondsUsed <= limit * 0.6 ? ReactionResult.Perfect : ReactionResult.Good;
+        }
+
+        /// <summary>Dodge: how long the arrow can take to flash up after the warning (min, max seconds).</summary>
+        public static (double min, double max) DodgeDelay(bool bigHit) => bigHit ? (0.6, 1.1) : (0.4, 0.9);
+
+        /// <summary>Dodge: how fast (seconds after the arrow flashes) still counts as Perfect / Good.</summary>
+        public static (double perfect, double good) DodgeReaction(QteMode mode, bool bigHit)
+        {
+            var (p, g) = mode switch
+            {
+                QteMode.Assist => (0.60, 1.00),
+                QteMode.Hard => (0.36, 0.60),
+                _ => (0.46, 0.78),
+            };
+            return bigHit ? (p * 1.2, g * 1.2) : (p, g);
+        }
+
+        /// <summary>
+        /// Judges a dodge. reaction = seconds from the arrow flashing to the press; null = no press
+        /// (or a press before the flash). A wrong arrow is a Miss.
+        /// </summary>
+        public static ReactionResult JudgeDodge(double? reaction, bool correctKey, QteMode mode, bool bigHit)
+        {
+            if (mode == QteMode.Off) return ReactionResult.None;
+            if (reaction == null || !correctKey || reaction < 0) return ReactionResult.Miss;
+            var (perfect, good) = DodgeReaction(mode, bigHit);
+            return reaction <= perfect ? ReactionResult.Perfect : reaction <= good ? ReactionResult.Good : ReactionResult.Miss;
+        }
+
+        /// <summary>
+        /// Which kind of prompt to show, so fights don't feel like the same ring every time.
+        /// Attacks: ring, hold or combo. Heals: ring or hold. Defense: ring or dodge.
+        /// Assist keeps to the ring and the hold (one button, mouse friendly).
+        /// </summary>
+        public static QtePrompt PickPrompt(ReactionKind kind, QteMode mode, System.Random rng)
+        {
+            double roll = rng.NextDouble();
+            if (mode == QteMode.Assist) return roll < 0.5 ? QtePrompt.Ring : QtePrompt.Hold;
+            return kind switch
+            {
+                ReactionKind.Attack => roll < 0.4 ? QtePrompt.Ring : roll < 0.7 ? QtePrompt.Hold : QtePrompt.Combo,
+                ReactionKind.Heal => roll < 0.5 ? QtePrompt.Ring : QtePrompt.Hold,
+                _ => roll < 0.5 ? QtePrompt.Ring : QtePrompt.Dodge,
+            };
+        }
 
         /// <summary>The next setting when the player taps the QTE button: Normal → Hard → Off → Assist → Normal.</summary>
         public static QteMode Next(QteMode mode) => mode switch
