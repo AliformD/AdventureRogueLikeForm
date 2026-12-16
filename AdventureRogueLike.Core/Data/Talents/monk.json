@@ -1,0 +1,869 @@
+{
+  "class": "Monk",
+  "trees": [
+    {
+      "id": "mon_windwalker",
+      "name": "Windwalker",
+      "description": "Chi, combos, burst.",
+      "talents": [
+        {
+          "id": "mon_swift_palms",
+          "name": "Swift Palms",
+          "row": 1,
+          "column": 0,
+          "maxRank": 5,
+          "tags": [
+            "Mod"
+          ],
+          "description": "Tiger Palm +10% damage (2% per rank)",
+          "effects": [
+            {
+              "type": "SpellMod",
+              "spells": [
+                "Tiger Palm"
+              ],
+              "field": "DamagePct",
+              "value": "r*2"
+            }
+          ]
+        },
+        {
+          "id": "mon_ferocity_of_xuen",
+          "name": "Ferocity of Xuen",
+          "row": 1,
+          "column": 1,
+          "maxRank": 5,
+          "tags": [
+            "Stat"
+          ],
+          "description": "+5% Crit (1% per rank)",
+          "effects": [
+            {
+              "type": "Chance",
+              "stat": "Crit",
+              "value": "r*1"
+            }
+          ]
+        },
+        {
+          "id": "mon_deep_breath",
+          "name": "Deep Breath",
+          "row": 2,
+          "column": 0,
+          "maxRank": 3,
+          "tags": [
+            "Mod"
+          ],
+          "description": "Blackout Kick Chi chance +15% (5% per rank)",
+          "effects": [
+            {
+              "type": "Custom",
+              "what": "Blackout Kick Chi chance"
+            }
+          ]
+        },
+        {
+          "id": "mon_power_strikes",
+          "name": "Power Strikes",
+          "row": 2,
+          "column": 1,
+          "maxRank": 3,
+          "tags": [
+            "Proc"
+          ],
+          "description": "Tiger Palm has 15% chance (5% per rank) to give an extra Chi.",
+          "effects": [
+            {
+              "type": "Custom",
+              "what": "Tiger Palm extra Chi"
+            }
+          ]
+        },
+        {
+          "id": "mon_chi_well",
+          "name": "Chi Well",
+          "row": 2,
+          "column": 2,
+          "maxRank": 2,
+          "tags": [
+            "Rule"
+          ],
+          "description": "Max Chi +1 (needs 2 ranks), Chi lasts 1 more round (1st rank)",
+          "effects": [
+            {
+              "type": "Custom",
+              "what": "Max Chi +1"
+            }
+          ]
+        },
+        {
+          "id": "mon_hit_combo",
+          "name": "Hit Combo",
+          "row": 3,
+          "column": 0,
+          "maxRank": 3,
+          "tags": [
+            "Rule"
+          ],
+          "description": "Using a different move than last round gives a stack of +1% damage per rank (max 5 stacks). Repeating a move clears it.",
+          "effects": [
+            {
+              "type": "Rule",
+              "rule": "HitCombo",
+              "maxStacks": 5,
+              "value": "r*1"
+            }
+          ]
+        },
+        {
+          "id": "mon_rising_power",
+          "name": "Rising Power",
+          "row": 3,
+          "column": 1,
+          "maxRank": 2,
+          "tags": [
+            "Mod"
+          ],
+          "description": "Rising Sun Kick costs 1 less Chi at 2 ranks; at 1 rank +15% damage.",
+          "effects": [
+            {
+              "type": "SpellMod",
+              "spells": [
+                "Rising Sun Kick"
+              ],
+              "field": "DamagePct",
+              "value": [
+                15,
+                15
+              ]
+            }
+          ]
+        },
+        {
+          "id": "mon_combo_breaker_mastery",
+          "name": "Combo Breaker Mastery",
+          "row": 4,
+          "column": 0,
+          "maxRank": 3,
+          "tags": [
+            "Mod"
+          ],
+          "description": "Combo Breaker procs 30% more often (10% per rank)",
+          "effects": [
+            {
+              "type": "Custom",
+              "what": "Combo Breaker procs more often"
+            }
+          ]
+        },
+        {
+          "id": "mon_tiger_tail",
+          "name": "Tiger Tail",
+          "row": 4,
+          "column": 1,
+          "maxRank": 3,
+          "tags": [
+            "Mod"
+          ],
+          "description": "Leg Sweep lasts 1 more round, and the target takes +9% damage (3% per rank)",
+          "effects": [
+            {
+              "type": "SpellMod",
+              "spells": [
+                "Leg Sweep"
+              ],
+              "field": "CcDuration",
+              "value": 1
+            }
+          ]
+        },
+        {
+          "id": "mon_storm_earth_and_fire",
+          "name": "Storm, Earth and Fire",
+          "row": 5,
+          "column": 0,
+          "maxRank": 1,
+          "tags": [
+            "Spell"
+          ],
+          "description": "New spell: for 3 rounds your attacks are copied at 35% power. 12-round cooldown.",
+          "effects": [
+            {
+              "type": "GrantSpell",
+              "spell": "Storm, Earth and Fire"
+            }
+          ]
+        },
+        {
+          "id": "mon_flowing_fists",
+          "name": "Flowing Fists",
+          "row": 5,
+          "column": 1,
+          "maxRank": 2,
+          "tags": [
+            "QTE"
+          ],
+          "description": "Perfect press on Rising Sun Kick refunds 1 Chi (fallback 15/30%)",
+          "effects": [
+            {
+              "type": "Custom",
+              "what": "Perfect press on Rising Sun Kick refunds Chi"
+            }
+          ]
+        },
+        {
+          "id": "mon_whirling_focus",
+          "name": "Whirling Focus",
+          "row": 6,
+          "column": 0,
+          "maxRank": 5,
+          "tags": [
+            "Mod"
+          ],
+          "description": "Whirling Dragon Kick +20% damage (4% per rank) and 1 round shorter cooldown at 5 ranks.",
+          "effects": [
+            {
+              "type": "SpellMod",
+              "spells": [
+                "Whirling Dragon Kick"
+              ],
+              "field": "DamagePct",
+              "value": "r*4"
+            },
+            {
+              "type": "SpellMod",
+              "spells": [
+                "Whirling Dragon Kick"
+              ],
+              "field": "Cooldown",
+              "value": -1,
+              "minRank": 5
+            }
+          ]
+        },
+        {
+          "id": "mon_touch_of_death",
+          "name": "Touch of Death",
+          "row": 6,
+          "column": 1,
+          "maxRank": 1,
+          "relic": true,
+          "tags": [
+            "Spell"
+          ],
+          "description": "New spell: kills a non-boss enemy under 15% HP. Once per fight.",
+          "effects": [
+            {
+              "type": "GrantSpell",
+              "spell": "Touch of Death"
+            }
+          ]
+        },
+        {
+          "id": "mon_fists_of_fury",
+          "name": "Fists of Fury",
+          "row": 7,
+          "column": 0,
+          "maxRank": 1,
+          "tags": [
+            "Spell"
+          ],
+          "description": "New spell: 3 hits in one action, stuns 1 round. Costs 3 Chi.",
+          "effects": [
+            {
+              "type": "GrantSpell",
+              "spell": "Fists of Fury"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "mon_mistweaver",
+      "name": "Mistweaver",
+      "description": "Heals, mists, sustain.",
+      "talents": [
+        {
+          "id": "mon_inner_calm",
+          "name": "Inner Calm",
+          "row": 1,
+          "column": 0,
+          "maxRank": 5,
+          "tags": [
+            "Stat"
+          ],
+          "description": "+10% Spirit (2% per rank)",
+          "effects": [
+            {
+              "type": "Stat",
+              "stat": "SpiritPct",
+              "value": "r*2"
+            }
+          ]
+        },
+        {
+          "id": "mon_mana_mastery",
+          "name": "Mana Mastery",
+          "row": 1,
+          "column": 1,
+          "maxRank": 5,
+          "tags": [
+            "Stat"
+          ],
+          "description": "+10% max Mana (2% per rank)",
+          "effects": [
+            {
+              "type": "Stat",
+              "stat": "MaxManaPct",
+              "value": "r*2"
+            }
+          ]
+        },
+        {
+          "id": "mon_mist_wrap",
+          "name": "Mist Wrap",
+          "row": 1,
+          "column": 2,
+          "maxRank": 3,
+          "tags": [
+            "Mod"
+          ],
+          "description": "Soothing Mist lasts 1 more round, heals +15% (5% per rank)",
+          "effects": [
+            {
+              "type": "SpellMod",
+              "spells": [
+                "Soothing Mist"
+              ],
+              "field": "Duration",
+              "value": 1
+            },
+            {
+              "type": "SpellMod",
+              "spells": [
+                "Soothing Mist"
+              ],
+              "field": "HealPct",
+              "value": "r*5"
+            }
+          ]
+        },
+        {
+          "id": "mon_teachings_of_the_monastery",
+          "name": "Teachings of the Monastery",
+          "row": 2,
+          "column": 0,
+          "maxRank": 3,
+          "tags": [
+            "Proc"
+          ],
+          "description": "Tiger Palm heals you for 15% of its damage (5% per rank)",
+          "effects": [
+            {
+              "type": "Proc",
+              "trigger": "OnHit",
+              "action": "HealPctOfDamage",
+              "chance": 100,
+              "spells": [
+                "Tiger Palm"
+              ],
+              "value": "r*5"
+            }
+          ]
+        },
+        {
+          "id": "mon_serenity_of_mind",
+          "name": "Serenity of Mind",
+          "row": 2,
+          "column": 1,
+          "maxRank": 3,
+          "tags": [
+            "Stat"
+          ],
+          "description": "+3% crit on heals (1% per rank)",
+          "effects": [
+            {
+              "type": "Chance",
+              "stat": "HealCrit",
+              "value": "r*1"
+            }
+          ]
+        },
+        {
+          "id": "mon_lifecycles",
+          "name": "Lifecycles",
+          "row": 2,
+          "column": 2,
+          "maxRank": 2,
+          "tags": [
+            "Mod"
+          ],
+          "description": "After Vivify, next Soothing Mist costs 50% less (25% per rank)",
+          "effects": [
+            {
+              "type": "Custom",
+              "what": "Vivify makes the next Soothing Mist cheaper"
+            }
+          ]
+        },
+        {
+          "id": "mon_mana_tea",
+          "name": "Mana Tea",
+          "row": 3,
+          "column": 0,
+          "maxRank": 1,
+          "tags": [
+            "Spell"
+          ],
+          "description": "New spell: restore 25% mana / 40 Energy. 8-round cooldown.",
+          "effects": [
+            {
+              "type": "GrantSpell",
+              "spell": "Mana Tea"
+            }
+          ]
+        },
+        {
+          "id": "mon_uplift",
+          "name": "Uplift",
+          "row": 3,
+          "column": 1,
+          "maxRank": 3,
+          "tags": [
+            "Mod"
+          ],
+          "description": "Vivify heals +15% (5% per rank)",
+          "effects": [
+            {
+              "type": "SpellMod",
+              "spells": [
+                "Vivify"
+              ],
+              "field": "HealPct",
+              "value": "r*5"
+            }
+          ]
+        },
+        {
+          "id": "mon_thunder_focus_tea",
+          "name": "Thunder Focus Tea",
+          "row": 4,
+          "column": 0,
+          "maxRank": 1,
+          "tags": [
+            "Spell"
+          ],
+          "description": "New spell: your next heal is doubled. 6-round cooldown.",
+          "effects": [
+            {
+              "type": "GrantSpell",
+              "spell": "Thunder Focus Tea"
+            }
+          ]
+        },
+        {
+          "id": "mon_jade_serpent",
+          "name": "Jade Serpent",
+          "row": 4,
+          "column": 1,
+          "maxRank": 5,
+          "tags": [
+            "Stat"
+          ],
+          "description": "+10% healing done (2% per rank)",
+          "effects": [
+            {
+              "type": "Healing",
+              "value": "r*2"
+            }
+          ]
+        },
+        {
+          "id": "mon_life_cocoon",
+          "name": "Life Cocoon",
+          "row": 5,
+          "column": 0,
+          "maxRank": 1,
+          "tags": [
+            "Spell"
+          ],
+          "description": "New spell: absorb shield 30% max HP for 3 rounds. Once per fight.",
+          "effects": [
+            {
+              "type": "GrantSpell",
+              "spell": "Life Cocoon"
+            }
+          ]
+        },
+        {
+          "id": "mon_mist_timing",
+          "name": "Mist Timing",
+          "row": 5,
+          "column": 1,
+          "maxRank": 2,
+          "tags": [
+            "QTE"
+          ],
+          "description": "Perfect press on Vivify also cleanses one debuff (fallback 15/30%)",
+          "effects": [
+            {
+              "type": "QteBonus",
+              "spells": [
+                "Vivify"
+              ],
+              "action": "Cleanse",
+              "fallback": [
+                15,
+                30
+              ]
+            }
+          ]
+        },
+        {
+          "id": "mon_green_chi_mastery",
+          "name": "Green Chi Mastery",
+          "row": 6,
+          "column": 0,
+          "maxRank": 3,
+          "tags": [
+            "Mod"
+          ],
+          "description": "Green Chi Tea also gives +1 Chi (needs 3) and +6% healing (2% per rank)",
+          "effects": [
+            {
+              "type": "SpellMod",
+              "spells": [
+                "Green Chi Tea"
+              ],
+              "field": "HealPct",
+              "value": "r*2"
+            }
+          ]
+        },
+        {
+          "id": "mon_ancient_teachings",
+          "name": "Ancient Teachings",
+          "row": 6,
+          "column": 1,
+          "maxRank": 2,
+          "relic": true,
+          "tags": [
+            "Proc"
+          ],
+          "description": "30% of your damage dealt heals you (15% per rank)",
+          "effects": [
+            {
+              "type": "Proc",
+              "trigger": "OnHit",
+              "action": "HealPctOfDamage",
+              "chance": 100,
+              "value": "r*15"
+            }
+          ]
+        },
+        {
+          "id": "mon_revival",
+          "name": "Revival",
+          "row": 7,
+          "column": 0,
+          "maxRank": 1,
+          "tags": [
+            "Spell"
+          ],
+          "description": "New spell: heal 50% max HP and remove all debuffs. Once per fight.",
+          "effects": [
+            {
+              "type": "GrantSpell",
+              "spell": "Revival"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "mon_brewmaster",
+      "name": "Brewmaster",
+      "description": "Stagger, dodge, iron body.",
+      "talents": [
+        {
+          "id": "mon_iron_body",
+          "name": "Iron Body",
+          "row": 1,
+          "column": 0,
+          "maxRank": 5,
+          "tags": [
+            "Stat"
+          ],
+          "description": "+10% max HP (2% per rank)",
+          "effects": [
+            {
+              "type": "Stat",
+              "stat": "MaxHpPct",
+              "value": "r*2"
+            }
+          ]
+        },
+        {
+          "id": "mon_fluid_motion",
+          "name": "Fluid Motion",
+          "row": 1,
+          "column": 1,
+          "maxRank": 5,
+          "tags": [
+            "Stat"
+          ],
+          "description": "+5% Dodge (1% per rank)",
+          "effects": [
+            {
+              "type": "Chance",
+              "stat": "Dodge",
+              "value": "r*1"
+            }
+          ]
+        },
+        {
+          "id": "mon_stagger",
+          "name": "Stagger",
+          "row": 2,
+          "column": 0,
+          "maxRank": 3,
+          "tags": [
+            "Rule"
+          ],
+          "description": "30% of damage you take is delayed and dealt over 3 rounds instead (10% per rank)",
+          "effects": [
+            {
+              "type": "Custom",
+              "what": "Stagger: damage taken is spread over 3 rounds"
+            }
+          ]
+        },
+        {
+          "id": "mon_shuffle",
+          "name": "Shuffle",
+          "row": 2,
+          "column": 1,
+          "maxRank": 3,
+          "tags": [
+            "Stat"
+          ],
+          "description": "+3% Parry (1% per rank)",
+          "effects": [
+            {
+              "type": "Chance",
+              "stat": "Parry",
+              "value": "r*1"
+            }
+          ]
+        },
+        {
+          "id": "mon_spirit_walker_mastery",
+          "name": "Spirit Walker Mastery",
+          "row": 2,
+          "column": 2,
+          "maxRank": 2,
+          "tags": [
+            "Mod"
+          ],
+          "description": "Spirit Walker lasts 1 more round (1st rank), and clears Slow/Root (2nd)",
+          "effects": [
+            {
+              "type": "SpellMod",
+              "spells": [
+                "Spirit Walker"
+              ],
+              "field": "Duration",
+              "value": 1
+            }
+          ]
+        },
+        {
+          "id": "mon_purifying_brew",
+          "name": "Purifying Brew",
+          "row": 3,
+          "column": 0,
+          "maxRank": 1,
+          "tags": [
+            "Spell"
+          ],
+          "description": "New spell: clear 50% of your Stagger. Priority move, 4-round cooldown.",
+          "effects": [
+            {
+              "type": "GrantSpell",
+              "spell": "Purifying Brew"
+            }
+          ]
+        },
+        {
+          "id": "mon_gift_of_the_ox",
+          "name": "Gift of the Ox",
+          "row": 3,
+          "column": 1,
+          "maxRank": 3,
+          "tags": [
+            "Proc"
+          ],
+          "description": "When hit, 15% chance (5% per rank) to drop an orb that heals 8% max HP next round.",
+          "effects": [
+            {
+              "type": "Proc",
+              "trigger": "OnDamaged",
+              "action": "HealMaxHpPct",
+              "chance": "r*5",
+              "value": 8
+            }
+          ]
+        },
+        {
+          "id": "mon_expel_mastery",
+          "name": "Expel Mastery",
+          "row": 4,
+          "column": 0,
+          "maxRank": 3,
+          "tags": [
+            "Mod"
+          ],
+          "description": "Expel Harm heals +30% (10% per rank) and also deals that much damage.",
+          "effects": [
+            {
+              "type": "SpellMod",
+              "spells": [
+                "Expel Harm"
+              ],
+              "field": "HealPct",
+              "value": "r*10"
+            }
+          ]
+        },
+        {
+          "id": "mon_light_brewing",
+          "name": "Light Brewing",
+          "row": 4,
+          "column": 1,
+          "maxRank": 3,
+          "tags": [
+            "Mod"
+          ],
+          "description": "Purifying and Fortifying Brew cooldowns 1 round shorter at 3 ranks; +5% Stagger per rank.",
+          "effects": [
+            {
+              "type": "Custom",
+              "what": "Brew cooldowns and Stagger"
+            }
+          ]
+        },
+        {
+          "id": "mon_celestial_fortune",
+          "name": "Celestial Fortune",
+          "row": 4,
+          "column": 2,
+          "maxRank": 3,
+          "tags": [
+            "Proc"
+          ],
+          "description": "Your heals have 15% chance (5% per rank) to heal double.",
+          "effects": [
+            {
+              "type": "Proc",
+              "trigger": "OnHeal",
+              "action": "DoubleHeal",
+              "chance": "r*5"
+            }
+          ]
+        },
+        {
+          "id": "mon_fortifying_brew",
+          "name": "Fortifying Brew",
+          "row": 5,
+          "column": 0,
+          "maxRank": 1,
+          "tags": [
+            "Spell"
+          ],
+          "description": "New spell: +20% max HP and -20% damage taken for 3 rounds. 12-round cooldown.",
+          "effects": [
+            {
+              "type": "GrantSpell",
+              "spell": "Fortifying Brew"
+            }
+          ]
+        },
+        {
+          "id": "mon_perfect_sway",
+          "name": "Perfect Sway",
+          "row": 5,
+          "column": 1,
+          "maxRank": 2,
+          "tags": [
+            "QTE"
+          ],
+          "description": "Perfect press when hit makes it a dodge (fallback 8/16%)",
+          "effects": [
+            {
+              "type": "QteBonus",
+              "spells": [],
+              "action": "Dodge",
+              "fallback": [
+                8,
+                16
+              ],
+              "defense": true
+            }
+          ]
+        },
+        {
+          "id": "mon_keg_smash",
+          "name": "Keg Smash",
+          "row": 6,
+          "column": 0,
+          "maxRank": 1,
+          "tags": [
+            "Spell"
+          ],
+          "description": "New spell: damage and Slow 2 rounds; refunds 1 round of Purifying Brew cooldown.",
+          "effects": [
+            {
+              "type": "GrantSpell",
+              "spell": "Keg Smash"
+            }
+          ]
+        },
+        {
+          "id": "mon_high_tolerance",
+          "name": "High Tolerance",
+          "row": 6,
+          "column": 1,
+          "maxRank": 2,
+          "relic": true,
+          "tags": [
+            "Rule"
+          ],
+          "description": "While Staggering, +10% chance to act first (5% per rank)",
+          "effects": [
+            {
+              "type": "Custom",
+              "what": "Act first more while Staggering"
+            }
+          ]
+        },
+        {
+          "id": "mon_invoke_niuzao",
+          "name": "Invoke Niuzao",
+          "row": 7,
+          "column": 0,
+          "maxRank": 1,
+          "tags": [
+            "Spell"
+          ],
+          "description": "New spell: an Ox spirit for 4 rounds. It strikes each round and 25% of your stagger goes to it. 15-round cooldown.",
+          "effects": [
+            {
+              "type": "GrantSpell",
+              "spell": "Invoke Niuzao"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

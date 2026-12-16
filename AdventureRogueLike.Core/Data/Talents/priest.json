@@ -1,0 +1,825 @@
+{
+  "class": "Priest",
+  "trees": [
+    {
+      "id": "pri_discipline",
+      "name": "Discipline",
+      "description": "Shields, mana, efficiency.",
+      "talents": [
+        {
+          "id": "pri_unbreakable_will",
+          "name": "Unbreakable Will",
+          "row": 1,
+          "column": 0,
+          "maxRank": 5,
+          "tags": [
+            "Stat"
+          ],
+          "description": "15% chance (3% per rank) to resist Stun, Fear, Silence.",
+          "effects": [
+            {
+              "type": "Chance",
+              "stat": "CcResist",
+              "value": "r*3",
+              "cc": [
+                "Stun",
+                "Fear",
+                "Silence"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "pri_wand_specialization",
+          "name": "Wand Specialization",
+          "row": 1,
+          "column": 1,
+          "maxRank": 5,
+          "tags": [
+            "Stat"
+          ],
+          "description": "Basic attack +25% (5% per rank)",
+          "effects": [
+            {
+              "type": "Custom",
+              "what": "Basic attack damage (no wand attack yet)"
+            }
+          ]
+        },
+        {
+          "id": "pri_improved_power_word_protect",
+          "name": "Improved Power Word Protect",
+          "row": 2,
+          "column": 0,
+          "maxRank": 3,
+          "tags": [
+            "Mod"
+          ],
+          "description": "Shield absorbs +15% (5% per rank)",
+          "effects": [
+            {
+              "type": "SpellMod",
+              "spells": [
+                "Power Word Protect"
+              ],
+              "field": "AbsorbPct",
+              "value": "r*5"
+            }
+          ]
+        },
+        {
+          "id": "pri_martyrdom",
+          "name": "Martyrdom",
+          "row": 2,
+          "column": 1,
+          "maxRank": 2,
+          "tags": [
+            "Proc"
+          ],
+          "description": "After you are crit, your next spell can't be interrupted (needs 2 ranks; 1 rank: 50%)",
+          "effects": [
+            {
+              "type": "Custom",
+              "what": "Can't be interrupted after a crit"
+            }
+          ]
+        },
+        {
+          "id": "pri_inner_focus",
+          "name": "Inner Focus",
+          "row": 3,
+          "column": 0,
+          "maxRank": 1,
+          "tags": [
+            "Spell"
+          ],
+          "description": "New spell: next spell is free and +25% crit. 6-round cooldown.",
+          "effects": [
+            {
+              "type": "GrantSpell",
+              "spell": "Inner Focus"
+            }
+          ]
+        },
+        {
+          "id": "pri_meditation",
+          "name": "Meditation",
+          "row": 3,
+          "column": 1,
+          "maxRank": 3,
+          "tags": [
+            "Stat"
+          ],
+          "description": "Keep 15% mana regen while casting (5% per rank)",
+          "effects": [
+            {
+              "type": "Rule",
+              "rule": "CastingRegen",
+              "value": "r*5"
+            }
+          ]
+        },
+        {
+          "id": "pri_mental_agility",
+          "name": "Mental Agility",
+          "row": 4,
+          "column": 0,
+          "maxRank": 5,
+          "tags": [
+            "Stat"
+          ],
+          "description": "Instant spells cost 10% less (2% per rank)",
+          "effects": [
+            {
+              "type": "Cost",
+              "value": "r*2"
+            }
+          ]
+        },
+        {
+          "id": "pri_improved_pennance",
+          "name": "Improved Pennance",
+          "row": 4,
+          "column": 1,
+          "maxRank": 3,
+          "tags": [
+            "Mod"
+          ],
+          "description": "Pennance gets 1 more bolt (needs 3 ranks) and +10% healing (3/6/10%)",
+          "effects": [
+            {
+              "type": "SpellMod",
+              "spells": [
+                "Pennance"
+              ],
+              "field": "HealPct",
+              "value": [
+                3,
+                6,
+                10
+              ]
+            },
+            {
+              "type": "SpellMod",
+              "spells": [
+                "Pennance"
+              ],
+              "field": "DamagePct",
+              "value": [
+                3,
+                6,
+                10
+              ]
+            }
+          ]
+        },
+        {
+          "id": "pri_mental_strength",
+          "name": "Mental Strength",
+          "row": 5,
+          "column": 0,
+          "maxRank": 5,
+          "tags": [
+            "Stat"
+          ],
+          "description": "+10% max Mana (2% per rank)",
+          "effects": [
+            {
+              "type": "Stat",
+              "stat": "MaxManaPct",
+              "value": "r*2"
+            }
+          ]
+        },
+        {
+          "id": "pri_pain_suppression_mastery",
+          "name": "Pain Suppression Mastery",
+          "row": 5,
+          "column": 1,
+          "maxRank": 2,
+          "tags": [
+            "Mod"
+          ],
+          "description": "Pain Suppression 1 round longer (1st), cooldown 3 rounds shorter (2nd)",
+          "effects": [
+            {
+              "type": "SpellMod",
+              "spells": [
+                "Pain Suppression"
+              ],
+              "field": "Duration",
+              "value": 1
+            },
+            {
+              "type": "SpellMod",
+              "spells": [
+                "Pain Suppression"
+              ],
+              "field": "Cooldown",
+              "value": -3,
+              "minRank": 2
+            }
+          ]
+        },
+        {
+          "id": "pri_divine_spirit",
+          "name": "Divine Spirit",
+          "row": 6,
+          "column": 0,
+          "maxRank": 1,
+          "tags": [
+            "Spell"
+          ],
+          "description": "New spell: +25% Spirit for 10 rounds.",
+          "effects": [
+            {
+              "type": "GrantSpell",
+              "spell": "Divine Spirit"
+            }
+          ]
+        },
+        {
+          "id": "pri_atonement",
+          "name": "Atonement",
+          "row": 6,
+          "column": 1,
+          "maxRank": 2,
+          "relic": true,
+          "tags": [
+            "Proc"
+          ],
+          "description": "30% of damage you deal heals you (15% per rank)",
+          "effects": [
+            {
+              "type": "Proc",
+              "trigger": "OnHit",
+              "action": "HealPctOfDamage",
+              "chance": 100,
+              "value": "r*15"
+            }
+          ]
+        },
+        {
+          "id": "pri_shield_timing",
+          "name": "Shield Timing",
+          "row": 6,
+          "column": 2,
+          "maxRank": 2,
+          "tags": [
+            "QTE"
+          ],
+          "description": "Perfect press when your shield breaks refreshes it at 30% (fallback 10/20%)",
+          "effects": [
+            {
+              "type": "Custom",
+              "what": "Perfect press refreshes a broken shield"
+            }
+          ]
+        },
+        {
+          "id": "pri_power_infusion",
+          "name": "Power Infusion",
+          "row": 7,
+          "column": 0,
+          "maxRank": 1,
+          "tags": [
+            "Spell"
+          ],
+          "description": "New spell: +20% spell damage and healing, -20% cost, for 3 rounds. 12-round cooldown.",
+          "effects": [
+            {
+              "type": "GrantSpell",
+              "spell": "Power Infusion"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "pri_holy",
+      "name": "Holy",
+      "description": "Heals, Holy damage, last chances.",
+      "talents": [
+        {
+          "id": "pri_healing_focus",
+          "name": "Healing Focus",
+          "row": 1,
+          "column": 0,
+          "maxRank": 2,
+          "tags": [
+            "Mod"
+          ],
+          "description": "Heals can't be interrupted (2 ranks; 1 rank 50%)",
+          "effects": [
+            {
+              "type": "Custom",
+              "what": "Heals can't be interrupted"
+            }
+          ]
+        },
+        {
+          "id": "pri_improved_renew",
+          "name": "Improved Renew",
+          "row": 1,
+          "column": 1,
+          "maxRank": 3,
+          "tags": [
+            "Mod"
+          ],
+          "description": "Renew heals +15% (5% per rank)",
+          "effects": [
+            {
+              "type": "SpellMod",
+              "spells": [
+                "Renew"
+              ],
+              "field": "HealPct",
+              "value": "r*5"
+            }
+          ]
+        },
+        {
+          "id": "pri_holy_specialization",
+          "name": "Holy Specialization",
+          "row": 2,
+          "column": 0,
+          "maxRank": 5,
+          "tags": [
+            "Stat"
+          ],
+          "description": "+5% crit with Holy spells (1% per rank)",
+          "effects": [
+            {
+              "type": "Chance",
+              "stat": "Crit",
+              "value": "r*1",
+              "school": "Holy"
+            }
+          ]
+        },
+        {
+          "id": "pri_divine_fury",
+          "name": "Divine Fury",
+          "row": 2,
+          "column": 1,
+          "maxRank": 5,
+          "tags": [
+            "Mod"
+          ],
+          "description": "Smite and Holy Smite cost 10% less and are priority moves at 5 ranks.",
+          "effects": [
+            {
+              "type": "SpellMod",
+              "spells": [
+                "Smite",
+                "Holy Smite"
+              ],
+              "field": "CostPct",
+              "value": "r*-2"
+            },
+            {
+              "type": "SpellMod",
+              "spells": [
+                "Smite",
+                "Holy Smite"
+              ],
+              "field": "Priority",
+              "value": 1,
+              "minRank": 5
+            }
+          ]
+        },
+        {
+          "id": "pri_holy_nova",
+          "name": "Holy Nova",
+          "row": 3,
+          "column": 0,
+          "maxRank": 1,
+          "tags": [
+            "Spell"
+          ],
+          "description": "New spell: small Holy damage to the enemy (and summon) and heal yourself.",
+          "effects": [
+            {
+              "type": "GrantSpell",
+              "spell": "Holy Nova"
+            }
+          ]
+        },
+        {
+          "id": "pri_blessed_recovery",
+          "name": "Blessed Recovery",
+          "row": 3,
+          "column": 1,
+          "maxRank": 3,
+          "tags": [
+            "Proc"
+          ],
+          "description": "After a crit hits you, heal 24% of it over 3 rounds (8% per rank)",
+          "effects": [
+            {
+              "type": "Proc",
+              "trigger": "OnCritTaken",
+              "action": "HealPctOfHitOverTime",
+              "chance": 100,
+              "rounds": 3,
+              "value": "r*8"
+            }
+          ]
+        },
+        {
+          "id": "pri_inspiration",
+          "name": "Inspiration",
+          "row": 4,
+          "column": 0,
+          "maxRank": 3,
+          "tags": [
+            "Proc"
+          ],
+          "description": "Heal crits give +25% Armor for 3 rounds (rank = 8%)",
+          "effects": [
+            {
+              "type": "Proc",
+              "trigger": "OnHealCrit",
+              "action": "ArmorBuff",
+              "chance": 100,
+              "rounds": 3,
+              "value": "r*8"
+            }
+          ]
+        },
+        {
+          "id": "pri_searing_light",
+          "name": "Searing Light",
+          "row": 4,
+          "column": 1,
+          "maxRank": 2,
+          "tags": [
+            "Mod"
+          ],
+          "description": "Smite and Holy Smite +10% damage (5% per rank)",
+          "effects": [
+            {
+              "type": "SpellMod",
+              "spells": [
+                "Smite",
+                "Holy Smite"
+              ],
+              "field": "DamagePct",
+              "value": "r*5"
+            }
+          ]
+        },
+        {
+          "id": "pri_spiritual_guidance",
+          "name": "Spiritual Guidance",
+          "row": 5,
+          "column": 0,
+          "maxRank": 5,
+          "tags": [
+            "Stat"
+          ],
+          "description": "+25% of Spirit added as spell power (5% per rank)",
+          "effects": [
+            {
+              "type": "Stat",
+              "stat": "SpellPowerFromSpiritPct",
+              "value": "r*5"
+            }
+          ]
+        },
+        {
+          "id": "pri_prayer_timing",
+          "name": "Prayer Timing",
+          "row": 5,
+          "column": 1,
+          "maxRank": 2,
+          "tags": [
+            "QTE"
+          ],
+          "description": "Perfect press on Flash Heal adds a Renew (fallback 15/30%)",
+          "effects": [
+            {
+              "type": "Custom",
+              "what": "Perfect press on Flash Heal adds a Renew"
+            }
+          ]
+        },
+        {
+          "id": "pri_spiritual_healing",
+          "name": "Spiritual Healing",
+          "row": 6,
+          "column": 0,
+          "maxRank": 5,
+          "tags": [
+            "Stat"
+          ],
+          "description": "+10% healing (2% per rank)",
+          "effects": [
+            {
+              "type": "Healing",
+              "value": "r*2"
+            }
+          ]
+        },
+        {
+          "id": "pri_lightwell",
+          "name": "Lightwell",
+          "row": 6,
+          "column": 1,
+          "maxRank": 1,
+          "relic": true,
+          "tags": [
+            "Spell"
+          ],
+          "description": "New spell: for 4 rounds, heal 6% max HP at the start of each round. Once per fight.",
+          "effects": [
+            {
+              "type": "GrantSpell",
+              "spell": "Lightwell"
+            }
+          ]
+        },
+        {
+          "id": "pri_spirit_of_redemption",
+          "name": "Spirit of Redemption",
+          "row": 7,
+          "column": 0,
+          "maxRank": 1,
+          "tags": [
+            "Rule"
+          ],
+          "description": "When you would die, become a spirit for 2 rounds: you can't take damage and heals are free. Once per fight.",
+          "effects": [
+            {
+              "type": "Rule",
+              "rule": "CheatDeath",
+              "rounds": 2,
+              "value": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "pri_shadow",
+      "name": "Shadow",
+      "description": "DoTs, drain, fear.",
+      "talents": [
+        {
+          "id": "pri_spirit_tap",
+          "name": "Spirit Tap",
+          "row": 1,
+          "column": 0,
+          "maxRank": 5,
+          "tags": [
+            "Proc"
+          ],
+          "description": "On a kill, +100% Spirit and mana regen for 5 rounds (20% per rank)",
+          "effects": [
+            {
+              "type": "Custom",
+              "what": "Kills restore mana (fights end on a kill)"
+            }
+          ]
+        },
+        {
+          "id": "pri_blackout",
+          "name": "Blackout",
+          "row": 1,
+          "column": 1,
+          "maxRank": 5,
+          "tags": [
+            "Proc"
+          ],
+          "description": "Shadow spells 10% chance (2% per rank) to stun 1 round.",
+          "effects": [
+            {
+              "type": "Proc",
+              "trigger": "OnHit",
+              "action": "Stun",
+              "chance": "r*2",
+              "rounds": 1,
+              "school": "Shadow"
+            }
+          ]
+        },
+        {
+          "id": "pri_shadow_affinity",
+          "name": "Shadow Affinity",
+          "row": 2,
+          "column": 0,
+          "maxRank": 3,
+          "tags": [
+            "Stat"
+          ],
+          "description": "Shadow spells cost 15% less (5% per rank)",
+          "effects": [
+            {
+              "type": "Cost",
+              "value": "r*5",
+              "school": "Shadow"
+            }
+          ]
+        },
+        {
+          "id": "pri_improved_shadow_word_pain",
+          "name": "Improved Shadow Word Pain",
+          "row": 2,
+          "column": 1,
+          "maxRank": 2,
+          "tags": [
+            "Mod"
+          ],
+          "description": "Shadow Word Pain 2 more rounds (1 per rank)",
+          "effects": [
+            {
+              "type": "SpellMod",
+              "spells": [
+                "Shadow Word Pain"
+              ],
+              "field": "Duration",
+              "value": "r*1"
+            }
+          ]
+        },
+        {
+          "id": "pri_shadow_focus",
+          "name": "Shadow Focus",
+          "row": 3,
+          "column": 0,
+          "maxRank": 5,
+          "tags": [
+            "Stat"
+          ],
+          "description": "+10% Hit for Shadow (2% per rank)",
+          "effects": [
+            {
+              "type": "Chance",
+              "stat": "Hit",
+              "value": "r*2",
+              "school": "Shadow"
+            }
+          ]
+        },
+        {
+          "id": "pri_improved_psychic_horror",
+          "name": "Improved Psychic Horror",
+          "row": 3,
+          "column": 1,
+          "maxRank": 2,
+          "tags": [
+            "Mod"
+          ],
+          "description": "Psychic Horror 1 round longer, cooldown 2 shorter.",
+          "effects": [
+            {
+              "type": "SpellMod",
+              "spells": [
+                "Psychic Horror"
+              ],
+              "field": "CcDuration",
+              "value": 1
+            },
+            {
+              "type": "SpellMod",
+              "spells": [
+                "Psychic Horror"
+              ],
+              "field": "Cooldown",
+              "value": -2
+            }
+          ]
+        },
+        {
+          "id": "pri_mind_flay_mastery",
+          "name": "Mind Flay Mastery",
+          "row": 4,
+          "column": 0,
+          "maxRank": 3,
+          "tags": [
+            "Mod"
+          ],
+          "description": "Mind Flay Slow also reduces enemy damage by 9% (3% per rank)",
+          "effects": [
+            {
+              "type": "Custom",
+              "what": "Mind Flay weakens the enemy"
+            }
+          ]
+        },
+        {
+          "id": "pri_silence",
+          "name": "Silence",
+          "row": 4,
+          "column": 1,
+          "maxRank": 1,
+          "tags": [
+            "Spell"
+          ],
+          "description": "New spell: Silence 2 rounds (no spells). 8-round cooldown.",
+          "effects": [
+            {
+              "type": "GrantSpell",
+              "spell": "Silence"
+            }
+          ]
+        },
+        {
+          "id": "pri_vampiric_embrace",
+          "name": "Vampiric Embrace",
+          "row": 5,
+          "column": 0,
+          "maxRank": 1,
+          "tags": [
+            "Spell"
+          ],
+          "description": "New spell: for 6 rounds, heal 20% of Shadow damage you deal.",
+          "effects": [
+            {
+              "type": "GrantSpell",
+              "spell": "Vampiric Embrace"
+            }
+          ]
+        },
+        {
+          "id": "pri_mind_timing",
+          "name": "Mind Timing",
+          "row": 5,
+          "column": 1,
+          "maxRank": 2,
+          "tags": [
+            "QTE"
+          ],
+          "description": "Perfect press on Mind Blast resets its cooldown (fallback 10/20%)",
+          "effects": [
+            {
+              "type": "QteBonus",
+              "spells": [
+                "Mind Blast"
+              ],
+              "action": "ResetCooldown",
+              "fallback": [
+                10,
+                20
+              ]
+            }
+          ]
+        },
+        {
+          "id": "pri_shadow_weaving",
+          "name": "Shadow Weaving",
+          "row": 6,
+          "column": 0,
+          "maxRank": 5,
+          "tags": [
+            "Proc"
+          ],
+          "description": "Shadow spells add a stack: +3% Shadow damage taken, max 5 (20% apply chance per rank)",
+          "effects": [
+            {
+              "type": "Custom",
+              "what": "Shadow damage taken stacks on the target"
+            }
+          ]
+        },
+        {
+          "id": "pri_darkness",
+          "name": "Darkness",
+          "row": 6,
+          "column": 1,
+          "maxRank": 5,
+          "relic": true,
+          "tags": [
+            "Stat"
+          ],
+          "description": "+10% Shadow damage (2% per rank)",
+          "effects": [
+            {
+              "type": "Damage",
+              "value": "r*2",
+              "school": "Shadow"
+            }
+          ]
+        },
+        {
+          "id": "pri_shadowform",
+          "name": "Shadowform",
+          "row": 7,
+          "column": 0,
+          "maxRank": 1,
+          "tags": [
+            "Spell"
+          ],
+          "description": "New spell: stance. +15% Shadow damage, -15% physical damage taken, can't cast Holy spells.",
+          "effects": [
+            {
+              "type": "GrantSpell",
+              "spell": "Shadowform"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

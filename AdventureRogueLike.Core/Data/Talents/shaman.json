@@ -1,0 +1,817 @@
+{
+  "class": "Shaman",
+  "trees": [
+    {
+      "id": "sha_elemental",
+      "name": "Elemental",
+      "description": "Fire, Lightning, Echoes.",
+      "talents": [
+        {
+          "id": "sha_convection",
+          "name": "Convection",
+          "row": 1,
+          "column": 0,
+          "maxRank": 5,
+          "tags": [
+            "Stat"
+          ],
+          "description": "Shocks and Lightning cost 10% less (2% per rank)",
+          "effects": [
+            {
+              "type": "Cost",
+              "value": "r*2",
+              "spells": [
+                "Flameshock",
+                "Earthshock",
+                "Frost Shock",
+                "Lightning Bolt"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "sha_concussion",
+          "name": "Concussion",
+          "row": 1,
+          "column": 1,
+          "maxRank": 5,
+          "tags": [
+            "Mod"
+          ],
+          "description": "Lightning Bolt and shocks +5% damage (1% per rank)",
+          "effects": [
+            {
+              "type": "SpellMod",
+              "spells": [
+                "Flameshock",
+                "Earthshock",
+                "Frost Shock",
+                "Lightning Bolt"
+              ],
+              "field": "DamagePct",
+              "value": "r*1"
+            }
+          ]
+        },
+        {
+          "id": "sha_call_of_flame",
+          "name": "Call of Flame",
+          "row": 2,
+          "column": 0,
+          "maxRank": 3,
+          "tags": [
+            "Mod"
+          ],
+          "description": "Flameshock and Lava Burst +15% damage (5% per rank)",
+          "effects": [
+            {
+              "type": "SpellMod",
+              "spells": [
+                "Flameshock",
+                "Lava Burst"
+              ],
+              "field": "DamagePct",
+              "value": "r*5"
+            }
+          ]
+        },
+        {
+          "id": "sha_elemental_focus",
+          "name": "Elemental Focus",
+          "row": 2,
+          "column": 1,
+          "maxRank": 1,
+          "tags": [
+            "Proc"
+          ],
+          "description": "After a crit, next 2 spells cost 40% less.",
+          "effects": [
+            {
+              "type": "Proc",
+              "trigger": "OnCrit",
+              "action": "NextSpellsCheaper",
+              "chance": 100,
+              "actions": 2,
+              "value": 40
+            }
+          ]
+        },
+        {
+          "id": "sha_reverberation",
+          "name": "Reverberation",
+          "row": 3,
+          "column": 0,
+          "maxRank": 5,
+          "tags": [
+            "Mod"
+          ],
+          "description": "Shock cooldowns 1 round shorter (at 3 and 5 ranks)",
+          "effects": [
+            {
+              "type": "SpellMod",
+              "spells": [
+                "Flameshock",
+                "Earthshock",
+                "Frost Shock"
+              ],
+              "field": "Cooldown",
+              "value": [
+                0,
+                0,
+                -1,
+                -1,
+                -2
+              ]
+            }
+          ]
+        },
+        {
+          "id": "sha_call_of_thunder",
+          "name": "Call of Thunder",
+          "row": 3,
+          "column": 1,
+          "maxRank": 5,
+          "tags": [
+            "Stat"
+          ],
+          "description": "+5% crit for Lightning Bolt (1% per rank)",
+          "effects": [
+            {
+              "type": "SpellMod",
+              "spells": [
+                "Lightning Bolt"
+              ],
+              "field": "Crit",
+              "value": "r*1"
+            }
+          ]
+        },
+        {
+          "id": "sha_elemental_fury",
+          "name": "Elemental Fury",
+          "row": 4,
+          "column": 0,
+          "maxRank": 1,
+          "tags": [
+            "Stat"
+          ],
+          "description": "Fire, Frost, Nature crit damage +50%.",
+          "effects": [
+            {
+              "type": "CritDamage",
+              "value": 50,
+              "school": "Fire"
+            },
+            {
+              "type": "CritDamage",
+              "value": 50,
+              "school": "Frost"
+            },
+            {
+              "type": "CritDamage",
+              "value": 50,
+              "school": "Nature"
+            }
+          ]
+        },
+        {
+          "id": "sha_echo_chamber",
+          "name": "Echo Chamber",
+          "row": 4,
+          "column": 1,
+          "maxRank": 3,
+          "tags": [
+            "Mod"
+          ],
+          "description": "Echo chance +15% (5% per rank)",
+          "effects": [
+            {
+              "type": "Custom",
+              "what": "Echo chance"
+            }
+          ]
+        },
+        {
+          "id": "sha_lightning_mastery",
+          "name": "Lightning Mastery",
+          "row": 5,
+          "column": 0,
+          "maxRank": 5,
+          "tags": [
+            "Mod"
+          ],
+          "description": "Lightning Overload chance +15% (3% per rank)",
+          "effects": [
+            {
+              "type": "Custom",
+              "what": "Lightning Overload chance"
+            }
+          ]
+        },
+        {
+          "id": "sha_storm_timing",
+          "name": "Storm Timing",
+          "row": 5,
+          "column": 1,
+          "maxRank": 2,
+          "tags": [
+            "QTE"
+          ],
+          "description": "Perfect press on Lightning Bolt guarantees an Echo (fallback 10/20%)",
+          "effects": [
+            {
+              "type": "Custom",
+              "what": "Perfect press on Lightning Bolt guarantees an Echo"
+            }
+          ]
+        },
+        {
+          "id": "sha_elemental_mastery",
+          "name": "Elemental Mastery",
+          "row": 6,
+          "column": 0,
+          "maxRank": 1,
+          "tags": [
+            "Spell"
+          ],
+          "description": "New spell: next spell is a priority move, free, and crits. 8-round cooldown.",
+          "effects": [
+            {
+              "type": "GrantSpell",
+              "spell": "Elemental Mastery"
+            }
+          ]
+        },
+        {
+          "id": "sha_earthquake_mastery",
+          "name": "Earthquake Mastery",
+          "row": 6,
+          "column": 1,
+          "maxRank": 2,
+          "relic": true,
+          "tags": [
+            "Mod"
+          ],
+          "description": "Earthquake stuns 1 round (2 ranks; 1 rank 50%)",
+          "effects": [
+            {
+              "type": "SpellMod",
+              "spells": [
+                "Earthquake"
+              ],
+              "field": "AddCc",
+              "value": [
+                50,
+                100
+              ],
+              "cc": "Stun",
+              "rounds": 1
+            }
+          ]
+        },
+        {
+          "id": "sha_stormkeeper",
+          "name": "Stormkeeper",
+          "row": 7,
+          "column": 0,
+          "maxRank": 1,
+          "tags": [
+            "Spell"
+          ],
+          "description": "New spell: your next 2 Lightning Bolts are free, priority, and always Echo. 10-round cooldown.",
+          "effects": [
+            {
+              "type": "GrantSpell",
+              "spell": "Stormkeeper"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "sha_enhancement",
+      "name": "Enhancement",
+      "description": "Melee, totems, weapon power.",
+      "talents": [
+        {
+          "id": "sha_ancestral_knowledge",
+          "name": "Ancestral Knowledge",
+          "row": 1,
+          "column": 0,
+          "maxRank": 5,
+          "tags": [
+            "Stat"
+          ],
+          "description": "+10% max Mana (2% per rank)",
+          "effects": [
+            {
+              "type": "Stat",
+              "stat": "MaxManaPct",
+              "value": "r*2"
+            }
+          ]
+        },
+        {
+          "id": "sha_shield_specialization",
+          "name": "Shield Specialization",
+          "row": 1,
+          "column": 1,
+          "maxRank": 5,
+          "tags": [
+            "Stat"
+          ],
+          "description": "+5% Block (1% per rank)",
+          "effects": [
+            {
+              "type": "Chance",
+              "stat": "Block",
+              "value": "r*1"
+            }
+          ]
+        },
+        {
+          "id": "sha_guardian_totems",
+          "name": "Guardian Totems",
+          "row": 2,
+          "column": 0,
+          "maxRank": 2,
+          "tags": [
+            "Mod"
+          ],
+          "description": "Bulwark and Tremor Totem last 2 more rounds (1 per rank)",
+          "effects": [
+            {
+              "type": "SpellMod",
+              "spells": [
+                "Bulwark Totem",
+                "Tremor Totem"
+              ],
+              "field": "Duration",
+              "value": "r*1"
+            }
+          ]
+        },
+        {
+          "id": "sha_thundering_strikes",
+          "name": "Thundering Strikes",
+          "row": 2,
+          "column": 1,
+          "maxRank": 5,
+          "tags": [
+            "Stat"
+          ],
+          "description": "+5% Crit (1% per rank)",
+          "effects": [
+            {
+              "type": "Chance",
+              "stat": "Crit",
+              "value": "r*1"
+            }
+          ]
+        },
+        {
+          "id": "sha_improved_earthbind",
+          "name": "Improved Earthbind",
+          "row": 3,
+          "column": 0,
+          "maxRank": 2,
+          "tags": [
+            "Mod"
+          ],
+          "description": "Earthbind also roots 1 round (2 ranks; 1 rank 50%)",
+          "effects": [
+            {
+              "type": "SpellMod",
+              "spells": [
+                "Earthbind Totem"
+              ],
+              "field": "AddCc",
+              "value": [
+                50,
+                100
+              ],
+              "cc": "Root",
+              "rounds": 1
+            }
+          ]
+        },
+        {
+          "id": "sha_totemic_focus",
+          "name": "Totemic Focus",
+          "row": 3,
+          "column": 1,
+          "maxRank": 5,
+          "tags": [
+            "Stat"
+          ],
+          "description": "Totems cost 25% less (5% per rank)",
+          "effects": [
+            {
+              "type": "Cost",
+              "value": "r*5",
+              "spells": [
+                "Healing Totem",
+                "Earthbind Totem",
+                "Capacitor Totem",
+                "Tremor Totem",
+                "Bulwark Totem",
+                "Totem of Echoing Streams"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "sha_flurry",
+          "name": "Flurry",
+          "row": 4,
+          "column": 0,
+          "maxRank": 5,
+          "tags": [
+            "Proc"
+          ],
+          "description": "After a crit, next 3 attacks +25% chance to act first (5% per rank)",
+          "effects": [
+            {
+              "type": "Proc",
+              "trigger": "OnCrit",
+              "action": "ActFirstBuff",
+              "chance": 100,
+              "actions": 3,
+              "value": "r*5"
+            }
+          ]
+        },
+        {
+          "id": "sha_toughness",
+          "name": "Toughness",
+          "row": 4,
+          "column": 1,
+          "maxRank": 5,
+          "tags": [
+            "Stat"
+          ],
+          "description": "+10% Armor (2% per rank)",
+          "effects": [
+            {
+              "type": "Stat",
+              "stat": "ArmorPct",
+              "value": "r*2"
+            }
+          ]
+        },
+        {
+          "id": "sha_stormstrike",
+          "name": "Stormstrike",
+          "row": 5,
+          "column": 0,
+          "maxRank": 1,
+          "tags": [
+            "Spell"
+          ],
+          "description": "New spell: 2 weapon hits; the target takes +20% Nature damage for 2 rounds.",
+          "effects": [
+            {
+              "type": "GrantSpell",
+              "spell": "Stormstrike"
+            }
+          ]
+        },
+        {
+          "id": "sha_windfury_timing",
+          "name": "Windfury Timing",
+          "row": 5,
+          "column": 1,
+          "maxRank": 2,
+          "tags": [
+            "QTE"
+          ],
+          "description": "Perfect press on a melee hit adds 2 extra hits (fallback 10/20%)",
+          "effects": [
+            {
+              "type": "QteBonus",
+              "spells": [],
+              "action": "ExtraHit",
+              "fallback": [
+                10,
+                20
+              ],
+              "hits": 2,
+              "meleeOnly": true,
+              "value": 40
+            }
+          ]
+        },
+        {
+          "id": "sha_weapon_mastery",
+          "name": "Weapon Mastery",
+          "row": 6,
+          "column": 0,
+          "maxRank": 5,
+          "tags": [
+            "Stat"
+          ],
+          "description": "+10% melee damage (2% per rank)",
+          "effects": [
+            {
+              "type": "Damage",
+              "value": "r*2",
+              "weapon": "Melee"
+            }
+          ]
+        },
+        {
+          "id": "sha_spirit_wolves",
+          "name": "Spirit Wolves",
+          "row": 6,
+          "column": 1,
+          "maxRank": 1,
+          "relic": true,
+          "tags": [
+            "Spell"
+          ],
+          "description": "New spell: 2 wolves for 4 rounds that attack and heal you 5% each round. Once per fight.",
+          "effects": [
+            {
+              "type": "GrantSpell",
+              "spell": "Spirit Wolves"
+            }
+          ]
+        },
+        {
+          "id": "sha_maelstrom_weapon",
+          "name": "Maelstrom Weapon",
+          "row": 7,
+          "column": 0,
+          "maxRank": 1,
+          "tags": [
+            "Rule"
+          ],
+          "description": "Melee hits build Maelstrom (max 5). At 5, your next Nature spell is free, priority, +50%.",
+          "effects": [
+            {
+              "type": "Custom",
+              "what": "Maelstrom stacks"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "sha_restoration",
+      "name": "Restoration",
+      "description": "Heals, totems, survival.",
+      "talents": [
+        {
+          "id": "sha_improved_healing_surge",
+          "name": "Improved Healing Surge",
+          "row": 1,
+          "column": 0,
+          "maxRank": 5,
+          "tags": [
+            "Mod"
+          ],
+          "description": "Healing Surge costs 10% less (2% per rank)",
+          "effects": [
+            {
+              "type": "SpellMod",
+              "spells": [
+                "Healing Surge"
+              ],
+              "field": "CostPct",
+              "value": "r*-2"
+            }
+          ]
+        },
+        {
+          "id": "sha_tidal_focus",
+          "name": "Tidal Focus",
+          "row": 1,
+          "column": 1,
+          "maxRank": 5,
+          "tags": [
+            "Stat"
+          ],
+          "description": "Healing spells cost 5% less (1% per rank)",
+          "effects": [
+            {
+              "type": "Cost",
+              "value": "r*1",
+              "heals": true
+            }
+          ]
+        },
+        {
+          "id": "sha_totemic_mastery",
+          "name": "Totemic Mastery",
+          "row": 2,
+          "column": 0,
+          "maxRank": 1,
+          "tags": [
+            "Mod"
+          ],
+          "description": "Healing and Echoing Streams Totems last 2 more rounds.",
+          "effects": [
+            {
+              "type": "SpellMod",
+              "spells": [
+                "Healing Totem",
+                "Totem of Echoing Streams"
+              ],
+              "field": "Duration",
+              "value": 2
+            }
+          ]
+        },
+        {
+          "id": "sha_healing_focus",
+          "name": "Healing Focus",
+          "row": 2,
+          "column": 1,
+          "maxRank": 5,
+          "tags": [
+            "Mod"
+          ],
+          "description": "Heals can't be interrupted (100% at 5; 20% each)",
+          "effects": [
+            {
+              "type": "Custom",
+              "what": "Heals can't be interrupted"
+            }
+          ]
+        },
+        {
+          "id": "sha_tidal_mastery",
+          "name": "Tidal Mastery",
+          "row": 3,
+          "column": 0,
+          "maxRank": 5,
+          "tags": [
+            "Stat"
+          ],
+          "description": "+5% crit on heals (1% per rank)",
+          "effects": [
+            {
+              "type": "Chance",
+              "stat": "HealCrit",
+              "value": "r*1"
+            }
+          ]
+        },
+        {
+          "id": "sha_healing_grace",
+          "name": "Healing Grace",
+          "row": 3,
+          "column": 1,
+          "maxRank": 3,
+          "tags": [
+            "Stat"
+          ],
+          "description": "Heals are 15% harder to dispel and you resist 6% (2% per rank) of spell hits.",
+          "effects": [
+            {
+              "type": "Chance",
+              "stat": "SpellResist",
+              "value": "r*2"
+            }
+          ]
+        },
+        {
+          "id": "sha_restorative_totems",
+          "name": "Restorative Totems",
+          "row": 4,
+          "column": 0,
+          "maxRank": 5,
+          "tags": [
+            "Mod"
+          ],
+          "description": "Healing Totem +25% (5% per rank)",
+          "effects": [
+            {
+              "type": "SpellMod",
+              "spells": [
+                "Healing Totem"
+              ],
+              "field": "HealPct",
+              "value": "r*5"
+            }
+          ]
+        },
+        {
+          "id": "sha_ancestral_healing",
+          "name": "Ancestral Healing",
+          "row": 4,
+          "column": 1,
+          "maxRank": 3,
+          "tags": [
+            "Proc"
+          ],
+          "description": "Heal crits give +25% Armor for 3 rounds (8% per rank)",
+          "effects": [
+            {
+              "type": "Proc",
+              "trigger": "OnHealCrit",
+              "action": "ArmorBuff",
+              "chance": 100,
+              "rounds": 3,
+              "value": "r*8"
+            }
+          ]
+        },
+        {
+          "id": "sha_nature_s_swiftness",
+          "name": "Nature's Swiftness",
+          "row": 5,
+          "column": 0,
+          "maxRank": 1,
+          "tags": [
+            "Spell"
+          ],
+          "description": "New spell: next Nature spell is free and priority. 10-round cooldown.",
+          "effects": [
+            {
+              "type": "GrantSpell",
+              "spell": "Nature's Swiftness"
+            }
+          ]
+        },
+        {
+          "id": "sha_tide_timing",
+          "name": "Tide Timing",
+          "row": 5,
+          "column": 1,
+          "maxRank": 2,
+          "tags": [
+            "QTE"
+          ],
+          "description": "Perfect press on Healing Rain adds 1 round (fallback 15/30%)",
+          "effects": [
+            {
+              "type": "QteBonus",
+              "spells": [
+                "Healing Rain"
+              ],
+              "action": "ExtendHot",
+              "fallback": [
+                15,
+                30
+              ],
+              "value": 1
+            }
+          ]
+        },
+        {
+          "id": "sha_purification",
+          "name": "Purification",
+          "row": 6,
+          "column": 0,
+          "maxRank": 5,
+          "tags": [
+            "Stat"
+          ],
+          "description": "+10% healing (2% per rank)",
+          "effects": [
+            {
+              "type": "Healing",
+              "value": "r*2"
+            }
+          ]
+        },
+        {
+          "id": "sha_earth_shield",
+          "name": "Earth Shield",
+          "row": 6,
+          "column": 1,
+          "maxRank": 1,
+          "relic": true,
+          "tags": [
+            "Spell"
+          ],
+          "description": "New spell: 3 charges. When hit, heal 6% max HP and use a charge.",
+          "effects": [
+            {
+              "type": "GrantSpell",
+              "spell": "Earth Shield"
+            }
+          ]
+        },
+        {
+          "id": "sha_mana_tide_totem",
+          "name": "Mana Tide Totem",
+          "row": 7,
+          "column": 0,
+          "maxRank": 1,
+          "tags": [
+            "Spell"
+          ],
+          "description": "New spell: a totem that restores 8% mana per round for 4 rounds. 15-round cooldown.",
+          "effects": [
+            {
+              "type": "GrantSpell",
+              "spell": "Mana Tide Totem"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

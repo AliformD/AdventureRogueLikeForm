@@ -17,9 +17,14 @@ public class QteTests
     {
         private readonly double _perfectShare;
         private readonly Random _rng;
-        public SkilledPlayer(double perfectShare, int seed) { _perfectShare = perfectShare; _rng = new Random(seed); }
+        private readonly QteDeck _deck;
+        public SkilledPlayer(double perfectShare, int seed) { _perfectShare = perfectShare; _rng = new Random(seed); _deck = new QteDeck(new Random(seed + 7)); }
         public ReactionResult React(ReactionRequest request)
-            => _rng.NextDouble() < _perfectShare ? ReactionResult.Perfect : ReactionResult.Miss;
+        {
+            // Sees the same mix of quick and big prompts as the game shows.
+            request.Size = QteCatalog.Info(_deck.Next(request.Kind, QteMode.Normal)).Size;
+            return _rng.NextDouble() < _perfectShare ? ReactionResult.Perfect : ReactionResult.Miss;
+        }
     }
 
     [Theory]
@@ -66,15 +71,111 @@ public class QteTests
     }
 
     [Fact]
-    public void PickPrompt_MixesTypes_AndAssistStaysOneButton()
+    public void PickPrompt_UsesEveryFittingType_AndAssistStaysOneButton()
     {
         var rng = new Random(1);
-        var attack = Enumerable.Range(0, 300).Select(_ => QteTiming.PickPrompt(ReactionKind.Attack, QteMode.Normal, rng)).ToHashSet();
-        Assert.Equal(new HashSet<QtePrompt> { QtePrompt.Ring, QtePrompt.Hold, QtePrompt.Combo }, attack);
-        var defense = Enumerable.Range(0, 300).Select(_ => QteTiming.PickPrompt(ReactionKind.Defense, QteMode.Normal, rng)).ToHashSet();
-        Assert.Equal(new HashSet<QtePrompt> { QtePrompt.Ring, QtePrompt.Dodge }, defense);
-        var assist = Enumerable.Range(0, 300).Select(_ => QteTiming.PickPrompt(ReactionKind.Defense, QteMode.Assist, rng)).ToHashSet();
-        Assert.Equal(new HashSet<QtePrompt> { QtePrompt.Ring, QtePrompt.Hold }, assist);
+        foreach (var kind in new[] { ReactionKind.Attack, ReactionKind.Heal, ReactionKind.Defense })
+        {
+            var seen = Enumerable.Range(0, 2000).Select(_ => QteTiming.PickPrompt(kind, QteMode.Normal, rng)).ToHashSet();
+            Assert.Equal(QteCatalog.All.Where(i => i.Fits(kind)).Select(i => i.Prompt).ToHashSet(), seen);
+            var assist = Enumerable.Range(0, 2000).Select(_ => QteTiming.PickPrompt(kind, QteMode.Assist, rng)).ToHashSet();
+            Assert.All(assist, p => Assert.True(QteCatalog.Info(p).OneButton, $"{p} is not one-button but showed in Assist"));
+            Assert.True(assist.Count >= 3, "Assist still mixes a few kinds");
+        }
+    }
+
+    [Fact]
+    public void Catalog_HasEveryPromptOnce_AndEachReactionHasPlenty()
+    {
+        Assert.Equal(Enum.GetValues<QtePrompt>().Length, QteCatalog.All.Select(i => i.Prompt).Distinct().Count());
+        Assert.Equal(QteCatalog.All.Count, QteCatalog.All.Select(i => i.Prompt).Distinct().Count());
+        foreach (var kind in new[] { ReactionKind.Attack, ReactionKind.Heal, ReactionKind.Defense })
+            Assert.True(QteCatalog.Choices(kind, QteMode.Normal).Count() >= 8, $"{kind} needs lots of variety");
+        Assert.Contains(QteCatalog.All, i => i.Size == QteSize.Big);
+    }
+
+    [Fact]
+    public void Deck_NeverRepeatsARecentPrompt()
+    {
+        var deck = new QteDeck(new Random(3), memory: 5);
+        var shown = Enumerable.Range(0, 400).Select(_ => deck.Next(ReactionKind.Attack, QteMode.Normal)).ToList();
+        for (int i = 1; i < shown.Count; i++)
+            for (int back = 1; back <= 5 && i - back >= 0; back++)
+                Assert.NotEqual(shown[i - back], shown[i]);
+        // Assist has fewer choices than the memory: it still never shows the same one twice in a row.
+        var assist = new QteDeck(new Random(4), memory: 5);
+        var a = Enumerable.Range(0, 200).Select(_ => assist.Next(ReactionKind.Defense, QteMode.Assist)).ToList();
+        for (int i = 1; i < a.Count; i++) Assert.NotEqual(a[i - 1], a[i]);
+    }
+
+    [Fact]
+    public void Race_FastIsPerfect_SlowIsGood_UnfinishedIsMiss()
+    {
+        Assert.Equal(ReactionResult.Perfect, QteTiming.JudgeRace(true, 1.0, 2.0, QteMode.Normal));
+        Assert.Equal(ReactionResult.Good, QteTiming.JudgeRace(true, 1.8, 2.0, QteMode.Normal));
+        Assert.Equal(ReactionResult.Miss, QteTiming.JudgeRace(false, 0.5, 2.0, QteMode.Normal));
+        Assert.Equal(ReactionResult.Miss, QteTiming.JudgeRace(true, 2.1, 2.0, QteMode.Normal));
+        Assert.Equal(ReactionResult.None, QteTiming.JudgeRace(true, 1.0, 2.0, QteMode.Off));
+    }
+
+    [Theory]
+    [InlineData(1.0, ReactionResult.Perfect)]
+    [InlineData(0.85, ReactionResult.Perfect)]
+    [InlineData(0.6, ReactionResult.Good)]
+    [InlineData(0.5, ReactionResult.Miss)]
+    public void Score_Thresholds(double score, ReactionResult expected) => Assert.Equal(expected, QteTiming.JudgeScore(score, QteMode.Normal));
+
+    [Fact]
+    public void Sweep_BouncesAndUsesRingWindows()
+    {
+        Assert.Equal(0.0, QteTiming.SweepPosition(0), 6);
+        Assert.Equal(1.0, QteTiming.SweepPosition(QteTiming.SweepCrossSeconds), 6);
+        Assert.Equal(0.5, QteTiming.SweepPosition(QteTiming.SweepCrossSeconds * 1.5), 6);
+        Assert.Equal(ReactionResult.Perfect, QteTiming.JudgeSweep(0.52, 0.5, QteMode.Normal, false));
+        Assert.Equal(ReactionResult.Good, QteTiming.JudgeSweep(0.65, 0.5, QteMode.Normal, false));
+        Assert.Equal(ReactionResult.Miss, QteTiming.JudgeSweep(0.9, 0.5, QteMode.Normal, false));
+    }
+
+    [Fact]
+    public void Dial_MeasuresTheShortWayRound()
+    {
+        Assert.Equal(ReactionResult.Perfect, QteTiming.JudgeDial(0.98, 0.02, QteMode.Normal, false));
+        Assert.Equal(ReactionResult.Good, QteTiming.JudgeDial(0.12, 0.0, QteMode.Normal, false));
+        Assert.Equal(ReactionResult.Miss, QteTiming.JudgeDial(0.5, 0.0, QteMode.Normal, false));
+    }
+
+    [Fact]
+    public void Drop_Click_Slash_Rules()
+    {
+        Assert.Equal(ReactionResult.Perfect, QteTiming.JudgeDrop(10, 30, 60, 0.5, QteMode.Normal));
+        Assert.Equal(ReactionResult.Good, QteTiming.JudgeDrop(45, 30, 60, 0.5, QteMode.Normal));
+        Assert.Equal(ReactionResult.Miss, QteTiming.JudgeDrop(80, 30, 60, 0.5, QteMode.Normal));
+        Assert.Equal(ReactionResult.Perfect, QteTiming.JudgeClick(0.3, true, QteMode.Normal));
+        Assert.Equal(ReactionResult.Miss, QteTiming.JudgeClick(0.3, false, QteMode.Normal));
+        Assert.Equal(ReactionResult.Perfect, QteTiming.JudgeSlash(10, 1.0, 0.2, QteMode.Normal));
+        Assert.Equal(ReactionResult.Good, QteTiming.JudgeSlash(25, 0.8, 0.2, QteMode.Normal));
+        Assert.Equal(ReactionResult.Miss, QteTiming.JudgeSlash(60, 1.0, 0.2, QteMode.Normal));
+        Assert.Equal(ReactionResult.Miss, QteTiming.JudgeSlash(10, 0.3, 0.2, QteMode.Normal));
+    }
+
+    [Fact]
+    public void Words_FitTheModeAndTheReaction()
+    {
+        var rng = new Random(2);
+        for (int i = 0; i < 50; i++)
+        {
+            Assert.Contains(QteTiming.PickWord(ReactionKind.Defense, QteMode.Normal, rng), QteTiming.DefenseWords);
+            Assert.True(QteTiming.PickWord(ReactionKind.Attack, QteMode.Hard, rng).Length >= 5);
+        }
+        Assert.True(QteTiming.TypeSeconds("SLASH", QteMode.Assist) > QteTiming.TypeSeconds("SLASH", QteMode.Hard));
+    }
+
+    [Fact]
+    public void BigPrompts_PayMoreThanQuickOnes()
+    {
+        foreach (var kind in new[] { ReactionKind.Attack, ReactionKind.Defense })
+            foreach (var r in new[] { ReactionResult.Good, ReactionResult.Perfect })
+                Assert.True(ReactionRules.Bonus(kind, r, QteSize.Big) > ReactionRules.Bonus(kind, r, QteSize.Quick));
     }
 
     [Fact]
@@ -116,12 +217,13 @@ public class QteTests
     }
 
     /// <summary>
-    /// Plan target: perfect play is about 10-15% stronger and never required.
+    /// Target (Angel, 2026-12-16: "heavily rewarded"): always-Perfect play is about 30-55% stronger,
+    /// and missing every prompt is exactly as strong as playing with QTEs off (never required).
     /// "Strength" = how much faster you kill times how much slower you die (geometric mean of the two),
     /// over all classes at levels 1, 5 and 10, same enemies and rolls with and without QTEs.
     /// </summary>
     [Fact]
-    public void PerfectPlay_IsAboutTenToFifteenPercentStronger()
+    public void PerfectPlay_IsHeavilyRewarded()
     {
         var spells = FightSimulator.LoadGameData();
         var sb = new StringBuilder("| Skill | Win % | Avg rounds | Dmg dealt/round | Dmg taken/round | Strength |\n|---|---|---|---|---|---|\n");
@@ -144,6 +246,6 @@ public class QteTests
         }
         _out.WriteLine(sb.ToString());
         File.WriteAllText(Path.Combine(AppContext.BaseDirectory, "qte-balance.md"), sb.ToString());
-        Assert.InRange(perfectStrength, 1.08, 1.20);
+        Assert.InRange(perfectStrength, 1.30, 1.55);
     }
 }

@@ -36,7 +36,7 @@ namespace AdventureRogueLikeForm.Logic
             "Level"         => (name, p.Level.ToString(), ""),
             "Experience"    => (name, atCap ? "MAX (XP → Gold)" : $"{p.XP} / {p.XPToNextLevel}", ""),
             "Gold"          => (name, p.GoldCoins.ToString(), ""),
-            "Talent Points" => (name, p.TalenPoints.ToString(), ""),
+            "Talent Points" => (name, p.TalentPoints.ToString(), ""),
             "World bosses"  => (name, $"{run.WorldBossesDefeated} / 3", ""),
             _               => (name, "", ""),
         };
