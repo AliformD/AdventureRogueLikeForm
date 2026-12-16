@@ -473,7 +473,8 @@ namespace AdventureRogueLikeForm.Logic
         {
             Player = player;
             Enemy = enemy;
-            PlayerLoadout = loadout;
+            // Fight copies of the spells, with the player's talent changes (costs, cooldowns, damage...).
+            PlayerLoadout = TalentCombat.ModifyLoadout(player, enemy, loadout);
             EnemyMaxHP = enemy.HP;
             EnemyCurrentHP = enemy.HP;
             EnemyCurrentResource = 100;
@@ -906,7 +907,11 @@ namespace AdventureRogueLikeForm.Logic
             // ── Hit resolution ──────────────────────────────────────────
             EmitCombatEvent(result, new CombatEvent { Type = CombatEventType.BeforeHitRoll, ActorIsPlayer = true, TargetIsPlayer = false, Spell = spell, Context = ctx });
 
-            double hitChance = _scaler.GetHitChance(Player.Level, Player.HitRating, Enemy.Level);
+            double hitChance = _scaler.GetHitChance(Player.Level, Player.HitRating, Enemy.Level)
+                               + spell.TalentHitPct / 100.0;   // talents like Precision
+            // Talent crit for this hit (Cruelty, Shatter vs Frozen targets...), used by both crit rolls below.
+            ctx.BonusCritChance += TalentCombat.CritBonus(Player, spell, Enemy,
+                EnemyMaxHP > 0 ? (double)EnemyCurrentHP / EnemyMaxHP : 1.0, status => TargetHasStatus(EnemyEffects, status));
             if (HasCc(PlayerEffects, CcFamily.Disorient))
                 hitChance -= CrowdControl.DisorientMissChance;   // Blind: harder to hit
             double hitRoll = _rng.NextDouble();
@@ -916,7 +921,7 @@ namespace AdventureRogueLikeForm.Logic
             {
                 // Physical attacks: WoW Classic's one-roll table (miss, dodge, parry, block, crit, hit).
                 // Only melee attacks can be parried. Crit is decided from the same roll further down.
-                double critEstimate = _scaler.GetCritChance(Player.Level, Player.CritRating)
+                double critEstimate = _scaler.GetCritChance(Player.Level, Player.CritRating) + ctx.BonusCritChance
                                       + PlayerBuffTotal(e => e.CritModPercent) / 100.0;
                 var table = new AttackTable(
                     miss:  1.0 - hitChance,
@@ -1010,6 +1015,11 @@ namespace AdventureRogueLikeForm.Logic
                             $"  [DBG] Variance (±25%) + {(ctx.IsPhysical ? "armor" : "block")} mit ({mitigation:P1}): {ctx.BaseDamage} → {dmg}",
                             LogLevel.Debug));
 
+                    // Talents: +% damage for this spell (Improved Rend, Fire Power...) and moment-based ones (Molten Fury).
+                    double talentMult = (1.0 + spell.TalentDamagePct / 100.0)
+                        * TalentCombat.MomentDamageMultiplier(Player, spell, Enemy, EnemyMaxHP > 0 ? (double)EnemyCurrentHP / EnemyMaxHP : 1.0);
+                    if (talentMult != 1.0) dmg = Math.Max(1, (int)Math.Round(dmg * talentMult));
+
                     // ── Heroic Strike: double damage when caster is below 40% HP ──
                     if (string.Equals(spell.SpellName, "Heroic Strike", StringComparison.OrdinalIgnoreCase))
                     {
@@ -1083,7 +1093,7 @@ namespace AdventureRogueLikeForm.Logic
                     if (ctx.IsCrit)
                     {
                         double critMult = _scaler.GetCritEffectMultiplier(Player.Level, Player.CritEffectRating)
-                                        + bonusCritDamagePct / 100.0;
+                                        + bonusCritDamagePct / 100.0 + spell.TalentCritDamagePct / 100.0;
                         int preCritDmg = dmg;
                         dmg = (int)(dmg * critMult);
                         if (DevMode)
@@ -1141,7 +1151,8 @@ namespace AdventureRogueLikeForm.Logic
                 {
                     int heal = GetPlayerHealAmount(spell);
                     // Like Classic, direct heals can crit for 50% more.
-                    bool healCrit = _rng.NextDouble() < _scaler.GetCritChance(Player.Level, Player.CritRating);
+                    bool healCrit = _rng.NextDouble() < _scaler.GetCritChance(Player.Level, Player.CritRating)
+                                                        + TalentCombat.Chance(Player, "HealCrit");
                     if (healCrit) heal = (int)(heal * HealCritMultiplier);
                     heal = React(ReactionKind.Heal, heal, spell, healCrit, result.Log);
                     Player.Hp = Math.Min(Player.MaxHp, Player.Hp + heal);
@@ -1154,6 +1165,7 @@ namespace AdventureRogueLikeForm.Logic
                 else if (spell.HealPercentMaxHp.HasValue && !spell.IsHealOverTime)
                 {
                     int heal = Math.Max(1, Player.MaxHp * spell.HealPercentMaxHp.Value / 100);
+                    heal = (int)Math.Round(heal * (1.0 + spell.TalentHealPct / 100.0));
                     Player.Hp = Math.Min(Player.MaxHp, Player.Hp + heal);
                     result.Log.Add(new LogEntry($"     → You restore {heal} HP.", LogLevel.Heal));
                     EmitCombatEvent(result, new CombatEvent { Type = CombatEventType.HealApplied, ActorIsPlayer = true, TargetIsPlayer = true, Amount = heal, Spell = spell, Context = ctx });
@@ -1211,7 +1223,7 @@ namespace AdventureRogueLikeForm.Logic
                     (spell.HealAmount.HasValue || spell.HealPercentMaxHp.HasValue))
                 {
                     int hotHeal = spell.HealPercentMaxHp.HasValue
-                        ? Math.Max(1, (int)(Player.MaxHp * spell.HealPercentMaxHp.Value / 100.0))
+                        ? Math.Max(1, (int)(Player.MaxHp * spell.HealPercentMaxHp.Value / 100.0 * (1.0 + spell.TalentHealPct / 100.0)))
                         : Math.Max(1, GetPlayerHealAmount(spell) / spell.HotHealDuration.Value);
                     var effect = new ActiveEffect($"{spell.SpellName} HoT", "hot", hotHeal, spell.HotHealDuration.Value, true);
                     effect.Description = spell.Description ?? string.Empty;
@@ -1537,7 +1549,9 @@ namespace AdventureRogueLikeForm.Logic
         internal int GetPlayerHealAmount(Spell spell)
         {
             float modifier = spell.SpellPowerModifier ?? spell.ScalingModifier;
-            return (spell.HealAmount ?? 0) + (int)(modifier * Player.SpellPower);
+            int heal = (spell.HealAmount ?? 0) + (int)(modifier * Player.SpellPower);
+            // Healing talents (Spiritual Healing, Improved Renew...) are on the fight's copy of the spell.
+            return spell.TalentHealPct == 0 ? heal : (int)Math.Round(heal * (1.0 + spell.TalentHealPct / 100.0));
         }
 
         /// <summary>
@@ -1589,12 +1603,14 @@ namespace AdventureRogueLikeForm.Logic
             bool bulwark = PlayerEffects.Any(e => e.TurnsLeft > 0 &&
                 string.Equals(e.Name, "Bulwark Shield", StringComparison.OrdinalIgnoreCase));
             bool melee = Enemy.Style == AttackStyle.Melee;
+            // Talents add straight % points: Deflection (parry), Anticipation (dodge), Shield Specialization (block),
+            // Heightened Senses (enemy misses more), Sleight of Hand (enemy crits less).
             return new AttackTable(
-                miss:  1.0 - _scaler.GetHitChance(Enemy.Level, 0, Player.Level),
+                miss:  1.0 - _scaler.GetHitChance(Enemy.Level, 0, Player.Level) + TalentCombat.Chance(Player, "EnemyHit"),
                 dodge: GetPlayerDodgeChance(),
-                parry: melee ? _scaler.GetParryChance(Player.Level, Player.ParryRating) : 0,   // can't parry arrows or bolts
-                block: effectiveBlock > 0 ? GetBlockChance(Player.Level, Math.Max(0, effectiveBlock)) : 0,
-                crit:  bulwark ? 0 : Enemy.CritChance);
+                parry: melee ? _scaler.GetParryChance(Player.Level, Player.ParryRating) + TalentCombat.Chance(Player, "Parry") : 0,   // can't parry arrows or bolts
+                block: (effectiveBlock > 0 ? GetBlockChance(Player.Level, Math.Max(0, effectiveBlock)) : 0) + TalentCombat.Chance(Player, "Block"),
+                crit:  bulwark ? 0 : Math.Max(0, Enemy.CritChance - TalentCombat.Chance(Player, "CritTaken")));
         }
 
         /// <summary>True for a spell that attacks the enemy (damage or crowd control), not a buff or heal.</summary>
@@ -1604,7 +1620,8 @@ namespace AdventureRogueLikeForm.Logic
                 !string.IsNullOrEmpty(spell.CrowdControlEffect));
 
         private double GetPlayerDodgeChance()
-            => Math.Clamp(_scaler.GetDodgeChance(Player.Level, Player.DodgeRating) + PlayerBuffTotal(e => e.DodgeModPercent) / 100.0, 0.0, 0.75);
+            => Math.Clamp(_scaler.GetDodgeChance(Player.Level, Player.DodgeRating) + PlayerBuffTotal(e => e.DodgeModPercent) / 100.0
+                          + TalentCombat.Chance(Player, "Dodge"), 0.0, 0.75);
 
         /// <summary>The player's armor and extra-damage-taken % after buffs and debuffs.</summary>
         private void GetPlayerDefense(out int armor, out int extraDamageTakenPct)
@@ -1652,6 +1669,13 @@ namespace AdventureRogueLikeForm.Logic
             }
 
             int power = EnemySpellLibrary.GetPower(spell, Enemy);
+            // Healing Grace: a chance to shrug off a magic spell's damage.
+            double spellResist = TalentCombat.Chance(Player, "SpellResist");
+            if (power > 0 && spell.School != SpellSchool.Physical && spellResist > 0 && _rng.NextDouble() < spellResist)
+            {
+                result.Log.Add(new LogEntry($"     → You resist {spell.SpellName}'s damage!", LogLevel.Miss));
+                power = 0;
+            }
             if (power > 0)
             {
                 bool physical = spell.School == SpellSchool.Physical;
@@ -1665,7 +1689,7 @@ namespace AdventureRogueLikeForm.Logic
 
                 bool bulwark = PlayerEffects.Any(e =>
                     string.Equals(e.Name, "Bulwark Shield", StringComparison.OrdinalIgnoreCase) && e.TurnsLeft > 0);
-                bool isCrit = !bulwark && _rng.Next(100) < (int)Math.Round(Enemy.CritChance * 100);
+                bool isCrit = !bulwark && _rng.Next(100) < (int)Math.Round(Math.Max(0, Enemy.CritChance - TalentCombat.Chance(Player, "CritTaken")) * 100);
                 if (isCrit) dmg = (int)(dmg * EnemyCritMultiplier);
 
                 int angerBefore = Player.Mana;
@@ -1698,7 +1722,8 @@ namespace AdventureRogueLikeForm.Logic
 
             // Crowd control on the player (may have a chance to land).
             if (!string.IsNullOrEmpty(spell.CrowdControlEffect) && spell.CrowdControlDuration.HasValue && Player.Hp > 0 &&
-                !(spell.CrowdControlChance.HasValue && _rng.NextDouble() * 100 >= spell.CrowdControlChance.Value))
+                !(spell.CrowdControlChance.HasValue && _rng.NextDouble() * 100 >= spell.CrowdControlChance.Value) &&
+                !ResistedByTalent(spell.CrowdControlEffect, result.Log))
             {
                 var fx = new ActiveEffect(spell.CrowdControlEffect, "cc", 0, spell.CrowdControlDuration.Value, false)
                 {
@@ -1714,6 +1739,15 @@ namespace AdventureRogueLikeForm.Logic
             }
         }
 
+        /// <summary>Talents like Iron Will: a chance to shrug off a stun, fear... Logs it when it happens.</summary>
+        private bool ResistedByTalent(string ccName, List<LogEntry> log)
+        {
+            double chance = TalentCombat.CcResist(Player, CrowdControl.GetFamily(ccName));
+            if (chance <= 0 || _rng.NextDouble() >= chance) return false;
+            log.Add(new LogEntry($"     → You resist {ccName}!", LogLevel.CC));
+            return true;
+        }
+
         // ── Enemy attribute helpers ──────────────────────────────────────
 
         private bool IsEnemyImmuneTo(CcFamily family)
@@ -1727,6 +1761,8 @@ namespace AdventureRogueLikeForm.Logic
         private int ApplyEnemyResistance(int damage, SpellSchool school, List<LogEntry> log, string source)
         {
             int resist = Enemy.GetResistance(school);
+            // Arcane Subtlety: your spells ignore some resistance (never turns it into a weakness).
+            if (resist > 0 && resist < 100) resist = Math.Max(0, resist - TalentCombat.ResistIgnored(Player));
             if (resist == 0 || damage <= 0) return damage;
 
             if (resist >= 100)

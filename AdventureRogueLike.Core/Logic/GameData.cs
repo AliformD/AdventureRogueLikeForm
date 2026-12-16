@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 
 namespace AdventureRogueLikeForm.Logic
 {
@@ -21,6 +22,8 @@ namespace AdventureRogueLikeForm.Logic
             try { allSpells = SpellLoader.LoadSpellsFromJsonFile(GamePaths.DataFile("spells.json")); }
             catch { allSpells = new List<Spell>(); }
 
+            TalentEffects.KnownSpellNames = new HashSet<string>(
+                allSpells.Select(sp => sp.SpellName).Where(n => !string.IsNullOrEmpty(n)), StringComparer.OrdinalIgnoreCase);
             CraftingLibrary.Load(GamePaths.DataFile("recipes.json"));
             TalentLibrary.LoadFolder(GamePaths.DataFile("Talents"));
             TalentLibrary.LoadLegacy(GamePaths.DataFile("talents_legacy.json"));

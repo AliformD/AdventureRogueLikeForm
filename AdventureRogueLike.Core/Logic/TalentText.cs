@@ -115,6 +115,17 @@ namespace AdventureRogueLikeForm.Logic
             }
         }
 
+        /// <summary>A few words for an effect that isn't working yet.</summary>
+        private static string MissingPart(TalentEffect e) => e.Type switch
+        {
+            "Custom" => e.What ?? "one part",
+            "GrantSpell" => $"the new spell {e.Spell}",
+            "Proc" => "the chance effect",
+            "Rule" => "the rule change",
+            "QteBonus" => "the quick-time bonus",
+            _ => "one part",
+        };
+
         /// <summary>
         /// The whole hover text for a talent, line by line: name and kind, rank, description,
         /// now / next rank numbers, and why it can't be bought (if it can't).
@@ -134,7 +145,9 @@ namespace AdventureRogueLikeForm.Logic
             if (now.Count > 0) numbers.Add("Now: " + string.Join(", ", now));
             if (next.Count > 0) numbers.Add("Next rank: " + string.Join(", ", next));
             if (numbers.Count > 0) lines.Add(string.Join("     ", numbers));
-            if (!TalentEffects.IsWorking(t))
+            if (TalentEffects.IsPartlyWorking(t))
+                lines.Add("Partly in the game: " + string.Join(", ", t.Effects.Where(e => !TalentEffects.IsWorking(e)).Select(MissingPart)) + " is not working yet.");
+            else if (!TalentEffects.IsWorking(t))
                 lines.Add("Not in the game yet: you can plan with it, but it does nothing for now.");
             string? why = TalentLibrary.WhyCannotSpend(player, t, relicsUnlocked);
             if (why != null && rank < t.MaxRank) lines.Add(why);
