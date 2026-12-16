@@ -114,9 +114,10 @@ public static class Look
         t.SetColor("default_color", "RichTextLabel", Text);
         t.SetFontSize("normal_font_size", "RichTextLabel", 19);
 
-        t.SetStylebox("panel", "TooltipPanel", Box(Bg, Gold, 2, 4, 10));
         t.SetColor("font_color", "TooltipLabel", Text);
-        t.SetFontSize("font_size", "TooltipLabel", 19);
+        // Small and narrow (see WrapTip), so a tip never covers half the screen.
+        t.SetStylebox("panel", "TooltipPanel", Box(Bg, Gold, 1, 4, 8));
+        t.SetFontSize("font_size", "TooltipLabel", 16);
 
         t.SetStylebox("panel", "PopupMenu", Box(Panel, Gold, 2, 4, 6));
         t.SetColor("font_color", "PopupMenu", Text);
@@ -173,6 +174,29 @@ public static class Look
         if (title) l.AddThemeFontOverride("font", TitleFont);
         if (wrap) l.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         return l;
+    }
+
+    /// <summary>
+    /// Breaks long tooltip lines (Godot tooltips never wrap on their own, so a long spell text made one
+    /// tooltip as wide as the screen). Keeps the line breaks already in the text.
+    /// </summary>
+    public static string WrapTip(string? text, int maxChars = 52)
+    {
+        if (string.IsNullOrEmpty(text)) return "";
+        var sb = new System.Text.StringBuilder();
+        foreach (var line in text.Split('\n'))
+        {
+            if (sb.Length > 0) sb.Append('\n');
+            int lineLen = 0;
+            foreach (var word in line.Split(' '))
+            {
+                if (lineLen > 0 && lineLen + 1 + word.Length > maxChars) { sb.Append('\n'); lineLen = 0; }
+                else if (lineLen > 0) { sb.Append(' '); lineLen++; }
+                sb.Append(word);
+                lineLen += word.Length;
+            }
+        }
+        return sb.ToString();
     }
 
     public static Button Button(string text, Action onPressed, int minWidth = 260, int height = 58, int fontSize = 22)

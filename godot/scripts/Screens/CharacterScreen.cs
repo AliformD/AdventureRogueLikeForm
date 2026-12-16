@@ -99,7 +99,7 @@ public partial class CharacterScreen : Screen
             {
                 var (label, value, rating) = CharacterStats.Row(name, p, run, atCap);
                 var r = Look.Row(8);
-                r.TooltipText = StatExplainer.Explain(name, p);
+                r.TooltipText = Look.WrapTip(StatExplainer.Explain(name, p));
                 r.MouseFilter = MouseFilterEnum.Stop;
                 var l = Look.Label(label, 20, Look.Text);
                 l.SizeFlagsHorizontal = SizeFlags.ExpandFill;
@@ -132,7 +132,7 @@ public partial class CharacterScreen : Screen
             ListRows.Cell(row, $"{g.Rarity} {g.Slot}", 260, Look.TextDim, 18);
             string? why = g.CannotEquipReason(p);
             var equip = ListRows.Button(row, why == null ? "Equip" : "Can't wear", () => Act(() => _inv.EquipGear(p, g), SoundRole.EquipGear, $"Equipped {g.ItemName}."), 170, why == null);
-            if (why != null) equip.TooltipText = why;
+            if (why != null) equip.TooltipText = Look.WrapTip(why);
             ListRows.Button(row, "Delete", () => Game.Confirm($"Delete \"{g.ItemName}\"?\nThis cannot be undone.",
                 () => Act(() => { _inv.DeleteGear(p, g); return new InventoryActionResult { Success = true }; }, null, $"Deleted {g.ItemName}.")), 120);
         }

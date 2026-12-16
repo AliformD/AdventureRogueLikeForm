@@ -143,7 +143,7 @@ public partial class MapView : Control
                 Icon = GD.Load<Texture2D>($"res://assets/Icons/{IconFor(n)}.png"),
                 ExpandIcon = true,
                 IconAlignment = HorizontalAlignment.Center,
-                TooltipText = TipFor(n, canGo),
+                TooltipText = Look.WrapTip(TipFor(n, canGo)),
                 MouseDefaultCursorShape = canGo ? CursorShape.PointingHand : CursorShape.Arrow,
             };
             var bg = n.Cleared ? Look.Panel : canGo ? Look.Panel2.Lightened(0.1f) : Look.Bg;
