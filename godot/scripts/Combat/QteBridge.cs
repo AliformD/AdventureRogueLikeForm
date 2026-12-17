@@ -29,12 +29,21 @@ public sealed class QteBridge : ICombatReactions
     private readonly int _mainThread = Environment.CurrentManagedThreadId;
     private Pending? _pending;
     private volatile bool _closed;
+    private readonly Random _rng = new();   // its own dice, so the fight's seeded dice are not shifted
+
+    /// <summary>
+    /// The chance a hit shows a prompt (QtePacing.Chance, 72%). The rest of the time the hit just lands,
+    /// with no bonus and no penalty. The --test-qte option sets this to 1 so every hit shows one.
+    /// </summary>
+    public double Chance { get; set; } = QtePacing.Chance;
 
     /// <summary>Called by the rules code (on the helper thread). Waits for the screen's answer.</summary>
     public ReactionResult React(ReactionRequest request)
     {
         // Safety: never wait on the main thread (it would freeze the game), and never after the screen closed.
         if (_closed || Environment.CurrentManagedThreadId == _mainThread) return ReactionResult.None;
+        // Not every hit gets a prompt: keeps you alert instead of on autopilot.
+        if (!QtePacing.Roll(_rng, Chance)) return ReactionResult.None;
         var pending = new Pending(request);
         lock (_lock) _pending = pending;
         // A ring lasts about 1-2 seconds; 30 s is only a guard against a stuck screen.

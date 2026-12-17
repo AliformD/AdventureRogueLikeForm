@@ -63,10 +63,14 @@ namespace AdventureRogueLikeForm.Logic
     /// One line of the QTE list: what it is called, the short how-to shown on screen,
     /// how big it is, and when it can show up.
     /// </summary>
+    /// <param name="Announce">
+    /// The very short "what to do" shown big for a moment BEFORE the prompt starts (Angel, 2026-12-17):
+    /// a verb and a button, readable at a glance ("HOLD SPACE", "SPIN THE MOUSE").
+    /// </param>
     /// <param name="OneButton">Only needs Space or one mouse button, so Assist mode can use it.</param>
     /// <param name="Weight">How often it comes up compared with the others (1 = normal).</param>
     public sealed record QteInfo(
-        QtePrompt Prompt, string Name, string HowTo, QteSize Size, bool OneButton,
+        QtePrompt Prompt, string Name, string Announce, string HowTo, QteSize Size, bool OneButton,
         bool Attack, bool Heal, bool Defense, double Weight = 1.0)
     {
         public bool Fits(ReactionKind kind) => kind switch
@@ -85,27 +89,27 @@ namespace AdventureRogueLikeForm.Logic
     {
         private const QteSize Q = QteSize.Quick, B = QteSize.Big;
 
-        //                                 prompt              name            how-to on screen                               size  1-btn  atk    heal   def
+        //                                 prompt              name         announce (big, first)  how-to (small line)                               size  1-btn  atk    heal   def
         public static readonly IReadOnlyList<QteInfo> All = new[]
         {
-            new QteInfo(QtePrompt.Ring,     "Ring",        "Press Space as the ring closes",               Q, true,  true,  true,  true, 1.2),
-            new QteInfo(QtePrompt.Hold,     "Hold",        "Hold Space, let go on the mark",               Q, true,  true,  true,  false),
-            new QteInfo(QtePrompt.Combo,    "Combo",       "Combo! Press the arrows",                      B, false, true,  false, true),
-            new QteInfo(QtePrompt.Dodge,    "Dodge",       "Wait for the arrow...",                        Q, false, false, false, true, 1.2),
-            new QteInfo(QtePrompt.QuickKey, "Quick Key",   "Get ready to press the key...",                Q, false, true,  false, true),
-            new QteInfo(QtePrompt.Mash,     "Mash",        "MASH Space!",                                  B, true,  true,  true,  true),
-            new QteInfo(QtePrompt.Sweep,    "Sweep",       "Press Space in the gold zone",                 Q, true,  true,  true,  true),
-            new QteInfo(QtePrompt.Dial,     "Dial",        "Press Space on the gold notch",                Q, true,  true,  true,  true),
-            new QteInfo(QtePrompt.Simon,    "Memory",      "Watch the arrows...",                          B, false, true,  true,  false, 0.8),
-            new QteInfo(QtePrompt.Rhythm,   "Rhythm",      "Press Space on each beat",                     B, true,  true,  true,  false),
-            new QteInfo(QtePrompt.Balance,  "Balance",     "Keep the needle in the zone (A / D)",          B, false, false, false, true),
-            new QteInfo(QtePrompt.TypeWord, "Type It",     "Type the word!",                               B, false, true,  true,  true, 0.8),
-            new QteInfo(QtePrompt.WeakSpot, "Weak Spot",   "Click the weak spot!",                         Q, false, true,  false, false),
-            new QteInfo(QtePrompt.Whack,    "Whack",       "Click every target!",                          B, false, true,  false, false),
-            new QteInfo(QtePrompt.Drag,     "Drag",        "Drag the rune into the circle",                Q, false, true,  true,  false),
-            new QteInfo(QtePrompt.Rune,     "Draw Rune",   "Hold the mouse and draw through the dots",     B, false, true,  true,  false),
-            new QteInfo(QtePrompt.Slash,    "Slash",       "Swipe along the arrow!",                       Q, false, true,  false, true),
-            new QteInfo(QtePrompt.Crank,    "Crank",       "Spin the mouse around!",                       B, false, true,  true,  false),
+            new QteInfo(QtePrompt.Ring,     "Ring",      "PRESS SPACE",         "Press Space as the ring closes",               Q, true,  true,  true,  true, 1.2),
+            new QteInfo(QtePrompt.Hold,     "Hold",      "HOLD SPACE",          "Hold Space, let go on the mark",               Q, true,  true,  true,  false),
+            new QteInfo(QtePrompt.Combo,    "Combo",     "PRESS THE ARROWS",    "Combo! Press the arrows",                      B, false, true,  false, true),
+            new QteInfo(QtePrompt.Dodge,    "Dodge",     "PRESS THE ARROW",     "Wait for the arrow...",                        Q, false, false, false, true, 1.2),
+            new QteInfo(QtePrompt.QuickKey, "Quick Key", "PRESS THE KEY",       "Get ready to press the key...",                Q, false, true,  false, true),
+            new QteInfo(QtePrompt.Mash,     "Mash",      "MASH SPACE",          "MASH Space!",                                  B, true,  true,  true,  true),
+            new QteInfo(QtePrompt.Sweep,    "Sweep",     "PRESS SPACE",         "Press Space in the gold zone",                 Q, true,  true,  true,  true),
+            new QteInfo(QtePrompt.Dial,     "Dial",      "PRESS SPACE",         "Press Space on the gold notch",                Q, true,  true,  true,  true),
+            new QteInfo(QtePrompt.Simon,    "Memory",    "WATCH, THEN REPEAT",  "Watch the arrows...",                          B, false, true,  true,  false, 0.8),
+            new QteInfo(QtePrompt.Rhythm,   "Rhythm",    "TAP TO THE BEAT",     "Press Space on each beat",                     B, true,  true,  true,  false),
+            new QteInfo(QtePrompt.Balance,  "Balance",   "STEER A / D",         "Keep the needle in the zone (A / D)",          B, false, false, false, true),
+            new QteInfo(QtePrompt.TypeWord, "Type It",   "TYPE THE WORD",       "Type the word!",                               B, false, true,  true,  true, 0.8),
+            new QteInfo(QtePrompt.WeakSpot, "Weak Spot", "CLICK THE SPOT",      "Click the weak spot!",                         Q, false, true,  false, false),
+            new QteInfo(QtePrompt.Whack,    "Whack",     "CLICK THE TARGETS",   "Click every target!",                          B, false, true,  false, false),
+            new QteInfo(QtePrompt.Drag,     "Drag",      "DRAG WITH THE MOUSE", "Drag the rune into the circle",                Q, false, true,  true,  false),
+            new QteInfo(QtePrompt.Rune,     "Draw Rune", "DRAW WITH THE MOUSE", "Hold the mouse and draw through the dots",     B, false, true,  true,  false),
+            new QteInfo(QtePrompt.Slash,    "Slash",     "SWIPE THE MOUSE",     "Swipe along the arrow!",                       Q, false, true,  false, true),
+            new QteInfo(QtePrompt.Crank,    "Crank",     "SPIN THE MOUSE",      "Spin the mouse around!",                       B, false, true,  true,  false),
         };
 
         public static QteInfo Info(QtePrompt prompt) => All.First(i => i.Prompt == prompt);
@@ -132,6 +136,27 @@ namespace AdventureRogueLikeForm.Logic
             }
             return choices[^1].Prompt;
         }
+    }
+
+    /// <summary>
+    /// How often prompts show up and how long the "what to do" announcement stays up.
+    /// Angel (2026-12-17): QTEs should come up often but not every time, so you stay alert;
+    /// and each one first flashes a short instruction so you know what to do before the clock starts.
+    /// </summary>
+    public static class QtePacing
+    {
+        /// <summary>The chance a hit (attack, heal or enemy hit on you) shows a prompt. 0.72 = 72%.</summary>
+        public static double Chance = 0.72;
+
+        /// <summary>
+        /// Seconds the announcement ("HOLD SPACE") shows before the prompt is drawn and the timer starts.
+        /// Angel's range: 0.4 to 0.8. Start at 0.8 and lower it if it feels slow.
+        /// </summary>
+        public static double AnnounceSeconds = 0.8;
+
+        /// <summary>Rolls the dice: true = show a prompt this time.</summary>
+        public static bool Roll(Random rng, double chance) => rng.NextDouble() < chance;
+        public static bool Roll(Random rng) => Roll(rng, Chance);
     }
 
     /// <summary>

@@ -248,4 +248,36 @@ public class QteTests
         File.WriteAllText(Path.Combine(AppContext.BaseDirectory, "qte-balance.md"), sb.ToString());
         Assert.InRange(perfectStrength, 1.30, 1.55);
     }
+
+    // ── Pacing (Angel, 2026-12-17): prompts show 72% of the time, each one announced first ──
+
+    [Fact]
+    public void Pacing_Defaults_MatchAngelsAsk()
+    {
+        Assert.Equal(0.72, QtePacing.Chance);
+        Assert.InRange(QtePacing.AnnounceSeconds, 0.4, 0.8);
+    }
+
+    [Fact]
+    public void Pacing_Roll_ShowsAPromptAbout72PercentOfTheTime()
+    {
+        var rng = new Random(42);
+        int shown = Enumerable.Range(0, 20000).Count(_ => QtePacing.Roll(rng));
+        Assert.InRange(shown / 20000.0, 0.70, 0.74);
+        Assert.True(QtePacing.Roll(rng, 1.0));    // --test-qte: always
+        Assert.False(QtePacing.Roll(rng, 0.0));
+    }
+
+    [Fact]
+    public void EveryPrompt_HasAShortAnnouncement()
+    {
+        foreach (var info in QteCatalog.All)
+        {
+            Assert.False(string.IsNullOrWhiteSpace(info.Announce), $"{info.Prompt} has no announcement");
+            // Readable at a glance: a few words, in capitals, with a verb first.
+            Assert.True(info.Announce.Length <= 20, $"{info.Prompt}: \"{info.Announce}\" is too long to read in 0.8 s");
+            Assert.True(info.Announce.Split(' ').Count(w => w.Any(char.IsLetter)) <= 4, $"{info.Prompt}: too many words");
+            Assert.Equal(info.Announce.ToUpperInvariant(), info.Announce);
+        }
+    }
 }
