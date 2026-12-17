@@ -43,4 +43,36 @@ public class WaitAndRegenTests
         // 10% of 200 max HP, and 35 energy (the enemy may still hit you afterwards).
         Assert.Contains(round.Log, e => e.Text.Contains($"+20 HP, +{CombatEngine.WaitEnergy} energy"));
     }
+
+    [Fact]
+    public void Monk_Gets20PercentMoreEnergyRegen()
+    {
+        var monk = Player(ResourceType.Energy, 0);
+        monk.ClassType = "Monk";
+        Assert.Equal(12, CombatEngine.GetPassiveResourceRegen(monk, spiritBonus: 0));
+        // Spamming Tiger Palm every round must still drain the bar.
+        var spells = FightSimulator.LoadGameData();
+        Assert.True(spells.First(s => s.SpellName == "Tiger Palm").ResourceCost > CombatEngine.MonkEnergyRegenPerTurn);
+    }
+
+    [Theory]
+    [InlineData("Blackout Kick")]
+    [InlineData("Rising Sun Kick")]
+    [InlineData("Whirling Dragon Kick")]
+    [InlineData("Leg Sweep")]
+    [InlineData("Spear Hand Strike")]
+    public void MonkBigMoves_AreFreeCooldowns(string name)
+    {
+        var spell = FightSimulator.LoadGameData().First(s => s.SpellName == name);
+        Assert.Equal(0, spell.ResourceCost);
+        Assert.True(spell.Cooldown > 0, name);
+    }
+
+    [Fact]
+    public void TigerPalm_IsTheMonkEnergyFiller()
+    {
+        var spell = FightSimulator.LoadGameData().First(s => s.SpellName == "Tiger Palm");
+        Assert.True(spell.ResourceCost > 0);
+        Assert.Equal(0, spell.Cooldown);
+    }
 }

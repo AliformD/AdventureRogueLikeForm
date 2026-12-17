@@ -301,6 +301,14 @@ namespace AdventureRogueLikeForm.Logic
         // Energy and Focus are spent in bursts and come back slowly, like WoW.
         /// <summary>Energy and Focus gained each turn (max is usually 100).</summary>
         internal const int EnergyRegenPerTurn = 10;
+        /// <summary>
+        /// Monks get 20% more Energy each round (12 instead of 10). Their big kicks are
+        /// free cooldowns and Tiger Palm is the Energy filler, so a Monk can weave
+        /// "big kick, Tiger Palm, big kick" without stopping to Wait, while spamming
+        /// Tiger Palm every round still drains the bar (20 cost vs 12 regen).
+        /// One WoW global cooldown = one round: WoW gives about 10 Energy per GCD.
+        /// </summary>
+        internal const int MonkEnergyRegenPerTurn = 12;
         /// <summary>Mana gained each turn: 3% of max mana (plus a Spirit bonus).</summary>
         internal const double ManaRegenPercentPerTurn = 0.03;
         // Waiting costs your turn but gives back a good chunk of health and resource.
@@ -1354,11 +1362,12 @@ namespace AdventureRogueLikeForm.Logic
         /// <summary>
         /// Resource gained each turn, the same rule for every class:
         /// Anger 0 (it comes from hitting and being hit), Energy and Focus a flat
-        /// <see cref="EnergyRegenPerTurn"/>, Mana <see cref="ManaRegenPercentPerTurn"/> of max plus Spirit.
+        /// <see cref="EnergyRegenPerTurn"/> (Monks <see cref="MonkEnergyRegenPerTurn"/>), Mana <see cref="ManaRegenPercentPerTurn"/> of max plus Spirit.
         /// </summary>
         internal static int GetPassiveResourceRegen(Character player, int spiritBonus) => player.ResourceType switch
         {
             ResourceType.Anger => 0,
+            ResourceType.Energy when player.ClassType == "Monk" => MonkEnergyRegenPerTurn,
             ResourceType.Energy or ResourceType.Focus => EnergyRegenPerTurn,
             _ => Math.Max(1, (int)Math.Round(player.MaxMana * ManaRegenPercentPerTurn)) + spiritBonus,
         };
