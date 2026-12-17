@@ -249,7 +249,11 @@ public partial class CombatScreen : Screen
     }
 
     /// <summary>QTEs off = nobody answers the rules code, so every number is exactly as before.</summary>
-    private void ApplyQteMode() => _engine.Reactions = Qte == QteMode.Off ? null : _qte;
+    private void ApplyQteMode()
+    {
+        _engine.Reactions = Qte == QteMode.Off ? null : _qte;
+        if (ForcedQte.Length > 0) _qte.Chance = 1;   // testing a prompt: show it on every hit
+    }
 
     public override void _ExitTree() => _qte.Close();
 

@@ -50,12 +50,17 @@ namespace AdventureRogueLikeForm.Logic
 
         private bool Roll(double percent) => percent >= 100 || (percent > 0 && _rng.NextDouble() * 100 < percent);
 
-        /// <summary>Did a quick-time talent go off? A Perfect press does it; with QTEs off, its fallback chance does.</summary>
+        /// <summary>
+        /// Did a quick-time talent go off? A Perfect press does it. With QTEs off, or when this hit showed
+        /// no prompt (prompts only come up 72% of the time, see QtePacing), its fallback chance does.
+        /// </summary>
         private bool QteTalentFires(TalentEffect e, int rank)
-            => Reactions == null ? Roll(e.FallbackAt(rank)) : _talent.LastReaction == ReactionResult.Perfect;
+            => NoPromptThisHit ? Roll(e.FallbackAt(rank)) : _talent.LastReaction == ReactionResult.Perfect;
 
-        /// <summary>Log label for a quick-time talent: a Perfect press, or its luck roll when QTEs are off.</summary>
-        private string QteSource => Reactions == null ? "Talent luck" : "Perfect timing";
+        /// <summary>Log label for a quick-time talent: a Perfect press, or its luck roll when no prompt showed.</summary>
+        private string QteSource => NoPromptThisHit ? "Talent luck" : "Perfect timing";
+
+        private bool NoPromptThisHit => Reactions == null || _talent.LastReaction == ReactionResult.None;
 
         private bool SpellMatches(TalentEffect e, Spell? spell)
         {
