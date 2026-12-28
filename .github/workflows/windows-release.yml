@@ -1,0 +1,62 @@
+name: Windows Godot release
+on:
+  push:
+    tags: ['v[0-9]*']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Install verified Godot 4.8 .NET tools
+        shell: pwsh
+        run: |
+          function Get-GodotArchive($name,$hash) {
+            curl.exe -fLsS --retry 3 -o $name "https://github.com/godotengine/godot/releases/download/4.8-stable/$name"
+            if ($LASTEXITCODE -or (Get-FileHash $name).Hash -ne $hash) { throw "Invalid download of $name" }
+          }
+          Set-Location $env:RUNNER_TEMP
+          Get-GodotArchive Godot_v4.8-stable_mono_win64.zip b541d52f0da14d4e568d1bea2a60f3d3d35fd3598d9ccf18c831ba5b276dadf6
+          Get-GodotArchive Godot_v4.8-stable_mono_export_templates.tpz f2c760514f465d963bd50a213e3f13c8eac1dd225cd2ed1985f854e80ff79cfd
+          tar -xf Godot_v4.8-stable_mono_win64.zip
+          if ($LASTEXITCODE) { throw 'Editor extraction failed' }
+          $templates = New-Item -ItemType Directory -Force "$env:APPDATA/Godot/export_templates/4.8.stable.mono"
+          tar -xf Godot_v4.8-stable_mono_export_templates.tpz -C $templates.FullName --strip-components 1 templates/windows_release_x86_64.exe
+          if ($LASTEXITCODE) { throw 'Template extraction failed' }
+          $editor = Get-ChildItem -Recurse -Filter 'Godot_v4.8-stable_mono_win64_console.exe' | Select-Object -First 1
+          if (!$editor) { throw 'Missing Godot console' }
+          "GODOT=$($editor.FullName)" >> $env:GITHUB_ENV
+      - name: Build, export and check the game
+        shell: pwsh
+        run: ./tools/windows-release.ps1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Windows
+          path: build/AdventureRogueLikeForm.zip
+          if-no-files-found: error
+          retention-days: 7
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: Windows
+      - name: Publish the tested ZIP to this private repository
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          flags=()
+          if [[ "$GITHUB_REF_NAME" == *-* ]]; then flags+=(--prerelease); fi
+          gh release create "$GITHUB_REF_NAME" AdventureRogueLikeForm.zip --repo "$GITHUB_REPOSITORY" --verify-tag --generate-notes --title "Adventure Rogue-Like $GITHUB_REF_NAME" "${flags[@]}"
