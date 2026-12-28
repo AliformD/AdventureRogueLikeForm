@@ -9,7 +9,7 @@ config/name="Adventure Rogue-Like"
 config/description="A turn-based roguelike: World of Warcraft classes and spells, Pokemon-style rounds."
 run/main_scene="res://Main.tscn"
 config/features=PackedStringArray("4.8", "C#", "GL Compatibility")
-config/icon="res://icon.svg"
+config/icon="res://icon.png"
 
 [display]
 
