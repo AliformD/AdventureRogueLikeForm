@@ -6,6 +6,7 @@ Every outside asset in the Godot game: what it is, who made it, where it is from
 |---|---|---|---|
 | Enemy placeholder pictures (`assets/Enemies/`) | Lorc, Delapouite, Carl Olsen, Caro Asercion, Cathelineau, DarkZaitzev, Skoll | [game-icons.net](https://game-icons.net) | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) |
 | Item icons (`assets/Items/`) | Lorc, Delapouite and other game-icons.net contributors | [game-icons.net](https://game-icons.net) | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) |
+| Game icon (`icon.png`, `icon.ico`) and launcher wallpaper (`launcher/`): crossed swords, shield, wyvern, swordwoman silhouettes | Lorc, Delapouite and other game-icons.net contributors | [game-icons.net](https://game-icons.net) | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) |
 | Cinzel font | Natanael Gama | Google Fonts | SIL Open Font License |
 | Marcellus font | Astigmatic | Google Fonts | SIL Open Font License |
 
